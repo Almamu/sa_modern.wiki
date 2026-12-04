@@ -477,6 +477,20 @@ issue, how it was checked, and whether it depends on the frame rate.
   the car is drawn); the early clean by reading only.
 - **Frame-rate related:** no.
 
+### The second player's radar arrow is drawn at the first player's position
+
+- **Symptom:** in two player mode both players' arrows sit on the first player.
+- **Cause:** `CRadar::DrawBlips` takes both arrows' positions from player 0, and `FindPlayerCentreOfWorld(Player)`
+  asks for the player in focus's car instead of `Player`'s.
+- **Fix (from SilentPatch, MIT, by Silent):** each arrow uses its own player, and `FindPlayerCentreOfWorld` that
+  player's car.
+- **Where:** `CRadar::DrawBlips`, `src/Game/FrontEnd/Radar.cpp`; `FindPlayerCentreOfWorld`, `src/Game/Core/player.cpp`.
+- **PR / issue:** [#5093](https://github.com/Almamu/gtasa-pc-matching/pull/5093) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** headless probe (Linux port, fixes on and off): with player 0 in a car, `FindPlayerCentreOfWorld(1)` is
+  player 0's car without the fix, player 1's position with it; the arrows weren't drawn.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
