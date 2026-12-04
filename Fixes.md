@@ -132,6 +132,24 @@ issue, how it was checked, and whether it depends on the frame rate.
   cleanly with and without it.
 - **Frame-rate related:** no.
 
+### Going off the map corrupts the gang territories and Taxi Driver count
+
+- **Symptom:** after flying or sailing far off the map, extra gang territories appear, or the Taxi Driver mission's
+  count is corrupted.
+- **Cause:** the map's visited squares are a 10x10 grid of 600-unit squares from -3000 to 3000.
+  `CTheZones::GetCurrentZoneLockedOrUnlocked` takes a position's square as `(UInt8)((x + 3000) / 600)` with no bounds
+  test, so from 3000 on, or below -3600 (a negative index made a byte), it reads outside the grid, and
+  `SetCurrentZoneAsUnlocked` writes "visited" there: into `ZonesRevealed` and the zone arrays after the grid, or into
+  the wrong square.
+- **Fix (from SilentPatch, MIT, by Silent):** a position off the grid counts as visited, so nothing is written for it.
+- **Where:** `CTheZones::GetCurrentZoneLockedOrUnlocked`, `src/Game/Core/zones.cpp`.
+- **PR / issue:** [#5018](https://github.com/Almamu/gtasa-pc-matching/pull/5018) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** headless Linux build, a probe calling `SetCurrentZoneAsUnlocked` with CJ at eight points: PC wrote a
+  stray byte (into `ZonesRevealed`, past or before the grid, or the wrong square) at all six off-map points; fixed,
+  nothing at those and the same square as PC's on the map.
+- **Frame-rate related:** no.
+
 ---
 
 ## Gameplay and AI
