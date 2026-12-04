@@ -444,6 +444,22 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Verified:** by reading only; not played.
 - **Frame-rate related:** no.
 
+### Car generators with a fixed count never run out; interior ones make invisible cars
+
+- **Symptom:** a car generator a mission tells to make a few cars makes them forever; the quad and kart in Madd Dogg's
+  mansion are never seen.
+- **Cause:** `CCarGenerator::DoInternalProcessing` counts down with `GenerateCount < -1` on an unsigned count, which
+  never holds; and a generator's vehicle keeps area 0 (the outside world) even in an interior, which is drawn only in
+  its own area.
+- **Fix (from SilentPatch, MIT, by Silent; the count fix contributed to it by spaceeinstein):** every count but the
+  endless one (0xffff) goes down; a vehicle made at the interiors' height (950 and up) goes in every area (13).
+- **Where:** `CCarGenerator::DoInternalProcessing`, `src/Game/Vehicles/cargen.cpp`.
+- **PR / issue:** [#5090](https://github.com/Almamu/gtasa-pc-matching/pull/5090) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** headless probe (Linux port, fixes on and off): a count of 2 stays 2 after a car without the fix, goes to
+  1 with it; the mansion generator's car is in area 0 without, 13 with.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
