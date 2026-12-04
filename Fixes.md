@@ -945,6 +945,20 @@ at any frame rate.
 - **Verified:** by reading only (RenderWare's light numbering and caches, and the pipeline's calls); not drawn.
 - **Frame-rate related:** no.
 
+### Wet roads don't reflect lights
+
+- **Symptom:** in the rain, the roads never show the reflections of street lights and car lights.
+- **Cause:** `CCoronas::RenderReflections` passes `RwIm2DGetNearScreenZ()` (0 on D3D9) as each reflection sprite's
+  distance, and `CSprite::RenderBufferedOneXLUSprite` divides by it, so the sprites got an infinite screen z.
+- **Fix (from SilentPatch, MIT, by Silent):** the reflections are drawn at a distance of 1, as the HUD's sprites are.
+- **Where:** `CCoronas::RenderReflections`, `src/Game/Renderer/Coronas.cpp`.
+- **PR / issue:** [#5099](https://github.com/Almamu/gtasa-pc-matching/pull/5099) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, rain at night with the roads forced wet and a probe working out each reflection
+  sprite's screen z: -inf for every one in PC's build, 0.70-0.90 with `--fixes` (the reflections were off the frame,
+  so the frames don't show them).
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
