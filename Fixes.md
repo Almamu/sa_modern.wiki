@@ -695,7 +695,6 @@ at any frame rate.
 
 ## Visuals
 
-
 ### The Hydra's jet thrusters are sometimes missing
 
 - **Symptom:** the Hydra's jet exhaust flames don't show, now and then.
