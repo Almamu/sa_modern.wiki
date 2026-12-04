@@ -864,6 +864,23 @@ at any frame rate.
   depth writes were on at the icon and the icon missing in PC's build; off and drawn with `--fixes`.
 - **Frame-rate related:** no.
 
+### Peds and vehicles get no directional light; the rainy countryside evening is red
+
+- **Symptom:** cars and peds look flat (no sunlight on them; a white car looks cream), and the rainy countryside
+  weather at 8PM has a red tint.
+- **Cause:** `CTimeCycle::Initialise` reads 52 values a line from timecyc.dat, the last the directional light
+  multiplier, but PC's file has 51 on every line, so the multiplier kept whatever was on the stack (0 in our build).
+  It was also stored in a byte before being scaled by 100, dropping any fraction. And the RAINY_COUNTRYSIDE 8PM line
+  has one value where the ambient colour's three belong, so every value after it was read two places early.
+- **Fix (from SilentPatch, MIT, by Silent):** the multiplier defaults to 1.0 and is scaled before it's stored; a line
+  three or more values short is read again without its first value, with the previous line's ambient colour.
+- **Where:** `CTimeCycle::Initialise`, `src/Game/Core/Init_overlay.cpp`.
+- **PR / issue:** [#5094](https://github.com/Almamu/gtasa-pc-matching/pull/5094) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, a probe logging the loaded table: every multiplier 0 and the 8PM line shifted in PC's
+  build, every multiplier 100 and the line right with `--fixes`; grove-hud's car and CJ lit by the sun with `--fixes`.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
