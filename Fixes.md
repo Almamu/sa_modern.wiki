@@ -1068,6 +1068,20 @@ at any frame rate.
   build, red, unculled and lit with `--fixes` (frames and probe).
 - **Frame-rate related:** no.
 
+### Blown-up cars keep their colour and shine
+
+- **Symptom:** at Visual FX quality High and up, a burnt-out wreck still shows its paint colour and shines.
+- **Cause:** the car pipeline skips a wreck's environment maps but not its specular pass at High and up, and the
+  specular light (ambient 0.75) lit the wreck far above its scorched darkness.
+- **Fix (from SilentPatch, MIT, by Silent):** a scorched wreck gets no specular pass.
+- **Where:** `CCustomCarEnvMapPipeline::CustomPipeRenderCB`, `src/Game/Pipes/MBR/CustomCarEnvMapPipeline.cpp`, and
+  the Linux port's copy.
+- **PR / issue:** [#5118](https://github.com/Almamu/gtasa-pc-matching/pull/5118) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, a car blown up at FX quality High: its meshes got the specular pass in PC's build and
+  none with `--fixes`; the wreck is darker in the frame.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
