@@ -460,6 +460,23 @@ issue, how it was checked, and whether it depends on the frame rate.
   1 with it; the mansion generator's car is in area 0 without, 13 with.
 - **Frame-rate related:** no.
 
+### Pay 'n Spray cleans the car before the doors close; stored cars lose paint jobs
+
+- **Symptom:** at a Pay 'n Spray the car turns clean in front of the player as the doors start to close; a car with a
+  paint job put in a garage without being looked at comes out without it.
+- **Cause:** `CGarage::Update` cleans the car when the doors start closing as well as in the respray behind them; and
+  `CVehicle::GetRemapIndex` only knows a paint job once the car has been drawn with it (`SetRemap` only requests it), so
+  `CStoredCar::StoreCar` saved none.
+- **Fix (from SilentPatch, MIT, by Silent):** the early clean is dropped; `GetRemapIndex` falls back to the requested
+  paint job.
+- **Where:** `CGarage::Update`, `src/Game/Control/garages.cpp`; `CVehicle::GetRemapIndex`,
+  `src/Game/Vehicles/Vehicle.cpp`.
+- **PR / issue:** [#5091](https://github.com/Almamu/gtasa-pc-matching/pull/5091) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** paint jobs by a headless probe (Linux port, fixes on and off: `GetRemapIndex` -1 without, 0 with, before
+  the car is drawn); the early clean by reading only.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
