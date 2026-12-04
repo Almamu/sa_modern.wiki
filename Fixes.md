@@ -399,7 +399,7 @@ at any frame rate.
   was 5.4 m/s² at 30 fps, 7.7 at 60, 14.2 at 140, 15.5 at 300 and 20.8 at 1000 (port, wheels locked). With the fix it
   was 5.3-5.4 at every rate up to 1000 fps and uncapped (about 200 m coasted to 5 m/s at every rate). An Infernus
   showed the same: before, at 300 fps it went from 47.6 m/s to 0 in 2 s; after, 5.2 m/s² at 300 fps against 5.0 at
-  after 10 s at 30 fps.
+  30 fps.
 - **Frame-rate related:** yes.
 
 ## Audio
