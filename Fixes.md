@@ -452,8 +452,8 @@ at any frame rate.
 
 ### CJ floats up slower and slower after a dive at high frame rates
 
-- **Symptom:** with the frame limiter off, CJ takes longer and longer to come back up after diving: 2 s at 25 fps,
-  6 s at 300 fps, over half a minute uncapped. Floating cars hardly bob.
+- **Symptom:** with the frame limiter off, CJ stays under longer and longer after diving: 4.5 s at 25 fps, 10 s at
+  300 fps, 35 s uncapped. Floating cars hardly bob.
 - **Cause:** `cBuoyancy::CalcBuoyancyForce` drops the water's lift when the thing's rising momentum is over 4 times
   this frame's lift impulse, which is so much a frame's length. The shorter the frame, the lower the rising speed it
   allows: for CJ under water 3.5 m/s at 25 fps, 0.6 at 140, under 0.1 uncapped.
