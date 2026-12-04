@@ -313,6 +313,21 @@ issue, how it was checked, and whether it depends on the frame rate.
   wrecked. The second explosion wasn't reproduced; the task and script parts are only read.
 - **Frame-rate related:** no.
 
+### A random car is impounded in place of the player's
+
+- **Symptom:** a random car turns up in the police impound garage, taking the place of the player's own vehicle.
+- **Cause:** the player's last vehicles stay a while in `CCarCtrl`'s list of vehicles of interest, which a mission's
+  start (`CWorld::ClearExcitingStuffFromArea`) sends to the nearest impound garage. `~CVehicle` doesn't take a vehicle
+  off that list, so once one is deleted some other way its pointer stays, and the next vehicle made in its pool slot
+  counts as the player's.
+- **Fix (from SilentPatch, MIT, by Silent):** `~CVehicle` takes the vehicle off the list.
+- **Where:** `CVehicle::~CVehicle`, `src/Game/Vehicles/Vehicle.cpp`.
+- **PR / issue:** [#5027](https://github.com/Almamu/gtasa-pc-matching/pull/5027) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** headless Linux build: an Infernus registered, deleted, and Infernuses made until one took its pool slot.
+  PC: that new car was "of interest"; fixed: it wasn't. The impound garage itself wasn't driven to.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
