@@ -10,3 +10,4 @@
 - [Workflow](https://github.com/Almamu/gtasa-pc-matching/blob/main/docs/workflow.md)
 - [IDE projects](https://github.com/Almamu/gtasa-pc-matching/blob/main/ide/README.md)
 - [Linux port](https://github.com/Almamu/gtasa-pc-matching/blob/main/docs/linux-port.md)
+- [Known issues (original)](Known-issues)

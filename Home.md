@@ -42,3 +42,5 @@ need some fixes of their own to behave like PC. Both are listed here:
   detail.
 
 This is an unofficial fan project, not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
+
+- [Known issues kept as the original](Known-issues): original behaviour we know about but haven't changed yet.
