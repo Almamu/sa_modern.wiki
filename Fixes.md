@@ -491,6 +491,21 @@ issue, how it was checked, and whether it depends on the frame rate.
   player 0's car without the fix, player 1's position with it; the arrows weren't drawn.
 - **Frame-rate related:** no.
 
+### The mouse rotates airborne cars without Steer with Mouse; no jetpack hover on the keyboard
+
+- **Symptom:** with Steer with Mouse off, moving the mouse during a jump rotates the car (or quad); keyboard and mouse
+  players can't hover with the jetpack.
+- **Cause:** `CAutomobile::ProcessAI` and `CQuadBike::ProcessAI` test the mouse camera setting, not Steer with Mouse;
+  `CTaskSimpleJetPack::ProcessControlInput`'s hover (look behind held) is only in the branch the mouse camera skips.
+- **Fix (from SilentPatch, MIT, by Silent):** the in-air mouse needs Steer with Mouse; holding look behind (next and
+  previous weapon, Q and E by default) hovers with the mouse camera too.
+- **Where:** `CAutomobile::ProcessAI` (`Automobile.cpp`), `CQuadBike::ProcessAI` (`QuadBike.cpp`),
+  `CTaskSimpleJetPack::ProcessControlInput` (`TaskJumpFall.cpp`).
+- **PR / issue:** [#5095](https://github.com/Almamu/gtasa-pc-matching/pull/5095) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** by reading only; not played.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
