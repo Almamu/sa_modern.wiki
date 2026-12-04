@@ -386,20 +386,19 @@ at any frame rate.
 - **Cause:** off the gas and the brake, `CVehicle::ProcessBikeWheel` and `ProcessWheel` cap each wheel's forward stop
   speed at a rolling friction (`m_fWheelFriction` over the mass) once a frame, with no time step. The brakes and the
   tyres' grip both scale with the time step. So the rolling friction grows with the frame rate: an NRG-500 loses
-  2.7 m/s² to it at 30 fps, 5.4 at 60 and 27 at 300. On a frame shorter than about 1.2 ms the friction is more than
+  2.25 m/s² to it at 25 fps, 5.4 at 60 and 27 at 300. On a frame shorter than about 1.2 ms the friction is more than
   that step's grip on tarmac, so the wheel is taken as locked and slows by all its grip. Uncapped frames vary in
   length, which is why it happens only sometimes.
-- **Fix:** that friction is scaled by the time step, as it is at 30 fps (PC's `RsGlobal.maxFPS`). At 30 fps nothing
-  changes.
+- **Fix:** that friction is scaled by the time step, as it is at 25 fps (2.0 of time step, the same reference as the
+  rain and door fixes). At 25 fps nothing changes.
 - **Where:** `CVehicle::ProcessWheel`, `CVehicle::ProcessBikeWheel`, `src/Game/Vehicles/Vehicle.cpp`.
 - **PR / issue:** [#4963](https://github.com/Almamu/gtasa-pc-matching/pull/4963) /
   [#4952](https://github.com/Almamu/gtasa-pc-matching/issues/4952).
 - **Verified:** a test scene drove an NRG-500 on the LS airport runway with scripted throttle (6 s on, then off) at
   forced time steps. In both the Linux port and PC's exe under wine, the mean deceleration over the 2 s after release
-  was 5.4 m/s² at 30 fps, 7.7 at 60, 14.2 at 140, 15.5 at 300 and 20.8 at 1000 (port, wheels locked). With the fix it
-  was 5.3-5.4 at every rate up to 1000 fps and uncapped (about 200 m coasted to 5 m/s at every rate). An Infernus
-  showed the same: before, at 300 fps it went from 47.6 m/s to 0 in 2 s; after, 5.2 m/s² at 300 fps against 5.0 at
-  30 fps.
+  was 5.4 m/s² at 30 fps, 7.7 at 60, 14.2 at 140, 15.5 at 300 and 20.8 at 1000 (port, wheels locked). With the fix, the
+  25 fps run is identical to PC's code at 25 fps (5.0 m/s² over the 2 s), and the 300 fps and uncapped runs follow
+  it to within 0.1 m/s².
 - **Frame-rate related:** yes.
 
 ### CJ swims slower and slower as the frame rate goes up
