@@ -912,6 +912,10 @@ at any frame rate.
   (6.5 / 5.5 / 1.04 / 0.43 / 0.08 rad/s turned), the fix 2.0 times at every rate (5.8-6.5 rad/s turned).
 - **Frame-rate related:** yes.
 
+### The Ballas' backup van in "End of the Line" spins like a top at high frame rates
+
+**Symptom:** in LA1FIN2's street fight, the Ballas' backup van that the script flips over when you shoot it tumbles harder the higher the frame rate, up to about 14 turns at 300 fps. **Cause:** the script calls `ADD_TO_CAR_ROTATION_VELOCITY` every frame for 800 ms, and PC adds the spin once a frame with no time step (main.scm's only use of the command). **Fix (`GTA_FIXES`, #5147):** the handler adds the spin per time step, 25 fps's a frame (`SCRIPT_CAR_SPIN_PER_TIME_STEP`). **Checked:** headless stand-in with the mission's van: peak spin 4.9 / 14.7 / 37.8 / 78.9 rad/s at 25 / 60 / 140 / 300 fps before, 4.3-4.9 at every rate after; 25 fps unchanged.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
