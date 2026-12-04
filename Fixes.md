@@ -833,6 +833,23 @@ at any frame rate.
 - **Verified:** by reading; a headless probe found the flag already set by Grove Street's entry markers in both builds.
 - **Frame-rate related:** no.
 
+### The weapon icon vanishes on the jet pack (and in aircraft) while a crosshair shows
+
+- **Symptom:** the HUD's weapon icon disappears while flying the jet pack or aiming from an aircraft, whenever a
+  crosshair is drawn.
+- **Cause:** `CHud::DrawCrossHairs` turned the depth writes off at its start and back on at its end, so the rest of
+  the HUD drew with them on. With the depth test off and writes on, RenderWare's D3D9 driver turns the depth buffer on
+  (compare ALWAYS), and the weapon icon, a sprite at the depth of a point 1 unit away, is clipped once the camera's near
+  clip is past 1 (2 on the jet pack, up to 5 in aircraft). The Linux port's own clip of the same sprite was
+  [#4940](https://github.com/Almamu/gtasa-pc-matching/pull/4940).
+- **Fix (from SilentPatch, MIT, by Silent):** the crosshairs leave the depth writes as the HUD set them (off).
+- **Where:** `CHud::DrawCrossHairs`, `src/Game/FrontEnd/hud.cpp`.
+- **PR / issue:** [#5092](https://github.com/Almamu/gtasa-pc-matching/pull/5092) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, the scene hook with an M4, the script's crosshair on and the icon's near clip at 2: the
+  depth writes were on at the icon and the icon missing in PC's build; off and drawn with `--fixes`.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
