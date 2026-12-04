@@ -378,6 +378,20 @@ issue, how it was checked, and whether it depends on the frame rate.
   PC: that new car was "of interest"; fixed: it wasn't. The impound garage itself wasn't driven to.
 - **Frame-rate related:** no.
 
+### Stealing a car from the passenger side kills the driver
+
+- **Symptom:** getting into a car with a driver through the front passenger door while holding the throttle or brake
+  kills the driver as he's pushed out, or brings a dead one back to walk away.
+- **Cause:** with the pedal held, `CTaskComplexEnterCar::CreateNextSubTask` leaves the door swinging, and the driver
+  gets `CTaskComplexLeaveCarAndDie` when he's alive and `CTaskComplexLeaveCar` when he's dead: the wrong way round (the
+  door-closed case next to it tests for a dead driver).
+- **Fix (from SilentPatch, MIT, by Silent):** the test is inverted: the leave-and-die task is for a dead driver.
+- **Where:** `CTaskComplexEnterCar::CreateNextSubTask`, `src/Game/Task/TaskCar.cpp`.
+- **PR / issue:** [#5050](https://github.com/Almamu/gtasa-pc-matching/pull/5050) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** by reading the two branches and the original's bytes only; not played.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
