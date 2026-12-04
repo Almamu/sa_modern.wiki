@@ -418,6 +418,21 @@ at any frame rate.
   at every rate. Crawl (sprint tapped): PC 5.42 at 30 fps down to 0.24 uncapped; fixed 4.6-5.4.
 - **Frame-rate related:** yes.
 
+### Cars float round slowly in the air at high frame rates
+
+- **Symptom:** with the frame limiter off, a car that leaves the ground hardly rotates ("moon physics"): flips and the
+  driving school's 360 can't be done, and spins and handbrake turns die off faster.
+- **Cause:** `CPhysical::ApplyAirResistance` damps a vehicle's turn speed by 0.99 every frame instead of every unit of
+  game time: 26% of a spin lost per second at 30 fps, 95% at 300 fps, almost all of it at once uncapped.
+- **Fix:** the damping is 0.99 per 30 fps frame, scaled to the frame's length. At 30 fps nothing changes.
+- **Where:** `CPhysical::ApplyAirResistance`, `src/Game/Core/Physical.cpp`.
+- **PR / issue:** [#4965](https://github.com/Almamu/gtasa-pc-matching/pull/4965) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** the scene hook lifts an Infernus 60 m up and sets it spinning at 2.5 rad/s, headless Linux port. Angle
+  turned in 2 s: PC 219 / 168 / 96 / 48 / 13 degrees at 30 / 60 / 140 / 300 fps / uncapped; with the fix 215-219
+  degrees at every rate.
+- **Frame-rate related:** yes.
+
 ## Audio
 
 ### A user track at another sample rate stays silent
