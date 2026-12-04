@@ -233,6 +233,20 @@ issue, how it was checked, and whether it depends on the frame rate.
   the tip during the stance.
 - **Frame-rate related:** yes. It only shows with the limiter off, and it lasts longer the higher the frame rate.
 
+### Planes spawn inside buildings and crash at once
+
+- **Symptom:** ambient planes appear and crash straight away into buildings.
+- **Cause:** `CPlane::FindPlaneCreationCoors` raises the spawn point until a 15 m sphere misses the buildings, but passes
+  `CCollision::CheckCameraCollisionBuildings` the position where it takes a sector's numbers; `CWorld::GetSector` clamps
+  those to the map's corner sectors, so the test never found a building.
+- **Fix (from SilentPatch, MIT, by Silent):** the position's sector is passed.
+- **Where:** `CPlane::FindPlaneCreationCoors`, `src/Game/Vehicles/Planes.cpp`.
+- **PR / issue:** [#5019](https://github.com/Almamu/gtasa-pc-matching/pull/5019) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** headless Linux build at Grove Street: PC's call found no building at any of five points; the fixed call
+  found the houses at the four at street level and nothing at 120 m. A plane spawn wasn't watched.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
