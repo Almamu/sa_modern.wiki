@@ -216,6 +216,22 @@ issue, how it was checked, and whether it depends on the frame rate.
   committed memory: PC grew by 37.5 MB (one 800x600 surface a grab), fixed by nothing.
 - **Frame-rate related:** no.
 
+### Skimmer doesn't spawn, or shoots up into the sky (Windows 11 24H2)
+
+- **Symptom:** on newer Windows (11 24H2) the Skimmer seaplane doesn't appear, or flies off into the sky.
+- **Cause:** `CFileLoader::LoadVehicleObject` reads each `vehicles.ide` line with `sscanf` into locals, and the wheel
+  model and the two wheel scales aren't initialised. Skimmer's line stops before them, and its "plane" branch still
+  hands them to `SetWheels`: what the stack held. On older systems that was the line before's (topfun: -1, 0.7, 0.7);
+  where the file reading uses more stack, garbage.
+- **Fix (from SilentPatch, MIT, by Silent):** the three start as -1, 0.7 and 0.7, so a line without them gets those.
+- **Where:** `CFileLoader::LoadVehicleObject`, `src/Game/Core/FileLoader_overlay.cpp`.
+- **PR / issue:** [#5040](https://github.com/Almamu/gtasa-pc-matching/pull/5040) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, the non-matching exe with 2 KB of stack filled with 0x55 before every `vehicles.ide` line
+  (standing in for the new system's file reading): PC gave Skimmer wheel model 21845 and wheel scales 1.47e13; fixed,
+  -1 and 0.7, and the other vehicles the same as PC.
+- **Frame-rate related:** no.
+
 ---
 
 ## Gameplay and AI
