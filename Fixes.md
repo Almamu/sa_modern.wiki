@@ -232,6 +232,24 @@ issue, how it was checked, and whether it depends on the frame rate.
   -1 and 0.7, and the other vehicles the same as PC.
 - **Frame-rate related:** no.
 
+### Minimising the game next to a mirror crashes it
+
+- **Symptom:** alt-tabbing or minimising while standing near a mirror (a gym, a barber's, a bathroom) crashes the game
+  on return.
+- **Cause:** `CMirrors::BeforeMainRender` puts the mirror's rasters on the scene camera and moves the camera to the
+  mirror's side, then returns at once when `RsCameraBeginUpdate` fails (as it does minimised), leaving both: the frame
+  goes on with the mirror's rasters, and once the device is restored `CMirrors::Init` destroys the rasters the camera
+  still holds.
+- **Fix (from SilentPatch, MIT, by Silent):** when the update can't begin, the camera gets its own rasters back and
+  `RestoreCameraAfterMirror` puts it back, as after a mirror drawn.
+- **Where:** `CMirrors::BeforeMainRender`, `src/Game/Renderer/specialfx.cpp`.
+- **PR / issue:** [#5045](https://github.com/Almamu/gtasa-pc-matching/pull/5045) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, a probe in the non-matching exe making one camera update fail with a wall mirror on: PC
+  left the mirror's raster and z raster on the camera and the camera 2967 units away; fixed, the camera's own rasters
+  and position. Minimising itself wasn't done.
+- **Frame-rate related:** no.
+
 ---
 
 ## Gameplay and AI
