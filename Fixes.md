@@ -562,6 +562,23 @@ issue, how it was checked, and whether it depends on the frame rate.
   lying on the steps.
 - **Frame-rate related:** no.
 
+### The mouse camera: vertical sensitivity, fade-ins, looking back in a car
+
+- **Symptom:** the mouse sensitivity slider changes only the horizontal speed; the camera can't be tilted with the
+  mouse during fade-ins; moving the mouse while looking behind (or left/right) in a car still moves the camera.
+- **Cause:** five on-foot cameras scale the vertical movement by `m_fMouseAccelVertical`, which stays at its 0.0015
+  default (the slider sets `m_fMouseAccelHorzntl`); `CCam::Process_FollowPedWithMouse` pulls the pitch back to its
+  default whenever the screen fades in; `CCam::Process_FollowCar_SA`'s mouse look runs whatever the look direction.
+- **Fix (from SilentPatch, MIT, by Silent; the sensitivity fix contributed to it by ThirteenAG):** the vertical axis
+  uses the slider's value; the pitch reset is kept only for the script's control lock; the car camera's mouse look
+  needs the camera looking forward.
+- **Where:** `CCam::Process_1rstPersonPedOnPC`, `Process_FollowPedWithMouse`, `Process_M16_1stPerson`,
+  `Process_Rocket`, `Process_AimWeapon`, `Process_FollowCar_SA`, `src/Game/Core/Camera.cpp`.
+- **PR / issue:** [#5106](https://github.com/Almamu/gtasa-pc-matching/pull/5106) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** by reading only; not played.
+- **Frame-rate related:** no.
+
 ---
 
 ## Timing and frame rate
