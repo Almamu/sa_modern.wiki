@@ -788,6 +788,18 @@ at any frame rate.
 - **Verified:** by reading only; a headless probe didn't reach the star.
 - **Frame-rate related:** no.
 
+### Race checkpoint arrows have the wrong colours until an entry marker is shown
+
+- **Symptom:** the arrows over race checkpoints aren't coloured right if no entry/exit marker has been seen yet.
+- **Cause:** `C3dMarkers::DirectionArrowsDraw` sets the arrows' material colours, but the geometry only uses them once
+  `rpGEOMETRYMODULATEMATERIALCOLOR` is set, which only `C3dMarker::AddMarker` does (an entry/exit marker).
+- **Fix (from SilentPatch, MIT, by Silent):** the arrows' geometry gets the flag before they're drawn.
+- **Where:** `C3dMarkers::DirectionArrowsDraw`, `src/Game/Renderer/specialfx.cpp`.
+- **PR / issue:** [#5079](https://github.com/Almamu/gtasa-pc-matching/pull/5079) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** by reading; a headless probe found the flag already set by Grove Street's entry markers in both builds.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
