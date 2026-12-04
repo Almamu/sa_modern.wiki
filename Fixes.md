@@ -170,6 +170,28 @@ issue, how it was checked, and whether it depends on the frame rate.
   failed-cover case didn't come up again in the test scenes, so the fix rests on that capture.
 - **Frame-rate related:** no.
 
+### CJ catches fire anywhere when a BMX is near a fire
+
+- **Symptom:** CJ suddenly goes up in flames, even when he isn't on a bike and is far from it, when a bike near a
+  fire burns (a burning car or bike, a molotov). He catches fire again each time the flames go out, until he dies.
+- **Cause:** `CFire::ProcessFire` checks, 1 frame in 32, for vehicles within 2 m of each fire that aren't burning. A
+  motorbike or car gets a fire of its own. A BMX doesn't: PC sets the *player* on fire instead (`FindPlayerPed()`)
+  and bursts a tyre, with no test that he rides that BMX or is anywhere near it. The BMX never gets a fire of its
+  own, so it happens again and again. Any BMX, parked or an NPC's, within 2 m of any fire sets CJ alight anywhere
+  on the map. Android's code is the same.
+- **Fix:** the BMX sets the player on fire only when he is its rider. The tyre still bursts. A CJ riding a BMX into a
+  fire still burns, and a CJ standing in a fire catches it from the fire itself (PC's own 1.1 m test). Bike
+  explosions are unchanged: a CJ riding a bike that explodes is killed outright, and one near the wreck can still
+  catch fire from the explosion or from the fires around it.
+- **Where:** `CFire::ProcessFire`, `src/Game/Core/Fire.cpp`.
+- **PR / issue:** [#4951](https://github.com/Almamu/gtasa-pc-matching/pull/4951) /
+  [#4949](https://github.com/Almamu/gtasa-pc-matching/issues/4949).
+- **Verified:** with the scene hook in Grove Street, a fire started 1.5 m from a BMX while CJ stood 32 m away. Without
+  the fix, CJ was set on fire 19-32 frames later by the BMX branch, both in the Linux port and in the PC exe under
+  wine. In the PC run he caught fire three times and died. With the fix he wasn't set on fire in 540 frames (port)
+  or 1120 frames (PC exe with `--fixes`). Riding the BMX into the fire still set him on fire in both builds.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
