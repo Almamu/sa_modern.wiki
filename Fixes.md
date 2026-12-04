@@ -1118,6 +1118,25 @@ at any frame rate.
 - **Verified:** by reading (the reply tables read with a script); not played or heard.
 - **Frame-rate related:** no.
 
+### Speech said by the wrong ped, at the wrong time or not at all: fleeing criminals, after sex, crashes, drugged homies
+
+- **Symptom:** criminals fleeing from cops scream instead of pleading; CJ's comment after sex always comes from his
+  wisecracking lines; CJ never comments on crashing a motorbike into a car; a drugged-up gang member refuses to join
+  in silence.
+- **Cause:** `CEventHandler::ComputePedToFleeResponse` makes the flee task scream over the plea;
+  `CTaskComplexProstituteSolicit::ControlSubTask` sets the wisecracking mood before the line; the crash comments use
+  `CRASH_CAR`/`CRASH_BIKE`, which not every voice has (CJ has no `CRASH_BIKE`); `CPlayerPed::MakeThisPedJoinOurGroup`
+  has CJ say the gang member's `DRUGGED_IGNORE` line.
+- **Fix (from SilentPatch, MIT, by Silent; the fleeing fix contributed to it by iFarbod):** the flee doesn't scream;
+  the line comes before the mood; a failed crash comment falls back to `CRASH_GENERIC`; the candidate says the refusal.
+- **Where:** `ComputePedToFleeResponse` (`EventHandler.cpp`), `CTaskComplexProstituteSolicit::ControlSubTask`
+  (`TaskGangs.cpp`), `CAutomobile::VehicleDamage` (`Automobile.cpp`), `CBike::VehicleDamage` (`Bike.cpp`),
+  `CPlayerPed::MakeThisPedJoinOurGroup` (`PlayerPed.cpp`).
+- **PR / issue:** [#5109](https://github.com/Almamu/gtasa-pc-matching/pull/5109) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** by reading (the context mappings read with a script); not played or heard.
+- **Frame-rate related:** no.
+
 ---
 
 ## Menus and files
