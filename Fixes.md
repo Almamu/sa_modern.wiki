@@ -381,8 +381,8 @@ at any frame rate.
 ### Off the throttle, a bike or car brakes at high frame rates
 
 - **Symptom:** with the frame limiter off, letting off the gas slows a bike (or car) far harder than at 30 fps, and
-  sometimes as hard as braking. An NRG-500 coasting from 42 m/s stops in about 2.3 s at 140 fps, against 13 s at
-  30 fps.
+  sometimes as hard as braking. An NRG-500 coasting from 42 m/s stops in 3 s at 140 fps, and is still doing 4 m/s
+  after 10 s at 30 fps.
 - **Cause:** off the gas and the brake, `CVehicle::ProcessBikeWheel` and `ProcessWheel` cap each wheel's forward stop
   speed at a rolling friction (`m_fWheelFriction` over the mass) once a frame, with no time step. The brakes and the
   tyres' grip both scale with the time step. So the rolling friction grows with the frame rate: an NRG-500 loses
@@ -399,7 +399,7 @@ at any frame rate.
   was 5.4 m/s² at 30 fps, 7.7 at 60, 14.2 at 140, 15.5 at 300 and 20.8 at 1000 (port, wheels locked). With the fix it
   was 5.3-5.4 at every rate up to 1000 fps and uncapped (about 200 m coasted to 5 m/s at every rate). An Infernus
   showed the same: before, at 300 fps it went from 47.6 m/s to 0 in 2 s; after, 5.2 m/s² at 300 fps against 5.0 at
-  30 fps.
+  after 10 s at 30 fps.
 - **Frame-rate related:** yes.
 
 ## Audio
