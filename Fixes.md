@@ -499,6 +499,23 @@ at any frame rate.
   and uncapped. With the fix 1.67 and 1.17 m/s at every rate.
 - **Frame-rate related:** yes.
 
+### The spray can, extinguisher and flamethrower run dry in a second at high frame rates
+
+- **Symptom:** with the frame limiter off, the spray can and the extinguisher (and the flamethrower) empty almost at
+  once: a picked-up spray can lasts 20 s at 25 fps, 4 s at 140 fps, 1 s uncapped. Their damage, tag painting and
+  fire-fighting a second go up with the frame rate too.
+- **Cause:** `CWeapon::Fire` gives these three no firing timer, so they fire every frame they're held, each frame a
+  shot (`CShotInfo`, which does the damage, paint and extinguishing) and a round of ammo.
+- **Fix:** `CWeapon::FireAreaEffect` makes its shot, and `CWeapon::Fire` takes the round, only on a frame that starts
+  a new 40 ms of game time: 25 a second at every rate, as at 25 fps. The spray's particles still follow the aim every
+  frame.
+- **Where:** `CWeapon::FireAreaEffect`, `CWeapon::Fire`, `src/Game/Weapons/Weapon.cpp`.
+- **PR / issue:** [#5000](https://github.com/Almamu/gtasa-pc-matching/pull/5000) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** the scene hook, CJ spraying at Grove Street, headless Linux port. Rounds a second: PC 24.3 / 29.3 /
+  120 / 234 / 500 at 25 / 30 / 140 / 300 fps / uncapped; with the fix 24.3-25.0 at every rate.
+- **Frame-rate related:** yes.
+
 ## Audio
 
 ### A user track at another sample rate stays silent
