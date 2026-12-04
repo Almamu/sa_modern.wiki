@@ -192,6 +192,29 @@ issue, how it was checked, and whether it depends on the frame rate.
   or 1120 frames (PC exe with `--fixes`). Riding the BMX into the fire still set him on fire in both builds.
 - **Frame-rate related:** no.
 
+### Punching and then tipping a stripper freezes CJ
+
+- **Symptom:** in a strip club, punch (even at nothing) and then tip a stripper: CJ stands frozen in the fight stance
+  for a few seconds before he turns and throws the money, with no control the whole time. This only happens with the
+  frame limiter off.
+- **Cause:** the punch leaves the player's fight task (`CTaskSimpleFight`) idling in the stance, which ends only when
+  the player moves or attacks, or after 2 s of idle (`PLAYER_FIGHT_IDLE_PERIOD`). The tip's script takes the controls
+  away and gives CJ a task to turn to the stripper. `CTaskSimplePlayerOnFoot::MakeAbortable` refuses a script
+  command's event while an attack task runs, so the turn waits for the stance, which the player can no longer end. The
+  idle counter adds whole milliseconds a frame: at 600 fps the stance lasts about 3 s, and above 1000 fps it never
+  ends (the countdown fix, [#4950](https://github.com/Almamu/gtasa-pc-matching/pull/4950), makes it 2 s). At PC's
+  25/30 fps cap the tip isn't taken in the stance (`IS_CHAR_STOPPED` is false there), so capped play waits instead.
+- **Fix:** the player's fight stance also ends at once while the player's controls are disabled, as the idle timeout
+  ends it.
+- **Where:** `CTaskSimpleFight::ProcessPed`, `src/Game/Task/TaskAttack.cpp`.
+- **PR / issue:** [#4954](https://github.com/Almamu/gtasa-pc-matching/pull/4954) /
+  [#4953](https://github.com/Almamu/gtasa-pc-matching/issues/4953).
+- **Verified:** headless in the Pig Pen with the user's save, a punch and then the tip. The controls were off for
+  3.75 s with the PC exe under wine at 146 fps, and 3.79-3.85 s in the port at 140-256 fps without the fix (1.6-1.7 s
+  for a tip without the punch). With the fix: 2.19 s, the stance ending 0.5 s after the tip. At 25-30 fps no build took
+  the tip during the stance.
+- **Frame-rate related:** yes. It only shows with the limiter off, and it lasts longer the higher the frame rate.
+
 ---
 
 ## Camera
