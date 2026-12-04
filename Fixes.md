@@ -392,6 +392,19 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Verified:** by reading the two branches and the original's bytes only; not played.
 - **Frame-rate related:** no.
 
+### Biker cops keep shooting after the wanted level is gone
+
+- **Symptom:** police bikers go on firing at the player after the wanted level has cleared.
+- **Cause:** in a chase `CCarAI::UpdateCarAI` gives a police bike's driver a sequence ending in a gang drive-by at the
+  player; `CCarAI::BackToCruisingIfNoWantedLevel` sets the bike cruising again but leaves that sequence running.
+- **Fix (from SilentPatch, MIT, by Silent):** when the bike goes back to cruising, a driver's sequence with a drive-by
+  in it is made abortable.
+- **Where:** `CCarAI::BackToCruisingIfNoWantedLevel`, `src/Game/Control/carai.cpp`.
+- **PR / issue:** [#5057](https://github.com/Almamu/gtasa-pc-matching/pull/5057) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** by reading only; not played.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
