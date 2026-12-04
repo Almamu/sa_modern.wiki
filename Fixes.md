@@ -432,6 +432,18 @@ issue, how it was checked, and whether it depends on the frame rate.
   as much at -1 as at 0; fixed, the same.
 - **Frame-rate related:** no (already per time step).
 
+### A gang war's end removes the player's gang's blips
+
+- **Symptom:** after a gang war, the player's recruited gang members lose their radar blips.
+- **Cause:** `CGangWars::ReleasePedsInAttackWave` clears the blip of every ped flagged to lose it on death, and
+  recruits carry that flag too.
+- **Fix (from SilentPatch, MIT, by Silent):** peds in the player's group are skipped.
+- **Where:** `CGangWars::ReleasePedsInAttackWave`, `src/Game/Control/gangwars.cpp`.
+- **PR / issue:** [#5067](https://github.com/Almamu/gtasa-pc-matching/pull/5067) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** by reading only; not played.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
