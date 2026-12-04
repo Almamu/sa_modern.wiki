@@ -1052,6 +1052,22 @@ at any frame rate.
   build and off with `--fixes`; the M4 is drawn in both. A weapon behind a window wasn't drawn.
 - **Frame-rate related:** no.
 
+### Parts that fly off a car are black, unlit and one-sided
+
+- **Symptom:** a bonnet, boot or door knocked off a car is black (or dark green) instead of the car's colour, and
+  vanishes from behind.
+- **Cause:** `CObject::Render` set the car's colours on the model info but never applied them to the part's
+  materials, drew it with back faces culled, and the part had no `bLightObject`, so no lights were set up for it.
+- **Fix (from SilentPatch, MIT, by Silent):** the part's materials get the car's colours for the draw, culling is off
+  around it, and `SpawnFlyingComponent` makes it a lit object.
+- **Where:** `CObject::Render`, `src/Game/Objects/Object.cpp`; `CAutomobile::SpawnFlyingComponent`,
+  `src/Game/Vehicles/Automobile.cpp`.
+- **PR / issue:** [#5116](https://github.com/Almamu/gtasa-pc-matching/pull/5116) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, a red car's bonnet spawned as a flying part: placeholder green-black and culled in PC's
+  build, red, unculled and lit with `--fixes` (frames and probe).
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
