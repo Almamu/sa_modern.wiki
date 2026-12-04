@@ -357,6 +357,27 @@ at any frame rate.
   1000 at every rate (the car explodes after 5.00 s).
 - **Frame-rate related:** yes.
 
+### CJ shoves parked cars along at high frame rates
+
+- **Symptom:** with the frame limiter off, CJ running into a parked car pushes it away at nearly his own speed: a
+  parked Infernus moves 2.4 m/s at 140 fps and 4.9 m/s uncapped, where at PC's 30 fps it creeps along at 0.27 m/s.
+- **Cause:** a standing ped gets its walking speed back from its animation every frame, so it hits the car again
+  every frame, and `CPhysical::ApplyCollision` gives the car an inelastic collision's speed for each hit. At 30 fps
+  the tyres take that speed off again by the next frame. At high frame rates there are more hits and less tyre grip
+  per frame, so the leftover speed adds up.
+- **Fix:** above about 33 fps, a standing ped's hit gives the car (or object) no more speed than the same hit would
+  give it from rest, which is what every 30 fps hit gives it. CJ's own response, falls and impacts, and peds pushing
+  peds are unchanged; at 30 fps and below nothing changes.
+- **Where:** `CPhysical::ApplyCollision` and `CPhysical::ApplySoftCollision` (`PedPushSpeed`),
+  `src/Game/Core/Physical.cpp`.
+- **PR / issue:** [#4959](https://github.com/Almamu/gtasa-pc-matching/pull/4959) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** the scene hook with the pad's stick held forward, CJ running into the side of a parked Infernus at
+  Grove Street for 10 s, headless Linux port. Fastest second of the car: PC 0.27 / 0.63 / 2.4 / 3.6 / 4.9 m/s at
+  30 / 60 / 140 / 300 fps / uncapped; with the fix 0.27 / 0.26 / 0.26 / 0.38 / 0.56 m/s. Sprinting: PC 5.9 m/s
+  uncapped, fixed 0.54. Walking, and a heavy Patriot, are the same at every rate either way.
+- **Frame-rate related:** yes.
+
 ## Audio
 
 ### A user track at another sample rate stays silent
