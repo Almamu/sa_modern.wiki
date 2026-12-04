@@ -1055,6 +1055,35 @@ at any frame rate.
   `.mp3` plays (and alternates with a `.wma`).
 - **Frame-rate related:** no.
 
+### Missing voices and misfiled speech lines
+
+- **Symptom:** BMYPIMP, WMYSGRD and Maccer never speak; SBFYSTR and SWFYSTR speak with other models' voices; VBFYST2
+  lacks most of her lines; VWMOTR1 doesn't react to being mugged; barbers, tattooists and AmmuNation don't react when
+  spooked; girlfriends and shopkeepers never use their conversation lines; gangs never taunt the Vagos, Triads, Rifa or
+  Da Nang Boys, nor CJ when attacking him; CJ's lines for jacking a woman's car, FAM3's reaction to being attacked and
+  LAPDM1's arrest lines are never heard; CJ never cheers after taking a district in a gang war.
+- **Cause:** peds.ide and the game's voice table spell two voices differently (`VOICE_GEN_BMYPI`/`BYMPI`,
+  `WMYSGRAD`/`WMYSGRD`); peds.ide gives SBFYSTR and SWFYSTR the SBFYST and SWFYST voices; the special-ped voice table
+  names Maccer "macca" (the model is maccer); the ped types' speech tables file lines under misspelt or wrong contexts
+  (`CONTEXT_GEN_CHA`, `MUGGING`, `CONTEXT_GFD_SHOOT_GENERIC`, `CONTEXT_PLY_JACKING_CAR_FEMALE`,
+  `CONTEXT_GNG_ATTACK_PLAYER_LIKE`, `CONTEXT_EMG_ARREST_CRIMINAL`, ...); the global-to-specific context table leaves
+  eighteen girlfriend/shopkeeper contexts and three gang taunts unmapped; `DoGangAbuseSpeech` has no Vagos case and
+  `DoGangAttackSpeech` no line for the player; `CGangWars::CheerVictory` gives CJ's turf cheers to a gang member, tests
+  the zones' info labels instead of their text labels, and the cheers are mapped for no ped type.
+- **Fix (from SilentPatch, MIT, by Silent):** `GetVoice` takes both spellings; the S*FYSTR line is corrected as it's
+  loaded; the special entry is "maccer"; at start-up the misfiled lines move to the right contexts and the missing
+  mappings are added (only where empty); the Vagos taunt and the attack taunt at CJ are added; CJ says the turf
+  cheer, chosen by the text label.
+- **Where:** `CAEPedSpeechAudioEntity::GetVoice`, `FixSpeechLookups` (`AEPedSpeechAudioEntity.cpp`),
+  `AEPedSpeechAudioEntityData.inl`, `CFileLoader::LoadPedObject` (`FileLoader_overlay.cpp`),
+  `CTaskComplexGangLeader::DoGangAbuseSpeech` and `DoGangAttackSpeech` (`TaskGangs.cpp`), `CGangWars::CheerVictory`
+  (`gangwars.cpp`).
+- **PR / issue:** [#5102](https://github.com/Almamu/gtasa-pc-matching/pull/5102) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** headless probe (Linux port, fixes on and off): the models' voice ids, the moved table entries, the new
+  mappings and Maccer's entry change as described; the taunts and turf cheers by reading; nothing heard (no audio output).
+- **Frame-rate related:** no.
+
 ---
 
 ## Menus and files
