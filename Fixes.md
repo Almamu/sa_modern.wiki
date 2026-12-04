@@ -450,6 +450,23 @@ at any frame rate.
   5.17 / 5.34 / 4.59 / 4.61 / 4.60 m/s; with the fix 6.9-7.9 and 5.17-5.38 m/s at every rate.
 - **Frame-rate related:** yes.
 
+### CJ floats up slower and slower after a dive at high frame rates
+
+- **Symptom:** with the frame limiter off, CJ takes longer and longer to come back up after diving: 2 s at 25 fps,
+  6 s at 300 fps, over half a minute uncapped. Floating cars hardly bob.
+- **Cause:** `cBuoyancy::CalcBuoyancyForce` drops the water's lift when the thing's rising momentum is over 4 times
+  this frame's lift impulse, which is so much a frame's length. The shorter the frame, the lower the rising speed it
+  allows: for CJ under water 3.5 m/s at 25 fps, 0.6 at 140, under 0.1 uncapped.
+- **Fix:** the momentum is compared with 4 times a 25 fps frame's lift, so the limit is the same speed at every
+  rate. At 25 fps nothing changes.
+- **Where:** `cBuoyancy::CalcBuoyancyForce`, `src/Game/Vehicles/Floater.cpp`.
+- **PR / issue:** [#4996](https://github.com/Almamu/gtasa-pc-matching/pull/4996) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** the scene hook, CJ diving in deep sea off Santa Maria Beach, headless Linux port. Rising speed after
+  the dive: PC 0.83 / 0.84 / 0.55 / 0.24 / 0.04 m/s at 25 / 30 / 140 / 300 fps / uncapped, back up at 6.6 / 6.6 /
+  7.1 / 12.0 / 36.8 s; with the fix 0.83-0.87 m/s and 6.4-6.6 s at every rate.
+- **Frame-rate related:** yes.
+
 ## Audio
 
 ### A user track at another sample rate stays silent
