@@ -482,6 +482,23 @@ at any frame rate.
   rate. Once under, the fixed car still sinks faster at high rates (about 1.4 m/s against 0.75), not yet followed.
 - **Frame-rate related:** yes.
 
+### CJ can't move while aiming at high frame rates
+
+- **Symptom:** with the frame limiter off, CJ (and other peds) can't walk while aiming a gun: from about 35 fps
+  straight ahead, from about 70 fps diagonally.
+- **Cause:** `CTaskSimpleUseGun::ControlGunMove` ramps the move command up by so much per unit of game time, but
+  `SetMoveAnim` zeroes it again while it's under a minimum. Unless one frame's step reaches the minimum, the ramp
+  starts from nothing every frame and the ped never moves.
+- **Fix:** while the command is under the minimum it ramps by at least 25 fps's step, so it starts as at 25 fps; a
+  stick pushed less than the minimum still doesn't move him. At 25 fps nothing changes.
+- **Where:** `CTaskSimpleUseGun::ControlGunMove`, `src/Game/Task/TaskAttack.cpp`.
+- **PR / issue:** [#4999](https://github.com/Almamu/gtasa-pc-matching/pull/4999) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** the scene hook, CJ aiming an M4 at Grove Street with the stick held, headless Linux port. Forward:
+  PC 1.67 m/s at 25-34 fps, 0 at 37, 60, 140, 300 fps and uncapped; diagonal: PC 1.17 m/s up to 75 fps, 0 at 140
+  and uncapped. With the fix 1.67 and 1.17 m/s at every rate.
+- **Frame-rate related:** yes.
+
 ## Audio
 
 ### A user track at another sample rate stays silent
