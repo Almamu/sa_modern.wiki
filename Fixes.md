@@ -959,6 +959,21 @@ at any frame rate.
   so the frames don't show them).
 - **Frame-rate related:** no.
 
+### The Hunter's interior vanishes through its glass door
+
+- **Symptom:** looking at a Hunter from its right side, the cockpit's interior disappears behind the glass door.
+- **Cause:** the Hunter's left front door opens upwards like the Rustler's, but the helicopters' frame table marks
+  door_lf a left-side part, so `CVisibilityPlugins` sorts it as if it were on the far side of the body when seen from
+  the right.
+- **Fix (from SilentPatch, MIT, by Silent):** for vehicles with the Rustler's animations, door_lf's atomics lose the
+  left-side flag when the model is set up.
+- **Where:** `CVehicleModelInfo::SetClump`, `src/Game/ModelInfo/VehicleModelInfo.cpp`.
+- **PR / issue:** [#5100](https://github.com/Almamu/gtasa-pc-matching/pull/5100) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, a Hunter seen from its right side: the cockpit glass is flat grey in PC's build, and the seats
+  and instruments show through it with `--fixes`.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
