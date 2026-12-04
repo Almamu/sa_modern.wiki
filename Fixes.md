@@ -1023,6 +1023,19 @@ at any frame rate.
   PC's build and cull-none with `--fixes`. The inside view wasn't drawn.
 - **Frame-rate related:** no.
 
+### Vehicle lights go dark after they were first lit
+
+- **Symptom:** once a car's lights have been on, its light glass looks dark when they're off.
+- **Cause:** `CVehicleModelInfo::SetEditableMaterialsCB` saved only the first of a lit light material's three surface
+  properties (ambient) before replacing all three, so the reset after the draw left its diffuse at 0.
+- **Fix (from SilentPatch, MIT, by Silent):** the specular and diffuse are saved and restored too.
+- **Where:** `CVehicleModelInfo::SetEditableMaterialsCB`, `src/Game/ModelInfo/VehicleModelInfo.cpp`.
+- **PR / issue:** [#5114](https://github.com/Almamu/gtasa-pc-matching/pull/5114) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, a car with its lights forced on: the light material's diffuse before each draw was 0.00
+  in PC's build and 1.00 with `--fixes`.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
