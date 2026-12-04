@@ -776,6 +776,18 @@ at any frame rate.
 - **Verified:** by reading only; not drawn.
 - **Frame-rate related:** no.
 
+### Shooting stars are black
+
+- **Symptom:** the shooting stars of clear early-morning skies are black streaks.
+- **Cause:** `CClouds::Render` draws the star as an untextured line but leaves the texture the sprites before it set,
+  so the line samples it and comes out black.
+- **Fix (from SilentPatch, MIT, by Silent):** the texture is unset before the star is drawn.
+- **Where:** `CClouds::Render`, `src/Game/Renderer/clouds.cpp`.
+- **PR / issue:** [#5070](https://github.com/Almamu/gtasa-pc-matching/pull/5070) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** by reading only; a headless probe didn't reach the star.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
