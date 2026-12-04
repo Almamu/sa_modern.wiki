@@ -184,6 +184,23 @@ issue, how it was checked, and whether it depends on the frame rate.
   it's flagged and gone three frames later. The crash itself wasn't reproduced.
 - **Frame-rate related:** no.
 
+### Car explosions crash the game (garbage collision data on flying parts)
+
+- **Symptom:** an occasional crash when a car explodes or loses a door, bumper, panel or bonnet.
+- **Cause:** `CColModel::AllocateData(numSpheres, ...)` gets its `CCollisionData` from `CMemoryMgr::Malloc`, not the
+  constructor, and never sets the flags or the shadow triangles' counts and pointers. The temporary collision models
+  made with it (the peds' and the detached car parts') keep the heap's bytes there, and one that seems to have colmodel
+  sections makes the collision and shadow code read a section count at NULL - 4.
+- **Fix (from SilentPatch, MIT, by Silent):** those fields are cleared right after the allocation, as the constructor
+  clears them.
+- **Where:** `CColModel::AllocateData`, `src/Game/Collision/ColModel.cpp`.
+- **PR / issue:** [#5024](https://github.com/Almamu/gtasa-pc-matching/pull/5024) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** headless Linux build, a probe printing the five models' fields: PC's had heap text in the shadow counts
+  and pointers, and the bonnet's flags said "colmodel sections" (0x5a; 0xaa with `MALLOC_PERTURB_`); fixed, all zero.
+  The crash itself wasn't reproduced.
+- **Frame-rate related:** no.
+
 ---
 
 ## Gameplay and AI
