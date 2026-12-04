@@ -433,6 +433,23 @@ at any frame rate.
   degrees at every rate.
 - **Frame-rate related:** yes.
 
+### A sprint tap is worth less at high frame rates
+
+- **Symptom:** tapping the sprint button gives less at high frame rates: tapped 5 times a second, CJ's crawl swims
+  4.6 m/s at 140 fps and above against 5.2 at 25 fps (pedalling and underwater sprinting go the same way).
+- **Cause:** `CPlayerPed::ControlButtonSprint` adds the tap on the frame the button goes down and skips that frame's
+  hold subtraction (0.7 a unit of game time), so a tap is worth one frame's subtraction more than the held button:
+  1.4 at 25 fps, 0.1 at 300. At 140 fps and above the taps can't lift the sprint counter off the held floor.
+- **Fix:** the tap also gets the difference from a 25 fps frame's subtraction, so a tap is worth what it is at 25 fps
+  at every rate. At 25 fps nothing changes.
+- **Where:** `CPlayerPed::ControlButtonSprint`, `src/Game/Peds/PlayerPed.cpp`.
+- **PR / issue:** [#4992](https://github.com/Almamu/gtasa-pc-matching/pull/4992) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** the scene hook, CJ in the sea off Santa Maria Beach, stick forward and sprint tapped 5 times a second,
+  headless Linux port. Sprint counter: PC 6.9 / 7.7 / 1.4 / 1.4 / 1.4 at 25 / 30 / 140 / 300 fps / uncapped, crawl
+  5.17 / 5.34 / 4.59 / 4.61 / 4.60 m/s; with the fix 6.9-7.9 and 5.17-5.38 m/s at every rate.
+- **Frame-rate related:** yes.
+
 ## Audio
 
 ### A user track at another sample rate stays silent
