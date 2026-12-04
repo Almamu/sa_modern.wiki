@@ -169,6 +169,21 @@ issue, how it was checked, and whether it depends on the frame rate.
   so this is weak evidence; the change is mostly checked by reading.
 - **Frame-rate related:** no.
 
+### Mashing the replay button near gang members holding things crashes
+
+- **Symptom:** a crash when replays are started repeatedly near gang members holding cigarettes or bottles.
+- **Cause:** `CPed::DropEntityThatThisPedIsHolding(true)` deletes the dropped object at once, and gang recruiting calls it
+  from `CPlayerPed::ProcessControl`, inside `CWorld::Process`'s walk of the moving list, which has already read the next
+  node. When that's the object's, the walk carries on through freed memory.
+- **Fix (from SilentPatch, MIT, by Silent):** an object in the moving list is flagged `bRemoveFromWorld`, and the walk
+  removes it when it gets there; an object outside that list is deleted at once as before.
+- **Where:** `CPed::DropEntityThatThisPedIsHolding`, `src/Game/Peds/Ped.cpp`.
+- **PR / issue:** [#5021](https://github.com/Almamu/gtasa-pc-matching/pull/5021) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** headless Linux build, CJ given a cigarette that's then dropped this way: PC deletes it at once; fixed,
+  it's flagged and gone three frames later. The crash itself wasn't reproduced.
+- **Frame-rate related:** no.
+
 ---
 
 ## Gameplay and AI
