@@ -405,6 +405,20 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Verified:** by reading only; not played.
 - **Frame-rate related:** no.
 
+### Cheat-spawned melee weapons are swapped for any melee pickup
+
+- **Symptom:** after a weapon cheat, walking into a melee weapon pickup replaces the cheat's knife, chainsaw or katana
+  (or the parachute) without asking.
+- **Cause:** the weapon cheats give those weapons 0 rounds (the knuckles and the bat get 1), and `CPickup::Update`
+  takes a slot whose weapon has no ammo as empty, so the pickup's weapon goes straight in.
+- **Fix (from SilentPatch, MIT, by Silent):** the cheats give them 1 round.
+- **Where:** `CCheat::WeaponCheat2`, `WeaponCheat3`, the katana and parachute cheats, `src/Game/Control/cheat.cpp`.
+- **PR / issue:** [#5058](https://github.com/Almamu/gtasa-pc-matching/pull/5058) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, the non-matching exe running `WeaponCheat2`: PC's knife had 0 rounds, fixed 1; the pickup
+  itself wasn't walked into.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
