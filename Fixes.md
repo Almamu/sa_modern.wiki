@@ -419,6 +419,19 @@ issue, how it was checked, and whether it depends on the frame rate.
   itself wasn't walked into.
 - **Frame-rate related:** no.
 
+### Nitrous recharges twice as fast in reverse
+
+- **Symptom:** reversing refills the nitrous faster than standing still.
+- **Cause:** `CAutomobile::NitrousControl` refills by `Max(0.25, 1 - m_fGasPedal)` a time step, and the gas pedal is
+  negative in reverse, so full reverse made it 2.
+- **Fix (from SilentPatch, MIT, by Silent; by Wesser):** reverse counts as no throttle: `1 - Max(0, m_fGasPedal)`.
+- **Where:** `CAutomobile::NitrousControl`, `src/Game/Vehicles/Automobile.cpp`.
+- **PR / issue:** [#5062](https://github.com/Almamu/gtasa-pc-matching/pull/5062) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, `NitrousControl` called on a half-charged Infernus at gas 1, 0 and -1: PC refilled twice
+  as much at -1 as at 0; fixed, the same.
+- **Frame-rate related:** no (already per time step).
+
 ---
 
 ## Camera
