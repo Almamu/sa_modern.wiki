@@ -1036,6 +1036,22 @@ at any frame rate.
   in PC's build and 1.00 with `--fixes`.
 - **Frame-rate related:** no.
 
+### Weapons are invisible through a car window, and a held weapon lights other objects
+
+- **Symptom:** a ped's weapon can't be seen through a vehicle's window; some objects drawn after a ped holding a weapon
+  are lit wrongly.
+- **Cause:** `CPed::Render` only queued the ped; `CVisibilityPlugins::RenderWeaponPedsForPC` drew every weapon after
+  the whole scene, behind the windows' depth, and set up each ped's lighting without removing it.
+- **Fix (from SilentPatch, MIT, by Silent):** the weapon is drawn with the ped, under its lighting; the late pass draws
+  only muzzle flashes and removes each ped's lighting after its own.
+- **Where:** `CPed::Render`, `src/Game/Peds/Ped.cpp`; `CVisibilityPlugins::RenderWeaponPedsForPC`,
+  `src/Game/RwStuff/VisibilityPlugins.cpp`.
+- **PR / issue:** [#5115](https://github.com/Almamu/gtasa-pc-matching/pull/5115) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, CJ with an M4 at night: the directional light was left on after the weapon pass in PC's
+  build and off with `--fixes`; the M4 is drawn in both. A weapon behind a window wasn't drawn.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
