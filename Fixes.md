@@ -524,6 +524,21 @@ issue, how it was checked, and whether it depends on the frame rate.
   the rest by reading only.
 - **Frame-rate related:** no.
 
+### The keyboard: keys a frame late, Num5 not bindable, Alt+F4 ignored
+
+- **Symptom:** key presses reach the game a frame late; Num5 can't be bound in the controls menu; Alt+F4 doesn't close
+  the game (Windows builds).
+- **Cause:** `CPad::UpdatePads` copies the new key state after the pads have read it; `CMenuManager::CheckCodesForControls`
+  lists Num5 with the keys that can't be bound; `MainWndProc` keeps the system key messages from `DefWindowProcA`.
+- **Fix (from SilentPatch, MIT, by Silent):** the key state is copied first; Num5 is allowed (as in 1.01); the system
+  key messages go on to `DefWindowProcA`.
+- **Where:** `CPad::UpdatePads` (`Pad.cpp`), `CMenuManager::CheckCodesForControls` (`Frontend_PC.cpp`), `MainWndProc`
+  (`src/Game/win/osw.cpp`).
+- **PR / issue:** [#5098](https://github.com/Almamu/gtasa-pc-matching/pull/5098) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** by reading only; not played.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
