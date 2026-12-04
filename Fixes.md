@@ -298,6 +298,21 @@ issue, how it was checked, and whether it depends on the frame rate.
   found the houses at the four at street level and nothing at 120 m. A plane spawn wasn't watched.
 - **Frame-rate related:** no.
 
+### A car blows up twice when its driver gets out
+
+- **Symptom:** a car whose driver leaves (or is dragged out) as it explodes explodes a second time.
+- **Cause:** `CVehicle::RemoveDriver` sets the vehicle abandoned whatever its status, and two callers and the dragged-out
+  task set it again, so a wreck (`STATUS_WRECKED`, no health) stops being one and can blow up again.
+- **Fix (from SilentPatch, MIT, by Silent):** a wreck keeps its status in all four places.
+- **Where:** `CVehicle::RemoveDriver` (`Vehicle.cpp`), `CTheScripts::RemoveThisPed` (`script5.cpp`),
+  `CTaskSimpleCarSetPedOut::ProcessPed` and `CTaskComplexCarSlowBeDraggedOut::CreateFirstSubTask`
+  (`TaskCarAccessories.cpp`).
+- **PR / issue:** [#5025](https://github.com/Almamu/gtasa-pc-matching/pull/5025) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** headless Linux build: an Infernus blown up, then `RemoveDriver`: PC set it abandoned, fixed kept it
+  wrecked. The second explosion wasn't reproduced; the task and script parts are only read.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
