@@ -94,6 +94,21 @@ For how the ports are built and what else they change, see
 
 ## Rendering
 
+### Peds and CJ invisible on 64-bit Windows
+
+- **Symptom:** on the IDE projects' Normal x64 and the clang x64 exe (D3D9 renderer), no ped, CJ or CJ's real-time
+  shadow is drawn; buildings and cars are.
+- **Cause:** RenderWare's D3D9 driver assembles its vertex shaders with DirectX 9.0b's `D3DXSHADER_SKIPVALIDATION`
+  (`1 << 2`). The x64 builds link `d3dx9_43.dll`, where that bit is `D3DXSHADER_SKIPOPTIMIZATION`, and the assembler
+  refuses it (`D3DERR_INVALIDCALL`). With no vertex shader, the skin pipeline draws nothing.
+- **Fix:** the flag takes `d3dx9_43.dll`'s value (`1 << 1`) on 64-bit Windows.
+- **Where:** `src/RenderWare/driver/d3d9/d3d9vertexshader.c` (`GTA_PORT && _WIN64`). Not the Linux port (no D3DX).
+- **PR / issue:** [#4985](https://github.com/Almamu/gtasa-pc-matching/pull/4985) /
+  [#4982](https://github.com/Almamu/gtasa-pc-matching/issues/4982).
+- **Verified:** Grove Street with peds on a GTX 1050: none drawn before (MSVC 3 of 3 runs, clang 3 of 4), all drawn
+  after (2 of 2 each).
+- **Frame-rate related:** no.
+
 ### Coronas cut off or hidden
 
 - **Symptom:** light coronas (bollard lights, street lamps) are cut off by a straight line across the ground, hidden
