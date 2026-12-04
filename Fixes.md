@@ -26,6 +26,7 @@ issue, how it was checked, and whether it depends on the frame rate.
 - [Gameplay and AI](#gameplay-and-ai)
 - [Camera](#camera)
 - [Timing and frame rate](#timing-and-frame-rate)
+- [Visuals](#visuals)
 - [Audio](#audio)
 - [Menus and files](#menus-and-files)
 
@@ -677,6 +678,10 @@ at any frame rate.
 - **Verified:** the scene hook, CJ spraying at Grove Street, headless Linux port. Rounds a second: PC 24.3 / 29.3 /
   120 / 234 / 500 at 25 / 30 / 140 / 300 fps / uncapped; with the fix 24.3-25.0 at every rate.
 - **Frame-rate related:** yes.
+
+## Visuals
+
+---
 
 ## Audio
 
