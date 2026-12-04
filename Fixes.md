@@ -820,7 +820,28 @@ at any frame rate.
   [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
 - **Verified:** the scene hook drops an Infernus into the sea off Santa Maria Beach, headless Linux port. 3 m under
   after: PC 21.9 / 17.6 / 2.6 / 0.1 / 0.0 s at 25 / 30 / 140 / 300 fps / uncapped; with the fix 18.8-21.9 s at every
-  rate. Once under, the fixed car still sinks faster at high rates (about 1.4 m/s against 0.75), not yet followed.
+  rate. Once under, the fixed car still sank faster at high rates (about 1.4 m/s against 0.75): fixed by the next entry.
+- **Frame-rate related:** yes.
+
+### Cars go under sooner and sink faster at high frame rates
+
+- **Symptom:** with the frame limiter off, a car in the water floats lower, goes under a few seconds sooner and, once
+  under, sinks almost twice as fast as at 25 fps (with the fix above in).
+- **Cause:** `CAutomobile::ProcessBuoyancy` damps the car's speed with the water's drag (per unit of game time) after
+  the frame's gravity is in it and before the buoyancy is added. Over a long frame the drag takes a share of that
+  frame's gravity off, about a tenth at 25 fps, less the faster the frame rate, so at high rates the car is heavier
+  in the water.
+- **Fix:** after the drag, the vertical speed is moved to where 25 fps's frames (gravity, drag, buoyancy) would take
+  it over the frame's length. At 25 fps the correction is 0.
+- **Where:** `CAutomobile::ProcessBuoyancy`, `src/Game/Vehicles/Automobile.cpp` (cars, quad bikes, planes,
+  helicopters).
+- **PR / issue:** [#5139](https://github.com/Almamu/gtasa-pc-matching/pull/5139) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** the scene hook drops an Infernus into the sea off Santa Maria Beach, headless Linux port. 3 m under
+  after: PC 21.9 / 21.2 / 18.6 / 18.2 / 17.9 s at 25 / 30 / 140 / 300 fps / uncapped, sinking once under at 0.77 /
+  0.89 / 1.35 / 1.42 / 1.47 m/s; with the fix 21.9 s and 0.76-0.77 m/s at every rate, the whole 40 s track within
+  0.06 m of 25 fps's. Bikes add the buoyancy before the drag and float the same at every rate; a Dinghy bobs the same
+  at 25 fps and uncapped.
 - **Frame-rate related:** yes.
 
 ### CJ can't move while aiming at high frame rates
@@ -874,6 +895,21 @@ at any frame rate.
   300 fps, with the fix 2.0 at each.
 - **Not fixed here:** the shot itself. Above about 30 fps the cue barely hits the ball ("balls do not move"), but that's
   the pool mission script's own arithmetic, not the game's: see [Known issues](Known-issues).
+- **Frame-rate related:** yes.
+
+### Cars set spinning by a mission spin slower at high frame rates
+
+- **Symptom:** cars a mission sends tumbling as it lets them go of their recorded paths (DRUGS1, DRUGS4, DESERT9,
+  FINALEC) spin less the higher the frame rate: a sixth of 25 fps's spin at 140 fps, almost none uncapped.
+- **Cause:** the script command `SET_CAR_ROTATION_VELOCITY` scales the rotation speed it sets by the frame's time
+  step, but every use in main.scm sets it once: 2.0 times the asked speed at 25 fps, 0.35 at 140, 0.15 at 300.
+- **Fix:** it scales by 2.0, PC's 25 fps time step, at every rate; at 25 fps nothing changes.
+- **Where:** `CRunningScript::ProcessCommands2000To2099`, `src/Game/Control/script11.cpp`.
+- **PR / issue:** [#5140](https://github.com/Almamu/gtasa-pc-matching/pull/5140) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** the scene hook runs the real handler on an Infernus lifted into the air, asking 3 rad/s of yaw,
+  headless Linux port: PC sets 2.0 / 1.70 / 0.35 / 0.15 / 0.03 times that at 25 / 30 / 140 / 300 fps / uncapped
+  (6.5 / 5.5 / 1.04 / 0.43 / 0.08 rad/s turned), the fix 2.0 times at every rate (5.8-6.5 rad/s turned).
 - **Frame-rate related:** yes.
 
 ## Visuals
