@@ -467,6 +467,21 @@ at any frame rate.
   7.1 / 12.0 / 36.8 s; with the fix 0.83-0.87 m/s and 6.4-6.6 s at every rate.
 - **Frame-rate related:** yes.
 
+### Cars sink at once at high frame rates
+
+- **Symptom:** with the frame limiter off, a car driven or dropped into water goes straight down; at 25-30 fps it
+  floats for 15-20 s first.
+- **Cause:** `CAutomobile::ProcessBuoyancy` takes a little off a drowning car's buoyancy every frame, not every unit
+  of game time, until it's under the car's weight, so the faster the frame rate, the sooner the car sinks.
+- **Fix:** the loss is 25 fps's per frame, scaled to the frame's length. At 25 fps nothing changes.
+- **Where:** `CAutomobile::ProcessBuoyancy`, `src/Game/Vehicles/Automobile.cpp`.
+- **PR / issue:** [#4998](https://github.com/Almamu/gtasa-pc-matching/pull/4998) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** the scene hook drops an Infernus into the sea off Santa Maria Beach, headless Linux port. 3 m under
+  after: PC 21.9 / 17.6 / 2.6 / 0.1 / 0.0 s at 25 / 30 / 140 / 300 fps / uncapped; with the fix 18.8-21.9 s at every
+  rate. Once under, the fixed car still sinks faster at high rates (about 1.4 m/s against 0.75), not yet followed.
+- **Frame-rate related:** yes.
+
 ## Audio
 
 ### A user track at another sample rate stays silent
