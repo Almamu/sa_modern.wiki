@@ -974,6 +974,24 @@ at any frame rate.
   and instruments show through it with `--fixes`.
 - **Frame-rate related:** no.
 
+### The "streaming memory bug": ped animation artefacts with high memory use
+
+- **Symptom:** with a large streaming memory setting or a long session, new peds and objects can appear with skewed
+  bones for a moment.
+- **Cause:** `CClumpModelInfo::CreateInstance` sets up a skinned clump's dummy animation with
+  `RtAnimInterpolatorSetCurrentAnim`, which writes two key frame pointers at each interpolated frame's start; the
+  animation blending's frames have no room for them, so the pointers land on the rotation's x and y. Low heap addresses
+  read as tiny floats; higher ones skew the rotation.
+- **Fix (from SilentPatch, MIT, by Silent):** each frame is interpolated again after `SetCurrentAnim`, so the frames
+  keep the identity rotation (what SilentPatch's link-less copy of `SetCurrentAnim` leaves).
+- **Where:** `CClumpModelInfo::CreateInstance`, `src/Game/ModelInfo/ClumpModelInfo.cpp`.
+- **PR / issue:** [#5101](https://github.com/Almamu/gtasa-pc-matching/pull/5101) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** headless probe (Linux port, fixes on and off, the ports' own `GTA_PORT` reset from #4843 taken out):
+  a new ped clump's rotations are up to 4.9e19 off the identity without the fix (the heap's addresses as floats), the
+  identity with it.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
