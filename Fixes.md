@@ -201,6 +201,21 @@ issue, how it was checked, and whether it depends on the frame rate.
   The crash itself wasn't reproduced.
 - **Frame-rate related:** no.
 
+### Every photo or screenshot leaks a screen-sized block of memory
+
+- **Symptom:** taking many photos with the camera (or screenshots) eats memory until the game runs out of it.
+- **Cause:** `psGrabScreen` (the D3D9 builds' `RsGrabScreen`) makes a system-memory surface of the display mode's
+  size, copies the front buffer into it and locks it to build the image, then returns with the surface still locked
+  and never releases it: 1.9 MB a photo at 800x600, 8 MB at 1920x1080.
+- **Fix (from SilentPatch, MIT, by Silent):** the surface is unlocked and released before `psGrabScreen` returns.
+- **Where:** `psGrabScreen`, `src/Game/win/osw.cpp` (Windows D3D9 builds; the ports' own `psGrabScreen` makes no
+  surface).
+- **PR / issue:** [#5037](https://github.com/Almamu/gtasa-pc-matching/pull/5037) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, a probe in the non-matching exe calling `RsGrabScreen` 20 times and summing the process's
+  committed memory: PC grew by 37.5 MB (one 800x600 surface a grab), fixed by nothing.
+- **Frame-rate related:** no.
+
 ---
 
 ## Gameplay and AI
