@@ -150,6 +150,25 @@ issue, how it was checked, and whether it depends on the frame rate.
   nothing at those and the same square as PC's on the map.
 - **Frame-rate related:** no.
 
+### The game hangs on a black or loading screen entering or leaving an interior
+
+- **Symptom:** now and then the game sits on a black screen or a loading screen for good, entering or leaving an
+  interior or while loading (the hang people used to cure by setting the game to one CPU core). Under wine, any build,
+  the original included, hit it at random on the new game's loading screen.
+- **Cause:** `CdStreamSync` tests the channel's read size, then sets `sync` and waits on the channel's semaphore; the
+  stream thread, after a read, clears the size, then posts the semaphore only if `sync` is set. A read that ends between
+  the test and the set is never posted, and the main thread waits forever.
+- **Fix (from SilentPatch, MIT, by Silent):** both sides run under one critical section, so the test-and-set and the
+  clear-and-test can't interleave; the main thread drops it only for the wait.
+- **Where:** `CdStreamSync`, `CdStreamThread`, `src/Game/IOP/cdstream/eecdstream_osw.cpp` (Windows builds; the Linux and
+  macOS ports' own cdstream already waits on a condition under a mutex).
+- **PR / issue:** [#5020](https://github.com/Almamu/gtasa-pc-matching/pull/5020) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine with `tools/playtest.py`'s new-game script: the original exe stalled on the loading screen in
+  1 run of 6 (main thread in `CdStreamSync`), the `--nonmatching --fixes` exe reached play in 9 of 9. The race is rare,
+  so this is weak evidence; the change is mostly checked by reading.
+- **Frame-rate related:** no.
+
 ---
 
 ## Gameplay and AI
