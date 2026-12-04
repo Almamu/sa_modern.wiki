@@ -857,6 +857,25 @@ at any frame rate.
   120 / 234 / 500 at 25 / 30 / 140 / 300 fps / uncapped; with the fix 24.3-25.0 at every rate.
 - **Frame-rate related:** yes.
 
+### The pool game's cue ball spin and english fade at high frame rates
+
+- **Symptom:** in the pool game the cue ball's english (the draw, follow and side spin it gets when it first touches
+  a ball) and the spin from the cue tip's position get weaker as the frame rate goes up: a third of 25 fps's at 140 fps,
+  a tenth at 300.
+- **Cause:** the script commands `SET_OBJECT_ROTATION_VELOCITY` and `ADD_VELOCITY_RELATIVE_TO_OBJECT_VELOCITY` scale
+  the speed they set or add by the frame's time step, as if it were an acceleration, but their users (the pool game,
+  DRUGS4) call them once: 2.0 times the asked speed at 25 fps, 0.37 at 140, 0.18 at 300.
+- **Fix:** both scale by 2.0, PC's 25 fps time step, at every rate; at 25 fps nothing changes.
+- **Where:** `CRunningScript::ProcessCommands1400To1499`, `src/Game/Control/script8.cpp`.
+- **PR / issue:** [#5138](https://github.com/Almamu/gtasa-pc-matching/pull/5138) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** the scene hook driving a real pool game at the Lil' Probe Inn, headless Linux port, the shot held at
+  25 fps's strength: the english added against what the script asked, PC 2.0 / 0.37-0.39 / 0.18-0.19 at 25 / 140 /
+  300 fps, with the fix 2.0 at each.
+- **Not fixed here:** the shot itself. Above about 30 fps the cue barely hits the ball ("balls do not move"), but that's
+  the pool mission script's own arithmetic, not the game's: see [Known issues](Known-issues).
+- **Frame-rate related:** yes.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing

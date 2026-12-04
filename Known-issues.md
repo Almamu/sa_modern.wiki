@@ -15,3 +15,17 @@ repository; when one is fixed, it moves to [Fixes](Fixes) or [Port fixes](Port-f
   depth, and the marker drawn later fails the depth test behind them.
 - **Possible fix (later):** under `GTA_FIXES`, draw `Light_box1` without depth writes, as if its data had 0x40.
 - **Issue:** [#4948](https://github.com/Almamu/gtasa-pc-matching/issues/4948).
+
+## The pool game's shots barely move the balls at high frame rates
+
+- **What you see:** with the frame limiter off, a pool shot hardly moves the cue ball: the same mouse stroke gives
+  1.63 m/s at 25 fps, 1.36 at 30, 0.13 at 140, 0.05 at 300 and nearly nothing uncapped ("balls do not move").
+- **Original?** Yes: it's in the pool mission script (main.scm's POOL2), and PC's own exe does the same at those frame
+  rates.
+- **Why:** the script draws the cue a third of the way to the mouse's position every frame and snaps it there when
+  it's close; the shot's speed is how far the drawn cue lags behind. Above about 31 fps the cue snaps every frame, so a
+  shot is one frame's mouse movement and shrinks with the frame rate. The script also damps slow balls by 0.9 and the
+  english by 0.98 every frame. The game's ball physics are not frame-rate dependent.
+- **Possible fix (later):** in main.scm's source (the main.scm project), time-based cue following and damping. The
+  game doesn't patch script bytes, and no change in the game's own code fixes it without changing other scripts.
+- **Issue:** [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055) (and #4956).
