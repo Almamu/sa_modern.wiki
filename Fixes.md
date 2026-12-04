@@ -1009,6 +1009,20 @@ at any frame rate.
   identity with it.
 - **Frame-rate related:** no.
 
+### Car windows vanish from inside when the lights are on
+
+- **Symptom:** with a car's headlights on, its windows can't be seen from inside the car.
+- **Cause:** `CVehicle::DoHeadLightBeam`, drawn from the car's `Render` before its windows (`RenderAlphaAtomics`),
+  ended by setting fixed render states, the cull mode back to cull-back among them, where the car is drawn with culling
+  off: the windows lost their back faces.
+- **Fix (from SilentPatch, MIT, by Silent):** the beam puts back the states it changed as they were.
+- **Where:** `CVehicle::DoHeadLightBeam`, `src/Game/Vehicles/Vehicle.cpp`.
+- **PR / issue:** [#5113](https://github.com/Almamu/gtasa-pc-matching/pull/5113) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, a car with its lights forced on at night: the cull mode at its windows was cull-back in
+  PC's build and cull-none with `--fixes`. The inside view wasn't drawn.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
