@@ -402,6 +402,23 @@ at any frame rate.
   30 fps.
 - **Frame-rate related:** yes.
 
+### CJ swims slower and slower as the frame rate goes up
+
+- **Symptom:** with the frame limiter off, CJ swims at a fraction of his normal speed: half at 60 fps, a ninth at
+  300 fps, almost not at all uncapped. Underwater he can hardly dive: the water's lift beats his stroke.
+- **Cause:** `CTaskSimpleSwim::ProcessSwimmingResistance` takes how far the swimming animation moved CJ this frame as
+  his speed, without dividing by the frame's time step as the walking code does. The shorter each frame, the shorter
+  the move, the slower the swim.
+- **Fix:** the move is turned into the speed PC gives it at its 30 fps (times (50/30) / the time step), on the
+  surface, diving and underwater; other peds' swimming too. At 30 fps nothing changes.
+- **Where:** `CTaskSimpleSwim::ProcessSwimmingResistance`, `src/Game/Task/TaskPlayer.cpp`.
+- **PR / issue:** [#4964](https://github.com/Almamu/gtasa-pc-matching/pull/4964) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** the scene hook, CJ in the sea off Santa Maria Beach with the stick held forward, headless Linux port.
+  Breaststroke: PC 3.85 / 1.93 / 0.84 / 0.43 / 0.17 m/s at 30 / 60 / 140 / 300 fps / uncapped; with the fix 3.84 m/s
+  at every rate. Crawl (sprint tapped): PC 5.42 at 30 fps down to 0.24 uncapped; fixed 4.6-5.4.
+- **Frame-rate related:** yes.
+
 ## Audio
 
 ### A user track at another sample rate stays silent
