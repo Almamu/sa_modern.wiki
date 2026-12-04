@@ -914,6 +914,22 @@ at any frame rate.
   build, every multiplier 100 and the line right with `--fixes`; grove-hud's car and CJ lit by the sun with `--fixes`.
 - **Frame-rate related:** no.
 
+### Lights on vehicles come and go with their materials
+
+- **Symptom:** a nearby light (headlights, a fire) lights some of a car's parts and not others, or flickers on it.
+- **Cause:** for each mesh with a specular map, `CCustomCarEnvMapPipeline::CustomPipeRenderCB` set its specular light
+  as D3D9 device light 1, which RenderWare had given one of the atomic's own lights (the first extra directional, the
+  game's stand-in for a nearby point light), and switched light 1 off after the mesh, so it stayed off for the rest of
+  the atomic's meshes. The Linux port's copy of the pipeline does the same on purpose.
+- **Fix (from SilentPatch, MIT, by Silent):** the specular light is device light 8, past every light RenderWare
+  numbers; the port keeps RenderWare's light 1 on.
+- **Where:** `CCustomCarEnvMapPipeline::CustomPipeRenderCB`, `src/Game/Pipes/MBR/CustomCarEnvMapPipeline.cpp`;
+  `PortPipeSetSpecular`, `port/linux/renderer/glue/rwmbr_custompipes.cpp`.
+- **PR / issue:** [#5097](https://github.com/Almamu/gtasa-pc-matching/pull/5097) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** by reading only (RenderWare's light numbering and caches, and the pipeline's calls); not drawn.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
