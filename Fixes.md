@@ -1084,6 +1084,10 @@ at any frame rate.
 
 ---
 
+### Car paint glows at night once the sunlight is fixed
+
+**Symptom (with the fixes on):** a white car at 23:00 glows bright white. **Cause:** PC's vehicle specular light (`CClouds::RenderHorizon`'s `specularLight`) carries 0.75 ambient and 0.25 diffuse on top of its highlight, which stood in for the directional sunlight cars never got on PC (the timecycle's multiplier was 0, fixed in #5094); with that fixed, the paint is lit twice. **Fix (from SilentPatch, by aap; `GTA_FIXES`, #5123):** the specular light adds only its highlight, in PC's pipeline and the port's copy. **Checked:** under wine, the night scene's white Infernus goes from glowing white to grey.
+
 ## Audio
 
 ### A user track at another sample rate stays silent
