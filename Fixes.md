@@ -314,8 +314,25 @@ at any frame rate.
 
 ---
 
+### Per-frame countdowns run slow at high frame rates
 
-
+- **Symptom:** timers that count per frame run slow as the frame rate goes up: about 1% at 30 fps, 4% at 60, 10%
+  at 300 and 45% at 870 uncapped. Affected: help and zone-name messages, a burning car's time to explode, task,
+  ped and vehicle timers, stats counters, gang war timers, the scripts' onscreen clock, the idle camera.
+- **Cause:** `CTimer::GetTimeElapsedInMilliseconds` (and its unclipped variant) gives the frame's time step
+  truncated to whole milliseconds. About a hundred countdowns add or subtract it every frame, so each frame drops
+  its fraction.
+- **Fix:** `CTimer::UpdateVariables` works out each frame's whole milliseconds once and carries the fraction to the
+  next frame, so their sum follows the time step. While the collision's sub-steps, a replay or a loaded game have
+  set another step, PC's value of that step is given.
+- **Where:** `CTimer::UpdateVariables` (`src/Game/Core/Timer.cpp`), `GetTimeElapsedInMilliseconds` and
+  `GetTimeElapsedInMillisecondsNonClipped` (`src/Game/Core/Timer.h`), `CTaskSimpleIKChain::ProcessPed`
+  (`src/Game/Task/TaskBasic.cpp`).
+- **PR / issue:** [#4950](https://github.com/Almamu/gtasa-pc-matching/pull/4950) / [#4943](https://github.com/Almamu/gtasa-pc-matching/issues/4943).
+- **Verified:** game ms per real second of the summed value, the idle camera's ticker and a burning car's blow-up
+  timer, in the Linux port and in PC's exe under wine, from 30 fps to uncapped. Before: 990 down to 550. After:
+  1000 at every rate (the car explodes after 5.00 s).
+- **Frame-rate related:** yes.
 
 ## Audio
 
