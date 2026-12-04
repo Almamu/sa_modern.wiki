@@ -1084,6 +1084,23 @@ at any frame rate.
   mappings and Maccer's entry change as described; the taunts and turf cheers by reading; nothing heard (no audio output).
 - **Frame-rate related:** no.
 
+### Peds never talk about the weather; CJ can't answer; gangsters don't reply to "where you from"
+
+- **Symptom:** pedestrians never open a conversation about the weather; agreeing with a complaint about it gets a
+  dismissal line; CJ's weather replies are silent in most moods; a gangster asking "where you from" never answers
+  CJ's yes.
+- **Cause:** `CPedToPlayerConversations::Update` picks the topic with an exclusive top that leaves the weather out; the
+  yes to a negative opening uses the dismissal contexts; CJ's weather replies exist only in his CD and CF moods, which
+  no mood falls back to; a yes to "where you from" ends the conversation before the gang's recorded reply.
+- **Fix (from SilentPatch, MIT, by Silent):** the weather is in the range; agreeing says the weather reply; CJ's two
+  weather replies fall back to the CD mood; the "where you from" yes waits for the gangster's final word, his reply.
+- **Where:** `CPedToPlayerConversations::Update` (`conversations.cpp`), `CAEPedSpeechAudioEntity::AddSayEvent` and
+  `GetSoundAndBankIDs` (`AEPedSpeechAudioEntity.cpp`).
+- **PR / issue:** [#5105](https://github.com/Almamu/gtasa-pc-matching/pull/5105) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** by reading (the reply tables read with a script); not played or heard.
+- **Frame-rate related:** no.
+
 ---
 
 ## Menus and files
