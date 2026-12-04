@@ -751,6 +751,19 @@ at any frame rate.
   itself wasn't seen; the identity shortcut is read from `RwMatrixMultiply`.
 - **Frame-rate related:** no.
 
+### A gang member's photo with the sniper rifle out shows the sniper scope
+
+- **Symptom:** when a gang member takes a photo during a mission while the player holds the sniper rifle, the camera's
+  frame is drawn wrong (the sniper scope's texture).
+- **Cause:** with the script's camera effect on, `CHud::DrawCrossHairs` uses the camera's frame sizes but takes the
+  texture from the player's weapon's info.
+- **Fix (from SilentPatch, MIT, by Silent; by Wesser):** with the camera effect on, the camera's weapon info is used.
+- **Where:** `CHud::DrawCrossHairs`, `src/Game/FrontEnd/hud.cpp`.
+- **PR / issue:** [#5063](https://github.com/Almamu/gtasa-pc-matching/pull/5063) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** by reading only; not drawn.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
