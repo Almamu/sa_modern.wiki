@@ -681,6 +681,23 @@ at any frame rate.
 
 ## Visuals
 
+
+### The Hydra's jet thrusters are sometimes missing
+
+- **Symptom:** the Hydra's jet exhaust flames don't show, now and then.
+- **Cause:** `CPlane::PreRender` gives each nozzle's effect the product of the plane's and the nozzle's matrices.
+  `CMatrix`'s `operator*` fills the rotation and position but leaves the RenderWare flags word as the stack had it, and
+  the effect copies that with the matrix. Where it held `rwMATRIXINTERNALIDENTITY`, `RwMatrixMultiply` took the
+  nozzle's matrix for the identity and the thrust was drawn by the map's origin.
+- **Fix (from SilentPatch, MIT, by Silent; by B1ack_Wh1te):** the product's flags are cleared before the effect gets it.
+- **Where:** `CPlane::PreRender`, `src/Game/Vehicles/Planes.cpp`.
+- **PR / issue:** [#5049](https://github.com/Almamu/gtasa-pc-matching/pull/5049) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** under wine, a Hydra with its engine on in the non-matching exe: the product's flags word was stack
+  garbage (3f800000, then 08f56b94) in both builds, with the identity bit clear in those runs, so the missing thrust
+  itself wasn't seen; the identity shortcut is read from `RwMatrixMultiply`.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
