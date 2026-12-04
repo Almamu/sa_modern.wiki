@@ -506,6 +506,24 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Verified:** by reading only; not played.
 - **Frame-rate related:** no.
 
+### Tests written for the PS2's rand() range: missing peds, quiet prostitutes, headlights, script randomness
+
+- **Symptom:** no peds made in parts of some areas; prostitutes silent during solicitation; in fog or rain every car
+  has its lights on; the script's random floats only from 0 to 0.5 and random integers 15-bit.
+- **Cause:** the code expects the PS2's `rand()` (to 0x7fffffff); PC's stops at 0x7fff. `(rand() >> 6) % nodes` never
+  reaches a region's ped nodes past 511; `iRand > 0x7fffffff / 8` never holds; `RandomSeed / 50000` stays under 0.66;
+  `GENERATE_RANDOM_FLOAT` divides by 65536.
+- **Fix (from SilentPatch, MIT, by Silent):** `CGeneral::GetRandomNumber31()` (three `rand()` draws, 0 to 0x7fffffff)
+  for the ped nodes and the prostitute; 16 bits of it for the two script commands; the headlights scaled against 25000.
+- **Where:** `CPathFind::GeneratePedCreationCoors` and `_Interior` (`pathfind.cpp`),
+  `CTaskComplexProstituteSolicit::ControlSubTask` (`TaskGangs.cpp`), `CVehicle::GetVehicleLightsStatus`
+  (`Vehicle.cpp`), `CRunningScript::ProcessCommands100To199` (`script.cpp`), `CGeneral` (`General.h`).
+- **PR / issue:** [#5096](https://github.com/Almamu/gtasa-pc-matching/pull/5096) /
+  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **Verified:** a headless probe found four path regions with more than 512 ped nodes (up to 1783) around Grove Street;
+  the rest by reading only.
+- **Frame-rate related:** no.
+
 ---
 
 ## Camera
