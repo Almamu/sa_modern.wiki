@@ -311,9 +311,11 @@ at any frame rate.
 - **Verified:** game-clock milliseconds per real second, in the Linux port and in PC's exe under wine, at 30 to
   uncapped: before 990 down to about 700; after 999-1001 at every rate.
 - **Frame-rate related:** yes.
-- **Not yet covered:** many per-frame countdowns elsewhere in the game still use the time step's whole milliseconds.
 
 ---
+
+
+
 
 ## Audio
 
