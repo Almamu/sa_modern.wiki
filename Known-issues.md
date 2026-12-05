@@ -29,3 +29,20 @@ repository; when one is fixed, it moves to [Fixes](Fixes) or [Port fixes](Port-f
 - **Possible fix (later):** in main.scm's source (the main.scm project), time-based cue following and damping. The
   game doesn't patch script bytes, and no change in the game's own code fixes it without changing other scripts.
 - **Issue:** [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055) (and #4956).
+
+## The gym's weights and level menu at high frame rates
+
+- **What you see:** with the frame limiter off, the bench press and dumbbells lift faster. A rep takes 1.36 s at
+  25 fps and 1.18 s at 300, so muscle comes up to 16% faster and the day's limit comes sooner: 57 s of lifting against
+  49 s. The day's total is the same 200 points. Getting on any machine can also fail: holding RETURN for more than 20
+  frames closes the level menu at once and CJ gets off. That's 800 ms at 25 fps, 67 ms at 300 and a few
+  milliseconds uncapped.
+- **Not affected:** the stat gains and the daily limit. The treadmill and bike give the same stamina a minute, and
+  reach the limit at the same time, at every rate (with `GTA_FIXES`' clock fix, #4942).
+- **Original?** Yes: it's in the machines' scripts (script.img's `gymbench`, `gymdumb`, `gymtread`, `gymbike`), and
+  PC's own exe does the same at those frame rates.
+- **Why:** the weights move the drawn lift halfway to the power bar every frame, and a rep waits for the drawn lift to
+  arrive. The level menu counts its RETURN debounce in frames (20).
+- **Possible fix (later):** in the scripts' source (the main.scm project), time-based catch-up and debounce. No change
+  in the game's own code fixes them.
+- **Issue:** [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055) (gym1's findings there), #4956 item 41.
