@@ -90,6 +90,26 @@ For how the ports are built and what else they change, see
   the fix.
 - **Frame-rate related:** no.
 
+### Cutscene actors and props missing at random (64-bit)
+
+- **Symptom:** a cutscene plays with nobody in it and none of its props (Sweet's kitchen scene without Sweet, Smoke,
+  Ryder or the fridge), with different things missing on different tries of the same cutscene. Seen on the Mac.
+- **Cause:** `CCutsceneObject` keeps `int32 m_boneIndex` and `RwFrame *m_pFrame` in a union, and its constructor
+  clears `m_boneIndex`. On PC both are 4 bytes. On a 64-bit build the high half of `m_pFrame` keeps whatever the
+  object pool slot's last object left, so `IsAttachedToMatrix()` is true and `CCutsceneMgr::SetupCutsceneToStart`
+  doesn't put the object at its animation's start. A fresh game's pool is zeroed, which is why it shows only after
+  some play.
+- **Fix:** the constructor clears the whole union, and `AttachToBone` clears it before storing the bone's index.
+- **Where:** `src/Game/Objects/CutsceneObject.cpp`, `CutsceneObject.h` (`GTA_PORT`). Every 64-bit build (Linux
+  x86-64 and arm64, macOS, Windows x64); the i386 builds never had it.
+- **PR / issue:** [#5200](https://github.com/Almamu/gtasa-pc-matching/pull/5200) /
+  [#5198](https://github.com/Almamu/gtasa-pc-matching/issues/5198).
+- **Verified:** with each new pool slot filled with 0xA5 (a test-only change), `sweet1b` lost every actor and prop
+  on Metal (Mac) and Vulkan (Linux x86-64). With the fix, all of them drew again.
+
+  ![before](images/cutscene-objects-before.png) ![after](images/cutscene-objects-after.png)
+- **Frame-rate related:** no.
+
 ---
 
 ## Rendering
