@@ -936,6 +936,31 @@ at any frame rate.
   - The clear's shrink at 200 ms, the fix: x0.59 at every rate.
 - **Frame-rate related:** yes.
 
+### A stopped bike sways at high frame rates
+
+- **Symptom:** CJ sits on a stopped bike and it rocks from side to side, and the rider's lean swings with it. This
+  happens to a BMX or mountain bike standing still, or to any bike once it has rolled to a stop after a ride. It
+  starts somewhere between 200 and 300 fps: at 300 fps the body rolls 2.4 degrees and the drawn lean swings 36 degrees;
+  uncapped, 4.6 and 51.
+- **Cause:** `CBike::ProcessControl` zeroes the move speed (and yaw speed) of a bike with no gas that is slower than
+  `fStoppedSpeed`, once a frame, and leaves its roll and pitch speeds. Between two stops the springs, the rider's
+  stabiliser and the tyres keep turning the bike while it can't move. At 25 fps a roll dies down at once, but the more
+  stops a second, the less damping there is, and past about 200 fps the roll grows instead.
+- **Fix:** the stop comes only on a frame that starts a new 40 ms of the game clock (PC's 25 fps frame,
+  `BIKE_STOP_INTERVAL_MS`), so the forces between two stops are those of one 25 fps frame. At 25 fps nothing changes.
+- **Where:** `CBike::ProcessControl`, `src/Game/Vehicles/Bike.cpp`.
+- **PR / issue:** [#5176](https://github.com/Almamu/gtasa-pc-matching/pull/5176) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook, exact 1000/R ms frames, CJ warped onto the bike on the
+  airport's runway with no input:
+  - BMX standing, roll / lean swing over 8-12 s: PC 0.000 / 0.0 degrees at 25-140 fps, 2.386 / 35.6 at 300,
+    4.607 / 50.8 uncapped. The fix: 0.000 / 0.0 at every rate.
+  - The mountain bike is the same (2.373 / 39.1 at 300 fps, 3.554 / 48.9 uncapped; 0 with the fix).
+  - NRG-500, 1.5 s of throttle and then nothing: PC sways 2.13 / 27.7 at 300 fps and 3.17 / 35.5 uncapped once
+    stopped, and stops 0.7 s and 15 m early. The fix: 0, and it stops at 25 fps's 8.9 s and 98 m at every rate.
+  - The aarch64 build (under qemu-user) gives the same numbers, so arm64's maths isn't the cause.
+- **Frame-rate related:** yes.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
