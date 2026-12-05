@@ -1047,6 +1047,45 @@ at any frame rate.
   - A car explosion's fuel bursts along a jet: PC 5 / - / 24 / 60 at 25 / 120 / 300 fps; the fix 5.
 - **Frame-rate related:** yes.
 
+### Random traffic gets ahead of its speed while speeding up at high frame rates
+
+- **Symptom:** random cars that are speeding up or slowing down (pulling away from lights, slowing for traffic) cover
+  more ground the higher the frame rate. Pulling away from a stop, they go 5% further at 300 fps than at 25 fps and
+  8-9% further uncapped. Physics AI cars (police, mission cars) aren't affected (see #5152 below for their speed).
+- **Cause:** most random traffic drives "on rails". `CAutoPilot::ModifySpeed` works out `TimeToLeaveLink` again, in
+  whole milliseconds, every frame such a car's speed changes. It truncates the exact time, and each truncation puts
+  the car up to a millisecond of its link further on.
+- **Fix:** the time is rounded to the nearest millisecond. It's truncated as PC does only on a frame that starts a new
+  40 ms of the game clock, so at 25 fps nothing changes and other rates keep 25 fps's share.
+- **Where:** `CAutoPilot::ModifySpeed`, `src/Game/Control/autopilot.cpp`.
+- **PR / issue:** [#5204](https://github.com/Almamu/gtasa-pc-matching/pull/5204) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook. An on-rails Admiral on the same path at every rate, speeding up
+  from 2 to 20. Ground covered divided by what its `ActualSpeed` gives, at 25 / 60 / 120 / 300 fps / uncapped:
+  - PC: 1.160 / 1.184 / 1.205 / 1.216 / 1.25-1.27.
+  - The fix: 1.160 / 1.164 / 1.164 / 1.160 / 1.145.
+  - At a steady speed and when braking, there's no difference.
+  - Physics AI cars on main were measured the same at every rate: a scripted drive, braking, lights, a police
+    chase and cornering. Under PC's code they sped up 25-30% faster at 300 fps; that was the engine inertia fixed by
+    [#5152](https://github.com/Almamu/gtasa-pc-matching/pull/5152).
+- **Frame-rate related:** yes.
+
+### Random traffic's front wheels stay straight in corners at high frame rates
+
+- **Symptom:** at high frame rates, random cars turn corners with their front wheels (a bike's fork) almost straight.
+- **Cause:** `CCarCtrl::DragCarToPoint` draws an on-rails car's steering from its heading's change over the frame
+  (times -10). The shorter the frame, the smaller the change.
+- **Fix:** the change is scaled to one of PC's 25 fps frames, by the game clock's milliseconds that moved the car. A
+  frame in which the clock didn't move keeps the last steering. At 25 fps nothing changes.
+- **Where:** `CCarCtrl::DragCarToPoint`, `src/Game/Control/carctrl.cpp`.
+- **PR / issue:** [#5201](https://github.com/Almamu/gtasa-pc-matching/pull/5201) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook. An on-rails Admiral on the same path through a right turn,
+  mean steering in the corner at 25 / 60 / 120 / 300 fps / uncapped:
+  - PC: 0.39 / 0.23 / 0.11 / 0.05 / 0.01.
+  - The fix: 0.37-0.39 at every rate.
+- **Frame-rate related:** yes.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
