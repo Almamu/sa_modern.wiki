@@ -253,6 +253,28 @@ For how the ports are built and what else they change, see
   before and (214, 139, 2) after, on Linux GL ES and Vulkan and on the Mac's Metal.
 - **Frame-rate related:** no.
 
+### Periodic hitches on the Mac (Metal shader compiles)
+
+- **Symptom:** on the macOS port (Metal), the game hitches from time to time while playing: a frame of 75 ms up to
+  over half a second, often when the camera turns onto something new or the lighting changes.
+- **Cause:** the Metal backend compiled each shader the first time a draw met it, on the render thread while the frame
+  waited: 30-45 ms of Metal's compiler of the MSL for each of a shader's two stages. The game has 2,846 different
+  shader stages (the pipelines, texture, alpha test, fog, the colour terms and 0-7 lights) and meets new ones all
+  through play. Metal caches what it compiles, so only the first meeting of each hitched. The Linux port's Vulkan
+  renderer hardly has the cost (shaderc takes about 1 ms a shader).
+- **Fix:** as the renderer starts, background threads compile every shader the renderer can ask for (the same 2,288
+  flag sets the Windows exe's Vulkan table is made of), the most common first; the draws find them ready. The first
+  start of a new install fills Metal's cache in the background for a couple of minutes; later starts take about a
+  second. `GTASA_PORT_METAL_PRECOMPILE=0` turns it off.
+- **Where:** `port/linux/renderer/RWMBR/SDK/rq/metal/RQMTLShader.mm` (the macOS port only).
+- **PR / issue:** [#5182](https://github.com/Almamu/gtasa-pc-matching/pull/5182) /
+  [#5171](https://github.com/Almamu/gtasa-pc-matching/issues/5171).
+- **Verified:** a headless 131 s fly-through of Los Santos on an M4 Pro, frame limit 120: before, 9.4 frames of 25 ms
+  or more a minute and a worst frame of 610 ms (first start), 0.9 a minute and 252 ms (second start); after, 4.1 a
+  minute and 100 ms on the first start (new pipeline states, which Metal also caches), and none on the second (worst
+  18.9 ms).
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
