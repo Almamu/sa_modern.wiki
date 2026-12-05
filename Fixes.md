@@ -916,6 +916,26 @@ at any frame rate.
 
 **Symptom:** in LA1FIN2's street fight, the Ballas' backup van that the script flips over when you shoot it tumbles harder the higher the frame rate, up to about 14 turns at 300 fps. **Cause:** the script calls `ADD_TO_CAR_ROTATION_VELOCITY` every frame for 800 ms, and PC adds the spin once a frame with no time step (main.scm's only use of the command). **Fix (`GTA_FIXES`, #5147):** the handler adds the spin per time step, 25 fps's a frame (`SCRIPT_CAR_SPIN_PER_TIME_STEP`). **Checked:** headless stand-in with the mission's van: peak spin 4.9 / 14.7 / 37.8 / 78.9 rad/s at 25 / 60 / 140 / 300 fps before, 4.3-4.9 at every rate after; 25 fps unchanged.
 
+### The lock-on marker spins far too fast at high frame rates
+
+- **Symptom:** with a controller, the three red/green triangles drawn round a locked-on target turn faster the higher
+  the frame rate: 71 degrees a second at 25 fps, 400 at 140, 857 at 300 and about 5,100 uncapped, where it only
+  flickers. When the lock is let go, the marker shrinks away at once instead of over a few frames.
+- **Cause:** `CWeaponEffects::Render` turns the marker by 0.05 rad each frame it is drawn. While it clears (400 ms),
+  it turns 0.75 rad and shrinks by 0.9 each frame. There is no time step in any of the three.
+- **Fix:** the turns are so much a time step (0.025 and 0.375) and the shrink is raised to the time step (the square
+  root of 0.9 per step), from PC's values a frame at 25 fps. At 25 fps nothing changes.
+- **Where:** `CWeaponEffects::Render`, `src/Game/Weapons/WeaponEffects.cpp`.
+- **PR / issue:** [#5165](https://github.com/Almamu/gtasa-pc-matching/pull/5165) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook. CJ locks on to an armed Ballas through the pad's target
+  button. The marker's turn while locked:
+  - PC: 71 / 86 / 172 / 400 / 857 / 5,111 degrees a second at 25 / 30 / 60 / 140 / 300 fps / uncapped.
+  - The fix: 71-72 at every rate.
+  - The clear's shrink at 200 ms, PC: x0.59 / x0.53 / x0.31 (its floor) at 25 / 30 / 60 fps and above.
+  - The clear's shrink at 200 ms, the fix: x0.59 at every rate.
+- **Frame-rate related:** yes.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
