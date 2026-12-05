@@ -961,6 +961,92 @@ at any frame rate.
   - The aarch64 build (under qemu-user) gives the same numbers, so arm64's maths isn't the cause.
 - **Frame-rate related:** yes.
 
+### Exhaust smoke thickens with the frame rate
+
+- **Symptom:** a vehicle's exhaust smoke gets denser the higher the frame rate. An idling PCJ-600 puts out 35
+  particles a second at 25 fps, 183 at 120 and 487 at 300; uncapped, one idling bike fills the 1,000-particle pool every
+  effect shares, so gunshots, sparks, blood and explosions near it get no particles.
+- **Cause:** `CVehicle::AddExhaustParticles` tries a puff (two particles a pipe, by a chance that grows with the
+  throttle) once a frame, with nothing going by time; its "one frame in two" test past 8 m counts frames too.
+- **Fix:** the puff is tried as often as at PC's 25 fps, once every 40 ms of the game clock, and the frame test counts
+  25 fps frames of the clock (`FxParticlesThisFrame`, `FX_FRAME_COUNTER` in `fx.h`). At 25 fps nothing changes.
+- **Where:** `CVehicle::AddExhaustParticles`, `src/Game/Vehicles/Vehicle.cpp`; the helpers in `src/Game/Effects/fx.cpp`.
+- **PR / issue:** [#5184](https://github.com/Almamu/gtasa-pc-matching/pull/5184) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook, exact 1000/R ms frames, exhaust particles a second at
+  25 / 60 / 120 / 300 fps / uncapped:
+  - PCJ-600 idling: PC 35 / 88 / 183 / 487 / 2,287; the fix 37-39 at every rate.
+  - PCJ-600 at full throttle: PC 106 / 250 / 498 / 1,311 / 8,077; the fix 101-106.
+  - Admiral idling: PC 16 / 50 / 93 / 225 / 1,382; the fix 17-21. At full throttle: PC 54 / 134 / 275 / 669 / 4,541;
+    the fix 54-59.
+- **Frame-rate related:** yes.
+
+### Tyre smoke, dust, sand and grass from wheels thicken with the frame rate
+
+- **Symptom:** a burnout's tyre smoke, a skid's smoke and the sand, dust, mud, grass and spray thrown up by wheels get
+  denser the higher the frame rate. An Infernus burnout's tyre smoke is 50 particles a second at 25 fps and 240 at 120,
+  where the burnout alone fills the shared particle pool.
+- **Cause:** `CVehicle::AddSingleWheelParticles` and `Fx_c::AddWheelSpray`, `AddWheelSand`, `AddWheelDust`,
+  `AddWheelGrass`, `AddWheelGravel` and `AddWheelMud` add particles once a frame for each wheel: one a frame, three a
+  frame, or so many a metre of this frame's travel with at least one a frame. Their "one frame in two or four" thinning
+  counts frames.
+- **Fix:** each count is PC's for a 25 fps frame (and a 25 fps frame's travel), shared out by the game clock, and the
+  thinning counts 25 fps frames of the clock. At 25 fps nothing changes.
+- **Where:** `CVehicle::AddSingleWheelParticles`, `src/Game/Vehicles/Vehicle.cpp`; the wheel functions in
+  `src/Game/Effects/fx.cpp`.
+- **PR / issue:** [#5185](https://github.com/Almamu/gtasa-pc-matching/pull/5185) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook, particles a second at 25 / 60 / 120 / 300 fps / uncapped:
+  - Infernus burnout, tyre smoke: PC 50 / 120 / 240 / 600 / 2,558; the fix 50 at 25-300 fps.
+  - Infernus handbrake skid from 30 m/s: PC 50 / 104 / 202 / 501 / 3,013; the fix 47-49.
+  - Sanchez on the beach, sand: PC 18 / 40 / 91 / 252 / 1,137; the fix 18-26. BF Injection burnout on sand: PC
+    25 / 60 / 120 / 300 / 1,072; the fix 21-25.
+  - Sanchez on farmland, dust: PC 15 / 34 / 54 / 152 / 489; the fix 10-12.
+- **Frame-rate related:** yes.
+
+### Boats stop splashing at high frame rates; swimming wakes thicken
+
+- **Symptom:** a fast boat's bow splashes thin out above 60 fps and stop altogether from about 300 fps. Swimming CJ's
+  wake, the crawl's stroke splashes, a wading ped's wake and splashes, a wet CJ's drips and the rain's splashes on cars
+  get denser the higher the frame rate.
+- **Cause:** `CVehicle::DoBoatSplashes` is given the buoyancy's push this frame (force times the time step) and only
+  splashes above 0.15 of it, so at high rates the push a frame is too small; the splashes, when they come, are two a
+  frame. The swimming, wading, standing and rain splashes are added once a frame (`CTaskSimpleSwim::ProcessEffects`,
+  `cBuoyancy::AddSplashParticles`, `CPed::PreRenderAfterTest`, `CVehicle::AddWaterSplashParticles`).
+- **Fix:** the boat's push is scaled to a 25 fps frame's, and every one of these comes as often as at PC's 25 fps,
+  shared out by the game clock. At 25 fps nothing changes.
+- **Where:** `src/Game/Vehicles/Vehicle.cpp`, `src/Game/Vehicles/Floater.cpp`, `src/Game/Task/TaskPlayer.cpp`,
+  `src/Game/Peds/Ped.cpp`.
+- **PR / issue:** [#5186](https://github.com/Almamu/gtasa-pc-matching/pull/5186) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook, particles a second at 25 / 60 / 120 / 300 fps / uncapped:
+  - Speeder at 32 m/s: PC 48 / 82 / 64 / 0 / 0; the fix 47-48.
+  - CJ swimming: PC 50 / 120 / 240 / 600 / 1,634; the fix 50. The crawl fills the particle pool from 120 fps in PC
+    (968 alive); with the fix 322-348 alive at every rate, as at 25 fps.
+- **Frame-rate related:** yes.
+
+### Plane and heli smoke, rocket trails and explosions' fuel jets thicken with the frame rate
+
+- **Symptom:** a burning heli's or plane's smoke, a plane's fire trail and damaged parts' smoke, the crop duster's spray,
+  the stunt plane's smoke, a rocket's trail, a burning object's smoke and a car explosion's burning fuel jets get
+  denser the higher the frame rate (the stunt plane's smoke: 25 particles a second at 25 fps, 120 at 120, 300 at 300).
+- **Cause:** all are added once a frame (or every other frame) with nothing going by time: `CAutomobile::ProcessCarOnFireAndExplode`,
+  `CPlane::ProcessControl`, `ProcessFlyingCarStuff` and `PreRender`, `CProjectileInfo::Update` (a particle a metre of
+  this frame's flight, at least one), `CExplosion::Update` (a fuel burst along each jet every frame for 200 ms),
+  `CObject::DoBurnEffect` and `FxEmitterBP_c::Render`'s smoke trails.
+- **Fix:** each comes as often as at PC's 25 fps, shared out by the game clock. At 25 fps nothing changes. A burning
+  car's fire and an engine's smoke already went by time and are unchanged.
+- **Where:** `src/Game/Vehicles/Automobile.cpp`, `src/Game/Vehicles/Planes.cpp`, `src/Game/Weapons/ProjectileInfo.cpp`,
+  `src/Game/Weapons/Explosion.cpp`, `src/Game/Objects/Object.cpp`, `src/Game/Effects/fxEmitter.cpp`.
+- **PR / issue:** [#5187](https://github.com/Almamu/gtasa-pc-matching/pull/5187) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook, at 25 / 60 / 120 / 300 fps / uncapped:
+  - Stunt plane's smoke, particles a second: PC 25 / 60 / 120 / 300 / 1,417; the fix 25.
+  - Burning Maverick's smoke: PC 12 / 30 / 60 / 150 / 739; the fix 12-13.
+  - A rocket's trail: PC 3 / 6 / 11 / 28 / 244; the fix 2-3.
+  - A car explosion's fuel bursts along a jet: PC 5 / - / 24 / 60 at 25 / 120 / 300 fps; the fix 5.
+- **Frame-rate related:** yes.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
