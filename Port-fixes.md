@@ -237,6 +237,22 @@ For how the ports are built and what else they change, see
   change after.
 - **Frame-rate related:** no.
 
+### The intro movies have red and blue swapped
+
+- **Symptom:** in the intro movie, Rockstar Games' logo is blue instead of yellow and Rockstar North's is red instead
+  of blue, on every port renderer (GL ES, Vulkan, Metal).
+- **Cause:** the ports' movie player had FFmpeg write each frame into an 8888 raster as R, G, B, A. The ports' raster
+  unlock reads a locked 8888 raster as D3D9's A8R8G8B8, which is B, G, R, A in memory, as PC's is, so it swapped red
+  and blue.
+- **Fix:** FFmpeg writes the frames as BGRA.
+- **Where:** `port/linux/movie/dshow_ffmpeg.cpp` (the Linux and macOS ports; the Windows exes play the movies through
+  PC's own DirectShow player).
+- **PR / issue:** [#5160](https://github.com/Almamu/gtasa-pc-matching/pull/5160) /
+  [#5159](https://github.com/Almamu/gtasa-pc-matching/issues/5159).
+- **Verified:** the logo's colour in back buffer shots against the movie's own frame (215, 139, 2): (2, 139, 214)
+  before and (214, 139, 2) after, on Linux GL ES and Vulkan and on the Mac's Metal.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
