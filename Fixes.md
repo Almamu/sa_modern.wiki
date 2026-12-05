@@ -1086,6 +1086,57 @@ at any frame rate.
   - The fix: 0.37-0.39 at every rate.
 - **Frame-rate related:** yes.
 
+### Cutscenes run ahead of their audio above about 5,000 fps
+
+- **Symptom:** with the frame rate uncapped in a light scene, such as an interior or a cutscene, everything runs fast.
+  The cutscene's camera cuts and lines come before its voices, and the cutscene ends before the audio does. The intro
+  ended 11 s early.
+- **Cause:** `CTimer::UpdateVariables` gives a frame shorter than its least time step (0.01, 0.2 ms) that whole step.
+  So above about 5,000 fps, game time runs ahead of real time and of the audio: the cutscene clock, the camera path,
+  the animations, the fades.
+- **Fix:** `CTimer::Update` makes a frame that short wait for the rest of the step (`LEAST_TIME_STEP_MILLISECONDS`), as
+  a frame limit of about 5,000 fps would. It doesn't wait in a pause or a photo.
+- **Where:** `CTimer::Update`, `src/Game/Core/Timer.cpp`.
+- **PR / issue:** [#5208](https://github.com/Almamu/gtasa-pc-matching/pull/5208) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless 64-bit Linux port, uncapped. SWEET5A (21.2 s, about 5,300 fps) ended at 18.9 s real before
+  the fix and 21.2 s after. INTRO1A (100.7 s, about 5,600 fps) ended at 89.2 s before and 100.5 s after. Cuts land at
+  their times, and the audio stays within 20 ms. 25-300 fps are unchanged.
+- **Frame-rate related:** yes.
+
+### A cutscene's look-at point cuts a few frames before its camera
+
+- **Symptom:** at high frame rates, some cutscene cuts show a wrong framing for a frame or a few: the new shot's
+  direction from the old shot's camera position. Sweet's Girl's first cutscene has this at 9.9 s and 17.9 s.
+- **Cause:** `FindSplinePathPositionVector`/`Float` step `Process_FlyBy`'s static path marker past a short segment (a
+  cut, 32 ms or less), and the step stays for the next frame. Where a short segment lies just ahead of a cut, a second
+  frame inside it steps past the cut too, up to 16 ms early. At 25 fps two frames never fall in one such segment.
+- **Fix:** the step is taken on a copy of the marker, for that frame only.
+- **Where:** `CCam::Process_FlyBy`, `src/Game/Core/cutscenecamera.cpp`.
+- **PR / issue:** [#5208](https://github.com/Almamu/gtasa-pc-matching/pull/5208) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** SWEET5A at 140 and 300 fps: before the fix, the look-at cut 7-13 ms before the camera at both cuts;
+  after it, both cut in the same frame. A simulation of the marker logic over all 148 camera
+  paths: PC showed a wrong point in 9, 15 and 17 cutscenes at 60, 140 and 300 fps (up to 9.5 m off), none at 25 fps;
+  the fix in none.
+- **Frame-rate related:** yes.
+
+### Scripted doors and gates slide faster at high frame rates
+
+- **Symptom:** doors, gates and lifts that mission scripts slide open move faster the higher the frame rate. In
+  "Robbing Uncle Sam" the warehouse door rolls up at once.
+- **Cause:** `SLIDE_OBJECT` moves the object by its increments once a call, and all 75 calls in main.scm and
+  script.img run once a frame from `WAIT 0` loops. RYDER2's door (0.1 m a frame) rose at 2.5 m/s at 25 fps, 14 at
+  140 and 30 at 300.
+- **Fix:** the increments are per time step, 25 fps's a frame (`SCRIPT_SLIDE_PER_TIME_STEP`), as for
+  `ADD_TO_CAR_ROTATION_VELOCITY`. The object still stops exactly at its destination.
+- **Where:** `CRunningScript::ProcessCommands800To899`, `src/Game/Control/script4.cpp`.
+- **PR / issue:** [#5208](https://github.com/Almamu/gtasa-pc-matching/pull/5208) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** from the handler's arithmetic (a fixed step a call, one call a frame in every script), not from a run
+  of the mission. 25 fps is unchanged.
+- **Frame-rate related:** yes.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
