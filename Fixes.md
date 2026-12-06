@@ -1368,6 +1368,32 @@ at any frame rate.
 
 **Symptom (with the fixes on):** a white car at 23:00 glows bright white. **Cause:** PC's vehicle specular light (`CClouds::RenderHorizon`'s `specularLight`) carries 0.75 ambient and 0.25 diffuse on top of its highlight, which stood in for the directional sunlight cars never got on PC (the timecycle's multiplier was 0, fixed in #5094); with that fixed, the paint is lit twice. **Fix (from SilentPatch, by aap; `GTA_FIXES`, #5123):** the specular light adds only its highlight, in PC's pipeline and the port's copy. **Checked:** under wine, the night scene's white Infernus goes from glowing white to grey.
 
+### A fence hides its own model's floor and walls behind the mesh
+
+- **Symptom:** looking through a chain-link fence, parts of the same building behind it (a footbridge's floor, ramp
+  and frames, a house's walls) are missing behind the strands, and the tracks, ground or sky that were drawn earlier
+  show through instead. It's worst up close, where the strands are magnified and their soft edges wide. Seen on the
+  caged footbridge over the tracks near Unity Station, Los Santos (`lasbrid1_LAS`), and at fences in front of houses.
+- **Cause:** a model's meshes are drawn in the order of its DFF's mesh list. The footbridge's has the fence
+  (`lasjmfence1`, a soft-edged alpha mask) second of six, before the walkway's concrete, floor and ramps. The fence's
+  texels between the alpha test's reference and opaque write depth, so the meshes drawn after them fail the depth test
+  behind every strand. RenderWare's own mesh builder puts translucent materials last (`SortPolygons`), but a streamed
+  DFF keeps the exporter's order. The original exe draws it the same.
+- **Fix:** each atomic model's meshes are put in the builder's order once, as the model is set up: solid materials
+  first, translucent ones (a raster format with alpha, or material alpha below 255) after, each group keeping its
+  order.
+- **Where:** `CAtomicModelInfo::SetAtomic` and its helper, `src/Game/ModelInfo/AtomicModelInfo.cpp`.
+- **PR / issue:** [#5422](https://github.com/Almamu/gtasa-pc-matching/pull/5422) /
+  [#5421](https://github.com/Almamu/gtasa-pc-matching/issues/5421).
+- **Verified:** with the scene hook on the footbridge, D3D9 (the non-matching exe under wine) and the Linux port's
+  Vulkan drew the same cut-away frames before the fix; after it, the frames and parapet behind the mesh are whole, in
+  D3D9, Vulkan and Metal (3456x2234, the user's settings). Top: Vulkan at noon; bottom: Metal at night.
+
+  ![before](images/fence-mesh-order-before.png) ![after](images/fence-mesh-order-after.png)
+- **Frame-rate related:** no.
+
+---
+
 ## Audio
 
 ### A user track at another sample rate stays silent
