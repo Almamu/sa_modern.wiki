@@ -635,6 +635,41 @@ at any frame rate.
   reversing jumps from 29.9% of steps to 0%. Checked on the audio output too, with a test tone.
 - **Frame-rate related:** yes.
 
+### Footsteps and other sounds go silent in the rain at high frame rates
+
+- **Symptom:** in the rain with the frame limiter off, CJ's footsteps (and any other new sound) can go silent, mostly
+  near cars.
+- **Cause:** `CAEVehicleAudioEntity::ProcessRainOnVehicle` starts a raindrop sound for each vehicle every third frame:
+  8 a second per car at 25 fps, 100 at 300 fps, hundreds uncapped. Each drop lasts about 0.45 s. With a few cars
+  around, the drops take all 300 of the sound manager's virtual sounds, and `RequestNewSound` refuses every other
+  sound.
+- **Fix:** the count goes up once every 40 ms of the game clock (PC's frame at 25 fps). At 25 fps nothing changes.
+- **Where:** `CAEVehicleAudioEntity::ProcessRainOnVehicle`, `src/Game/Audio/AEVehicleAudioEntity.cpp`.
+- **PR / issue:** [#5440](https://github.com/Almamu/gtasa-pc-matching/pull/5440) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless x86-64 Linux build with OpenAL Soft's null output, CJ running in the rain at fixed rates. At
+  Grove Street with traffic, steps heard went from 26/27/27/13/2 of 27 at 25/60/140/300 fps/uncapped to 26-27 of 27 at
+  every rate. On the Verdant Meadows airstrip, uncapped, they went from 2 of 27 to 27 of 27 (walking: 1 of 17 to 17 of
+  17). The most virtual sounds in use stayed between 33 and 74 at every rate.
+- **Frame-rate related:** yes.
+
+### Virtual sounds never end at very high frame rates
+
+- **Symptom:** at 1,000 fps and over, sounds that can't get a channel pile up until no new sound can start (seen with
+  traffic in the rain: CJ's footsteps went silent).
+- **Cause:** `CAESound::UpdatePlayTime` moves a virtual sound on by its pitch times the frame's whole milliseconds, and
+  keeps only the whole milliseconds. With frames of 0 or 1 ms, a sound pitched below 1 never moves on, so it never ends.
+  At 300 fps such a sound lasted 590 ms instead of 430.
+- **Fix:** the fraction is kept for the next frame (in the structure's tail padding). At 25 fps the play time is ahead
+  of PC's only by the fraction PC dropped, under 1 ms.
+- **Where:** `CAESound::UpdatePlayTime` and `CAESound::NewVPSLentry`, `src/Game/Audio/AESoundManager.cpp`.
+- **PR / issue:** [#5442](https://github.com/Almamu/gtasa-pc-matching/pull/5442) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** same build, Grove Street in the rain with traffic and the raindrop fix on. Raindrops pitched below 1
+  that played virtually lasted 509/486/587 ms/never at 25/140/300 fps/uncapped; with the fix, 506/446/432/431 ms.
+  Uncapped, virtual sounds in use climbed from 85 to 253 in 10 s before the fix and stayed at 57-68 with it.
+- **Frame-rate related:** yes.
+
 ### The frame limiter: uneven frames and a jittering camera
 
 - **Symptom:** the follow camera flickers and lags, jumping about 6 cm nearer and farther every frame. With the
