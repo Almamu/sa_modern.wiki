@@ -1198,6 +1198,28 @@ at any frame rate.
   - The fix: 1.50 at every rate. Physics AI cars' wheels were the same at every rate already.
 - **Frame-rate related:** yes.
 
+### The pad camera won't start a slow turn at high frame rates
+
+- **Symptom:** with a controller, holding the right stick part way doesn't turn the on-foot camera at high frame
+  rates. A sixth of the stick turns it 3.5 degrees a second at 25 and 60 fps and not at all from 140 fps. A third of it
+  turns it 58 degrees a second up to 300 fps and not at all uncapped. The camera's swing behind the player and its
+  pitch, and the car camera's, stop and start the same way.
+- **Cause:** `Process_FollowPed_SA` and `Process_FollowCar_SA` have two floors written for one frame. The turn speed eases
+  toward the stick's by `1 - rate^timestep` a frame and is set to 0 under 0.0001. From rest, a short frame's first step
+  is under that, so the speed went back to 0 every frame. `gAlphaTol`/`gBetaTol` hold an angle that would move less
+  than 0.0001 rad in a frame and drop the move: at 25 fps that's a turn slower than 0.0025 rad/s, at 3,000 fps one
+  slower than 0.3 rad/s.
+- **Fix:** the speed floors test the speed a 25 fps frame would have left. The angle holds are 0.0001 rad a 25 fps
+  frame, per time step. At 25 fps nothing changes. The mouse camera doesn't use either.
+- **Where:** `CCam::Process_FollowPed_SA`, `CCam::Process_FollowCar_SA`, `src/Game/Core/Camera.cpp`.
+- **PR / issue:** [#5426](https://github.com/Almamu/gtasa-pc-matching/pull/5426) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook, right stick held, at 25 / 60 / 140 / 300 fps and uncapped
+  (~3,300). Stick 20 of 128: PC 3.51 / 3.51 / 0 / 0 / 0 deg/s, the fix 3.51 at every rate. Stick 40: PC 58 up to
+  300 fps and 0 uncapped, the fix 58 at every rate. The mouse camera's turn is unchanged (93.99 deg/s). The car camera
+  was checked by reading only.
+- **Frame-rate related:** yes.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
