@@ -1137,6 +1137,67 @@ at any frame rate.
   of the mission. 25 fps is unchanged.
 - **Frame-rate related:** yes.
 
+### Loose bumpers and bonnets swing far too much at high frame rates
+
+- **Symptom:** at high frame rates a loose bumper (or bonnet, boot) swings far more than at 25 fps, worst on a car
+  bouncing on its hydraulics: at 300 fps the bumper swung 6 times as far, uncapped all the way round.
+- **Cause:** `CBouncingPanel::ProcessPanel` pushes the panel by the change in its velocity since the last frame, but
+  the new velocity (`CPhysical::GetSpeed`) turns about the centre of mass and the old one about the car's position. So
+  each frame's push carries a velocity (the turn speed crossed with the centre of mass), added once a frame: the more
+  frames, the more push. `CDoor::Process` does the same for a swinging bonnet.
+- **Fix:** that term is added per time step, half of it a time step (all of it in a 25 fps frame,
+  `SWING_COM_TERM_PER_TIME_STEP`). The push's cap (`BOUNCE_VEL_CHANGE_LIMIT`) stays a frame's. At 25 fps nothing
+  changes.
+- **Where:** `CBouncingPanel::ProcessPanel` and `CDoor::Process`, `src/Game/Vehicles/door.cpp`.
+- **PR / issue:** [#5423](https://github.com/Almamu/gtasa-pc-matching/pull/5423) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook. A Savanna with hydraulics and a loose front bumper, the
+  stick tilting it each second; the bumper's peak angle at 25 / 60 / 120 / 300 / 1000 fps / uncapped:
+  - PC: 3.7° / 5.8 / 9.0 / 23 / 85 / 291.
+  - The fix: 3.8-4.9° at every rate. With the horn's jumps: PC 8.5° / 9.2 / 9.8 / 16 / 52 / 173, the fix 8.5-9.1.
+  - A swinging bonnet uncapped was fully open or shut 41% of the time (PC), 15% with the fix, 13% at 25 fps.
+- **Frame-rate related:** yes.
+
+### Forklift forks, the Dumper's bed and other moving parts are slow or stuck at high frame rates
+
+- **Symptom:** at high frame rates the forklift's forks move up and down slowly, and from about 500 fps not at all.
+  The same for the Dumper's bed, the Packer's and Andromada's ramps, the Dozer's blade, the cement truck's chute, the
+  firela's ladder (lowering) and the Hydra's nozzles; the tow truck's hoist a little.
+- **Cause:** the part's position is a whole number (`m_nSuspensionHydraulics`), and each frame its move (a speed times
+  the time step) is truncated to a whole number. The shorter the frame, the more of the move is lost.
+- **Fix:** each frame moves by PC's whole move in a 25 fps frame shared out over the time step, with the fraction of
+  a count carried to the next frame (`CAutomobile::MovingPartStep`, the fraction kept in padding). At 25 fps the move
+  is PC's to the count. The position isn't saved, so saves are unaffected.
+- **Where:** `CAutomobile::UpdateMovingCollision`, `CAutomobile::TowTruckControl`, `CAutomobile::MovingPartStep`
+  (`src/Game/Vehicles/Automobile.cpp`), `CPlane::ProcessControlInputs` (`src/Game/Vehicles/Planes.cpp`).
+- **PR / issue:** [#5424](https://github.com/Almamu/gtasa-pc-matching/pull/5424) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook, the stick held; time to the top at 25 / 60 / 120 / 300 /
+  1000 fps / uncapped:
+  - forklift forks up, PC: 4.98 s / 5.20 / 5.20 / 8.33 / never / never; the fix 4.98-5.00 s at every rate;
+  - the Dumper's bed (Packer, Dozer the same), PC: 4.98 s / 5.20 / 5.20 / 8.33 / never / never; the fix 4.98-5.00 s;
+  - the firela's ladder down, PC: 2.86 s / 2.97 / 2.98 / 4.16 / never / never; the fix 2.85-2.86 s;
+  - the Hydra's nozzles, PC: 3.98 s / 4.15 / 4.16 / 4.16 / 5.00 / never; the fix 3.98-4.00 s.
+- **Frame-rate related:** yes.
+
+### Traffic's wheels spin too fast at high frame rates
+
+- **Symptom:** at high frame rates the wheels of random traffic spin far faster than the cars move.
+- **Cause:** for an on-rails car (most random traffic), `CAutomobile::ProcessAI` adds the wheels' turn a time step
+  once a frame, on top of their turn with the time step. So the wheels turn 1 + fps / 50 times as fast as the car
+  rolls. An on-rails BMX does the same in `CBmx::ProcessAI`.
+- **Fix:** that turn is added half a time step's worth a time step (all of it in a 25 fps frame). At 25 fps nothing
+  changes, so traffic keeps PC's 25 fps look (1.5 times the rolling speed).
+- **Where:** `CAutomobile::ProcessAI` (`src/Game/Vehicles/Automobile.cpp`), `CBmx::ProcessAI`
+  (`src/Game/Vehicles/Bmx.cpp`).
+- **PR / issue:** [#5425](https://github.com/Almamu/gtasa-pc-matching/pull/5425) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook. An on-rails Savanna cruising on the Strip, its wheels' spin
+  over what its speed gives, at 25 / 60 / 120 / 300 / 1000 fps / uncapped:
+  - PC: 1.50 / 2.20 / 3.40 / 7.00 / 21.0 / 50.1.
+  - The fix: 1.50 at every rate. Physics AI cars' wheels were the same at every rate already.
+- **Frame-rate related:** yes.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
