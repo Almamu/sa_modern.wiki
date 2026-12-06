@@ -1220,6 +1220,34 @@ at any frame rate.
   was checked by reading only.
 - **Frame-rate related:** yes.
 
+### The camera snaps forward onto CJ several times a second at 200-300 fps
+
+- **Symptom:** when aiming a gun on the jet pack, or with the pad's follow camera, the camera hitches while CJ moves.
+  At 200-300 fps it falls back from CJ and then jumps forward up to 0.65 m in a single frame, many times a second.
+  This was the user's camera "jitter" on the 64-bit port (33 jumps in 4.5 s of their own recording at ~225 fps). From
+  50 to 250 fps with even frames there are no jumps, but the camera trails a moving CJ: at 20 m/s, 0.11 m further back
+  at 60 fps, 0.47 m at 140 and 0.59 m at 225.
+- **Cause:** `CCam::Process` aims the camera at a level-and-trend estimate of the player's position. It skips the
+  estimate, taking the position as it is, when the time step is under 0.2 (frames shorter than 4 ms). The trend is
+  `move / Max(1, timestep)`, which is a time step's move only at 50 fps and below. Above that the estimate lags more
+  the higher the rate, until at 250 fps the skip puts it back on the player. Frames near 4 ms cross that line all the
+  time, and each short frame snaps the camera forward. The mouse camera on foot doesn't use the estimate.
+- **Fix:** the estimate runs at every frame rate, and its trend is a time step's move. At 50 fps and below nothing
+  changes.
+- **Where:** `CCam::Process`, `src/Game/Core/Camera.cpp`.
+- **PR / issue:** [#5441](https://github.com/Almamu/gtasa-pc-matching/pull/5441) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook. The test was a jet pack flight at 19 m/s, aiming a Micro SMG,
+  sampled over 6 s. Snaps (drops of more than 0.15 m in a frame), PC / fix:
+  - even frames at 25 / 60 / 140 / 225 / 300 fps and uncapped: 0 / 0 at every rate.
+  - uneven frames: at ~210 fps, 133 / 0; at ~265 fps, 90 / 0.
+  - with a mouse turn at ~210 fps uneven: 50 / 0.
+  - on foot with the pad camera at ~210 fps uneven: 30 / 0.
+
+  The camera's distance from CJ, PC: 4.32 / 4.42 / 4.78 / 4.90 m at 25 / 60 / 140 / 225 fps. The fix gives 4.32 m at
+  every rate.
+- **Frame-rate related:** yes.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
