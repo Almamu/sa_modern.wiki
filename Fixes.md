@@ -541,6 +541,32 @@ issue, how it was checked, and whether it depends on the frame rate.
 
 ---
 
+### CJ climbs on top of a low fence instead of vaulting it at an angle (behaviour change by request)
+
+- **Symptom:** CJ runs into a waist-high fence at an angle (45-60 degrees), jumps, and ends up standing on top of it
+  instead of vaulting over. The user saw it at high frame rates. PC does it at 25 fps too, on some fences and angles.
+- **Cause:** `CTaskSimpleClimb::TestForVault` places the ped at the edge along the hold heading. `ScanToGrab` turns the
+  vault col model by the ped's matrix, though, and `ProcessPed` turns the matrix to the hold heading only at the end of
+  the climb's first frame. When CJ is already near the hold position on that first frame, the test looks along his run
+  heading. At 45-60 degrees the col model's front sphere then lands in the fence itself, so the test finds no room on the
+  far side. Whether the first frame is near enough depends on the jump launch's three frames of latency (320 ms at
+  25 fps, 202 uncapped), so the outcome changes with the frame rate, in both directions.
+- **Fix:** the vault scan always looks along the hold heading: the ped is turned to it for the scan and put back after.
+  **This is a deliberate change to PC's behaviour, made at the user's request (2026-12-07). It also changes 25 fps,
+  where PC itself stands on top**, so it isn't a "same as 25 fps" frame-rate fix.
+- **Where:** `CTaskSimpleClimb::TestForVault`, `src/Game/Task/TaskJumpFall.cpp`.
+- **PR / issue:** [#5445](https://github.com/Almamu/gtasa-pc-matching/pull/5445) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956) (row 47).
+- **Verified:** headless, a scripted run-and-jump at 0/30/45/60 degrees at 25, 60, 140, 300 fps and uncapped, 12 tries
+  each:
+  - Grove's 1.05 m mesh fence at 45 degrees: PC stood on top 4/4 at every rate; with the fix it vaults 4-5 of 4-5.
+  - The same fence at 60 degrees: PC vaulted 5/5 at 25 fps and stood on top 4/4 from 140 fps; with the fix it vaults
+    at every rate.
+  - A waist-high wooden fence (1410, 1.1 m) at 45 degrees: PC stood on top 9/9 at every rate. At 60 degrees PC stood on
+    top 9/9 at 25 fps and 6/9 from 60 fps. With the fix it vaults 9/9 at every rate.
+  - Head-on and at 30 degrees nothing changes, nor on the 1.5 m fences.
+- **Frame-rate related:** partly. PC's outcome depends on the frame rate; with the fix it doesn't.
+
 ## Camera
 
 ### The WASTED camera sinks into the ground
