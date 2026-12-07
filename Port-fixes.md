@@ -11,13 +11,10 @@ Which builds have these:
 
 - **The Linux port** (`port/linux/`, i386, x86-64 and arm64): every fix here, except the ones marked otherwise.
 - **The IDE projects' Normal configuration** (Win32 and x64) defines `GTA_PORT`, so it has the fixes in `src/`.
-- **The clang Windows exe** (`tools/modern.py --link`) has the renderer fixes when run on its OpenGL or Vulkan
-  renderer (the same RWMBR code as the Linux port); its 64-bit build (`--x64`) also defines `GTA_PORT`, and so does
-  the 32-bit one with `--port`.
-- **The Windows releases**, 32-bit and 64-bit, define `GTA_PORT` (and `GTA_FIXES`): every fix in `src/` here. The
-  32-bit release has been built with `--port` since
-  [#5465](https://github.com/Almamu/gtasa-pc-matching/pull/5465) (the user's "everything enabled", 2026-12-07);
-  before that it had only `GTA_FIXES`.
+- **The Windows exes** (`tools/windows.py`, MSVC and the Windows SDK, since
+  [#5484](https://github.com/Almamu/sa_modern/pull/5484); clang's `tools/modern.py` before): every fix in `src/`, and
+  the renderer fixes on their OpenGL and Vulkan renderers (the same RWMBR code as the Linux port). sa_modern has no
+  `GTA_PORT` switch any more ([#5472](https://github.com/Almamu/sa_modern/pull/5472)): every build has them.
 
 For how the ports are built and what else they change, see
 [docs/linux-port.md](https://github.com/Almamu/gtasa-pc-matching/blob/main/docs/linux-port.md).
