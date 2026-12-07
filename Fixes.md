@@ -1334,6 +1334,28 @@ at any frame rate.
   frames either way).
 - **Frame-rate related:** yes.
 
+### The cinematic camera's helicopter and lamp-post shots cut short at high frame rates
+
+- **Symptom:** with the cinematic camera on, the helicopter chase shot gives up on the car and the lamp-post ("birdy")
+  shot ends as soon as anything comes between the camera and the car: a pole or a building's corner for a tenth of a
+  second at 300 fps, a few milliseconds uncapped.
+- **Cause:** `Process_DW_HeliChaseCam`, `Process_DW_BirdyCam` and the plane cameras count their calls with the view
+  blocked (the heli 60 before it gives the car up, then 30 before the shot ends, and 100 of a slowed swing past a
+  building; the birdy 30; the plane cameras 100), and the cinematic camera calls them twice a frame. The cam man's
+  count was already fixed the same way ([#5209](https://github.com/Almamu/gtasa-pc-matching/pull/5209)).
+- **Fix:** each count goes by the time step, one a call at 25 fps, so the times are 25 fps's at every rate. At 25 fps
+  nothing changes.
+- **Where:** `CCam::Process_DW_HeliChaseCam`, `Process_DW_BirdyCam`, `Process_DW_PlaneSpotterCam`,
+  `Process_DW_PlaneCam1/2/3`, `src/Game/Core/Camera.cpp`.
+- **PR / issue:** [#5451](https://github.com/Almamu/gtasa-pc-matching/pull/5451) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook, CJ's car on the autopilot through Grove Street with the
+  cinematic camera forced, 360 s a rate. Blocked time before the heli chase gives the car up, PC / fix: 1,240 / 1,230 ms
+  at 25 fps, 517 / 1,205 at 60, 196 / 1,125 at 140, 103 / 1,201 at 300, 17 / 1,200 uncapped; the shot then ends after
+  600 / 610, 250 / 608, 107 / 602, 50 / 601 and 8 / 600 ms. The birdy gives up after 640 / 613, 200 / 608, 114 / 548,
+  53 / 602 and 10 / 555 ms. The plane cameras were checked by reading.
+- **Frame-rate related:** yes.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
