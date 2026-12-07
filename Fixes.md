@@ -1357,6 +1357,24 @@ at any frame rate.
   53 / 602 and 10 / 555 ms. The plane cameras were checked by reading.
 - **Frame-rate related:** yes.
 
+### The idle camera drops the ped it's watching at once at high frame rates
+
+- **Symptom:** when CJ is left idle and the idle camera turns to a passing ped or car, anything that comes between them
+  for a moment (a lamp post, a parked car) makes it zoom out and turn back to CJ: after 280 ms at 25 fps, 117 ms at
+  60, 23 ms at 300, at once uncapped.
+- **Cause:** `CIdleCam::IsTargetValid` counts the calls that find the target out of sight (over 10: zoom out; 14: stop
+  following; over 14: back to CJ), and it is called two or three times a frame.
+- **Fix:** the count goes by the time step, one a call at 25 fps, so the times are 25 fps's at every rate. At 25 fps
+  nothing changes.
+- **Where:** `CIdleCam::IsTargetValid`, `src/Game/Core/Camera.cpp`.
+- **PR / issue:** [#5454](https://github.com/Almamu/gtasa-pc-matching/pull/5454) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook, the idle camera on a ped 20 m away that is then hidden under
+  the ground; time to turn back to CJ, PC / fix: 280 / 280 ms at 25 fps, 117 / 284 at 60, 50 / 279 at 140, 31 / 281
+  at 225, 23 / 280 at 300, 1 / 280 uncapped, 35 / 280 and 28 / 281 with uneven frames at ~215 and ~280 fps. The zoom
+  out: 200 ms at every rate with the fix (PC 84 at 60 fps, 17 at 300, 1 uncapped).
+- **Frame-rate related:** yes.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
