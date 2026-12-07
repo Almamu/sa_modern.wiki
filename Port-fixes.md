@@ -12,7 +12,12 @@ Which builds have these:
 - **The Linux port** (`port/linux/`, i386, x86-64 and arm64): every fix here, except the ones marked otherwise.
 - **The IDE projects' Normal configuration** (Win32 and x64) defines `GTA_PORT`, so it has the fixes in `src/`.
 - **The clang Windows exe** (`tools/modern.py --link`) has the renderer fixes when run on its OpenGL or Vulkan
-  renderer (the same RWMBR code as the Linux port); its 64-bit build (`--x64`) also defines `GTA_PORT`.
+  renderer (the same RWMBR code as the Linux port); its 64-bit build (`--x64`) also defines `GTA_PORT`, and so does
+  the 32-bit one with `--port`.
+- **The Windows releases**, 32-bit and 64-bit, define `GTA_PORT` (and `GTA_FIXES`): every fix in `src/` here. The
+  32-bit release has been built with `--port` since
+  [#5465](https://github.com/Almamu/gtasa-pc-matching/pull/5465) (the user's "everything enabled", 2026-12-07);
+  before that it had only `GTA_FIXES`.
 
 For how the ports are built and what else they change, see
 [docs/linux-port.md](https://github.com/Almamu/gtasa-pc-matching/blob/main/docs/linux-port.md).
@@ -406,7 +411,9 @@ For how the ports are built and what else they change, see
   English and Spanish, the screen listing English, Spanish and Back; with a test `italian.gxt` (a copy of
   `spanish.gxt`) the Italian locale gives Italian and the screen lists Italian; picking French with a test
   `french.gxt` loads it (its text), sets the French game, saves `gta_sa.set`, and the next start comes back in French.
-  Needs the European files for a check with real French, German and Italian text.
+  Needs the European files for a check with real French, German and Italian text. The 32-bit Windows release
+  (with `GTA_PORT` since [#5465](https://github.com/Almamu/gtasa-pc-matching/pull/5465)) on Windows 11 with a test
+  `german.gxt`: the screen lists English, German and Spanish, and German can be chosen.
 - **Frame-rate related:** no.
 
 ---
