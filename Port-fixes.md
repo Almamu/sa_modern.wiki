@@ -386,6 +386,29 @@ For how the ports are built and what else they change, see
   Windows file after.
 - **Frame-rate related:** no.
 
+### The European release's languages (French, German, Italian)
+
+- **Symptom:** PC 1.0's US exe offers only English and Spanish in Options > Language, so the European release's
+  `french.gxt`, `german.gxt` and `italian.gxt` can't be chosen even when copied into `text/`.
+- **Cause:** not a bug: the US exe's language screen (`aScreens`'s screen 28) has two entries, and
+  `InitialiseLanguage` takes Spanish for a Spanish user, else English. The code behind them handles all five
+  languages (`ProcessPCMenuOptions`, `CText::Load`).
+- **Fix:** `InitialiseLanguages` (`GTA_PORT`) lists every language whose GXT is in `text/` in the language screen
+  (PC's order, English always, Back last), and the locale (Linux, macOS) or the user's language (Windows) picks its
+  language at start when its file is there, else English. A saved language in `gta_sa.set` wins, as on PC. The
+  German and French rules stay PC's: French text sets the French game, German text the normal one (PC's German
+  rules follow `m_SystemLanguage`, which this exe never sets). The two PC bugs found on the way are on [[Fixes]]
+  ("A language without its .gxt crashes at start", "The French and German title movie").
+- **Where:** `InitialiseLanguages`, `src/Game/FrontEnd/Frontend_PC.cpp`; `InitialiseLanguage` in
+  `port/linux/platform/osw_linux.cpp` and `src/Game/win/osw.cpp`.
+- **PR:** [#5462](https://github.com/Almamu/gtasa-pc-matching/pull/5462) (#4427).
+- **Verified:** headless i386 port with the US files under gdb: French, German and Spanish locales give English,
+  English and Spanish, the screen listing English, Spanish and Back; with a test `italian.gxt` (a copy of
+  `spanish.gxt`) the Italian locale gives Italian and the screen lists Italian; picking French with a test
+  `french.gxt` loads it (its text), sets the French game, saves `gta_sa.set`, and the next start comes back in French.
+  Needs the European files for a check with real French, German and Italian text.
+- **Frame-rate related:** no.
+
 ---
 
 ## Building

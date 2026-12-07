@@ -1959,3 +1959,30 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Verified:** a scripted run (load a save, wait, Esc, new game): 2,145 failed file opens with only the port's
   invalid-handle fix ([[Port fixes|Port-fixes]]), 0 with this fix too, and the new game starts.
 - **Frame-rate related:** no.
+
+### A language without its .gxt crashes at start
+
+- **Symptom:** the game crashes at start when `gta_sa.set` holds French, German or Italian and that language's
+  `.gxt` isn't in `text/`: a settings file from a European copy on the US release's files (which have only
+  `american.gxt` and `spanish.gxt`), or a `.gxt` removed after choosing it.
+- **Cause:** `CText::Load` opens the language's file and reads it without checking the open (a null `FILE`).
+- **Fix:** a language whose file doesn't open loads English, and the language setting becomes English with it, so
+  mission text, the menu and the localisation rules follow the text in use.
+- **Where:** `CText::Load`, `src/Game/Text/text.cpp`.
+- **PR / issue:** [#5462](https://github.com/Almamu/gtasa-pc-matching/pull/5462) / [#4427](https://github.com/Almamu/gtasa-pc-matching/issues/4427).
+- **Verified:** headless i386 port: French chosen with a test `french.gxt`, then the file removed: PC's code (the port built with `-DGTASA_FIXES=OFF`) crashes at once (SIGSEGV in game state 0, `CText::Load`); with the
+  fix it starts in English, and saves English.
+- **Frame-rate related:** no.
+
+### The French and German title movie
+
+- **Symptom:** on a French or German system (Windows' system language; the locale in the ports) the US release
+  shows a black screen instead of the title movie, until a key is pressed (the ports skipped it).
+- **Cause:** the title sequence asks for `movies\GTAtitlesGER.mpg` on those systems without checking it exists; the
+  US release has only `GTAtitles.mpg`.
+- **Fix:** `GTAtitlesGER.mpg` when it's there, else `GTAtitles.mpg`.
+- **Where:** `WinMain`'s `GS_INIT_INTRO_MPEG`, `src/Game/win/osw.cpp` and `port/linux/platform/osw_linux.cpp`.
+- **PR / issue:** [#5462](https://github.com/Almamu/gtasa-pc-matching/pull/5462) / [#4427](https://github.com/Almamu/gtasa-pc-matching/issues/4427).
+- **Verified:** headless i386 port, French and German locales with the US files: `GTAtitles.mpg` is opened after
+  the missing `GTAtitlesGER.mpg`. Not checked with a European copy's `GTAtitlesGER.mpg`.
+- **Frame-rate related:** no.
