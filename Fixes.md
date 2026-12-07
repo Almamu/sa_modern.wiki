@@ -1694,6 +1694,27 @@ at any frame rate.
 
 ---
 
+### The lowrider and dance minigames' first arrows run early, are judged missed and come back
+
+- **Symptom:** at the start of a beat minigame (the lowrider meet in "Cesar Vialpando", the lowrider challenges, the
+  club dances), the first arrows don't match the music: they cross the ring seconds early with nothing playing, count
+  as "Too late!", and a few seconds in they jump back and come round again, when pressing on them counts for nothing.
+- **Cause:** `CAEStreamingChannel::UpdatePlayTime` reckons the music's play time from the slot the play cursor was in
+  at the last refill (`m_lastWrittenSlot`), but `PrepareStream` keeps the previous track's. When that was 1 (the radio
+  or cutscene track before, about half the time) the new track's play time is a whole slot ahead: 3,072 ms for the
+  32 kHz beat tracks, until the cursor has reached slot 1 and the next once-a-second read corrects it (4.0 s into
+  the lowrider track). The minigames' beats (`GET_BEAT_PROXIMITY`) are read from that play time.
+- **Fix:** `PrepareStream`, which fills the whole buffer with the cursor at the start of slot 0, sets
+  `m_lastWrittenSlot` to 0.
+- **Where:** `CAEStreamingChannel::PrepareStream`, `src/Game/Audio/AEStreamingChannel.cpp`.
+- **PR / issue:** [#5448](https://github.com/Almamu/gtasa-pc-matching/pull/5448) / [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless x86-64 Linux port (PC's DirectSound classes on OpenAL Soft's null output), the lowrider
+  minigame's own scripts (LOWGAME, BDISPLY) started as "Cesar Vialpando" starts them, presses injected on the beats:
+  with the previous track's slot at 1, the play time was 3,086-3,102 ms ahead for the first 4.0 s and beat 0 (4,375 ms)
+  was judged "Too late" at 1.55 s with its press ignored; with the fix the play time stays within 6-21 ms of the
+  audio cursor from the first frame and beat 0 is judged Perfect. At 0 nothing changed.
+- **Frame-rate related:** no (the same at every rate; the user saw it playing uncapped).
+
 ## Menus and files
 
 ### "New game" leaves the working directory in the user's folder
