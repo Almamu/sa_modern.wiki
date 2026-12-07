@@ -1740,6 +1740,30 @@ at any frame rate.
   audio cursor from the first frame and beat 0 is judged Perfect. At 0 nothing changed.
 - **Frame-rate related:** no (the same at every rate; the user saw it playing uncapped).
 
+### The beat minigames judge a press on the beat as on it, with slightly wider windows (behaviour change by request)
+
+- **Behaviour change by request**, not a bug fix: the user found the lowrider minigame's hydraulics "a bit too
+  unforgiving" and asked to "re-centre and widen slightly" (#4956 row 26).
+- **What PC does:** `CAEAudioHardware::GetBeatInfo` gives the scripts each beat's time from the music's play time
+  less a fixed 50 ms. The press is seen at the pad update after it. So a press exactly on the beat is judged 8-46 ms
+  early at the 25-30 fps the beat minigames are held to, at the edge of the scripts' ±35 ms Perfect window: 55-75 of
+  75 on-beat presses Perfect, and identical input scoring anywhere from 8,010 to 33,900.
+- **Change, part 1 (game, `GTA_FIXES`):** half the last frame (the press's average input delay) is taken off instead
+  of 50 ms. The arrows, drawn from the same times, reach the ring half a frame after the beat instead of 50 ms after.
+- **Change, part 2 (scripts):** in Almamu/sa_scm_sources#6 the windows are slightly wider. Lowrider: Perfect ±35 → ±45 ms,
+  Good ±50 → ±65, Alright ±100 → ±125. Dance: ±35 → ±45, ±60 → ±77, ±110 → ±127. The scripts' sizes are unchanged, so
+  saves are unaffected.
+- **Where:** `CAEAudioHardware::GetBeatInfo`, `src/Game/Audio/AEAudioHardwarePC.cpp`; `lowrider_game.sc` and
+  `initial2.sc` in sa_scm_sources.
+- **PR / issue:** [#5450](https://github.com/Almamu/gtasa-pc-matching/pull/5450) and [sa_scm_sources#6](https://github.com/Almamu/sa_scm_sources/pull/6) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless x86-64 Linux port, the lowrider minigame's own scripts, presses injected against the audio
+  cursor. Press offsets always judged Perfect: at 25 fps -10..+40 ms became -40..0; at 30 fps 0..+40 became -40..+20.
+  On-beat presses: 225 of 225 Perfect at both rates (201/225 and 55-75 of 75 a run before). Identical on-beat input
+  now scores 33,900 every run. The dance minigame wasn't played; its change is the same constants on the same times.
+- **Frame-rate related:** the beat minigames are held to 30 fps (25 with that limit); the half-frame delay follows the
+  frame either way.
+
 ## Menus and files
 
 ### "New game" leaves the working directory in the user's folder
