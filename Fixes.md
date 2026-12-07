@@ -1309,6 +1309,31 @@ at any frame rate.
   every rate.
 - **Frame-rate related:** yes.
 
+### Drive-by aiming with the mouse turns back or stops at high frame rates; the pad's aim turns unevenly
+
+- **Symptom:** in a drive-by, turning the aim with the mouse turns slower and slower from about 200 fps and pulls back
+  to the car's heading; uncapped the aim doesn't turn at all. With the pad, the aim cameras (on foot, on the jet pack,
+  the drive-by, the sniper) turn unevenly when frames are uneven, as at 200-300 fps.
+- **Cause:** `CCam::Process_AimWeapon` turns by the mouse only on a frame with mouse counts. Any other frame takes the
+  pad's branch, where the driver's free aim in a car adds the frame's time to an idle count that only the stick or a
+  shot resets, never the mouse, and from 5 s of it pulls the aim back round to the car. At 25 fps an ordinary mouse
+  turn gives every frame counts; at high frame rates many frames have none. Separately, `Process_AimWeapon` and
+  `Process_M16_1stPerson` ease the stick's turn for the frame (speed times time step), so each frame's turn is partly
+  the previous frames' and uneven frames turn unevenly.
+- **Fix:** a frame without mouse counts in the 40 ms of the game clock the mouse last moved in (PC's 25 fps frame) is
+  the mouse's too. The stick's speeds are eased a time step and the frame turns by them times its time step. At 25 fps
+  nothing changes.
+- **Where:** `CCam::Process_AimWeapon`, `CCam::Process_M16_1stPerson`, `src/Game/Core/Camera.cpp`.
+- **PR / issue:** [#5449](https://github.com/Almamu/gtasa-pc-matching/pull/5449) /
+  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **Verified:** headless Linux port with the scene hook; a drive-by at 20 m/s with a 150 counts/s mouse turn, the
+  camera's yaw rate PC / fix: 47.0 / 47.0 deg/s at 25, 60 and 140 fps, 26.6 / 47.7 at 225, 11.2 / 45.9 at 300, 0 / 46.8
+  uncapped, 35.4 / 47.7 and 13.8 / 47.9 with uneven frames at ~215 and ~280 fps. Pad turning with uneven frames at
+  ~215 / ~280 fps, the angle's RMS distance from a smooth path, PC / fix: aiming 0.029 / 0.001 and 0.028 / 0.001
+  degrees, sniper 0.019 / 0.000 and 0.016 / 0.001, drive-by 0.031 / 0.001 and 0.026 / 0.001 (0.002-0.003 with even
+  frames either way).
+- **Frame-rate related:** yes.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
