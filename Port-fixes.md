@@ -87,9 +87,11 @@ For how the ports are built and what else they change, see
 - **Fix:** the time away is left out of every game clock (`CTimer::StartWindowAway` and `EndWindowAway`, beside the
   audio's pause and resume), as a long load's time is. The game goes on from the frame it stopped at, in step with the
   audio. The script timers, the radio's station tracking and the first frame's physics step no longer jump either.
-  Windows builds get the same clock fix, but still skip the cutscene as PC does.
-- **Where:** `CTimer`, `src/Game/Core/Timer.cpp`; the focus event in `port/linux/platform/osw_linux.cpp` and
-  `WM_ACTIVATE` in `src/Game/win/osw.cpp`.
+  On Windows, an alt-tab used to skip the cutscene, as on PC: `isForegroundWindow` (the skip test's "window away")
+  read `bWindowActive`, which is still false in the first frame back. It reads `ForegroundApp` now, as the ports do,
+  so every build carries on with the cutscene.
+- **Where:** `CTimer`, `src/Game/Core/Timer.cpp`; the focus event in `port/linux/platform/osw_linux.cpp`, and
+  `WM_ACTIVATE` and `isForegroundWindow` in `src/Game/win/osw.cpp`.
 - **PR / issue:** [#5541](https://github.com/Almamu/sa_modern/pull/5541) /
   [#4427](https://github.com/Almamu/sa_modern/issues/4427).
 - **Verified:** the x86-64 port on Xvfb (Vulkan on lavapipe, OpenAL to a wave file), the intro's first cutscene, with
