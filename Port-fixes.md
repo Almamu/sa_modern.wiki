@@ -1,23 +1,18 @@
 # Port fixes
 
-These fixes make the ports behave like the original PC game. They are **not** bugs of PC's: PC doesn't have them,
-because they come from running PC's code on another system (Linux, a 64-bit build, a GL ES or Vulkan renderer,
-OpenAL, a modern compiler). They are either under `#if defined(GTA_PORT)` in `src/`, with PC's code in the `#else`, or
-in the ports' own code under `port/`. None of them changes the matching builds.
+These fixes make the ports and the new renderers behave like the original PC game. They are **not** bugs of PC's: PC
+doesn't have them, because they come from running PC's code on another system (Linux, macOS, a 64-bit build, an
+OpenGL, GL ES, Vulkan or Metal renderer, OpenAL, a modern compiler). They're plain code, either in `src/` or in the
+ports' own code under `port/`. Every sa_modern build has them: the Windows exes (x86 and x64), the Linux port and the
+macOS port. Each port has the fixes that apply to its platform and renderers. There's no `GTA_PORT` switch any more
+([#5472](https://github.com/Almamu/sa_modern/pull/5472)). Older entries below still say "under `GTA_PORT`", which
+is how the fix was first written.
 
-Fixes of PC's own bugs are on the [[Fixes]] page (`GTA_FIXES`).
-
-Which builds have these:
-
-- **The Linux port** (`port/linux/`, i386, x86-64 and arm64): every fix here, except the ones marked otherwise.
-- **The IDE projects' Normal configuration** (Win32 and x64) defines `GTA_PORT`, so it has the fixes in `src/`.
-- **The Windows exes** (`tools/windows.py`, MSVC and the Windows SDK, since
-  [#5484](https://github.com/Almamu/sa_modern/pull/5484); clang's `tools/modern.py` before): every fix in `src/`, and
-  the renderer fixes on their OpenGL and Vulkan renderers (the same RWMBR code as the Linux port). sa_modern has no
-  `GTA_PORT` switch any more ([#5472](https://github.com/Almamu/sa_modern/pull/5472)): every build has them.
+Fixes of PC's own bugs are on the [[Fixes]] page.
 
 For how the ports are built and what else they change, see
-[docs/linux-port.md](https://github.com/Almamu/sa_modern/blob/main/docs/linux-port.md).
+[docs/linux-port.md](https://github.com/Almamu/sa_modern/blob/main/docs/linux-port.md) and
+[docs/macos-port.md](https://github.com/Almamu/sa_modern/blob/main/docs/macos-port.md).
 
 **Contents**
 
