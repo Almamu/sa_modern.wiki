@@ -1456,8 +1456,11 @@ at any frame rate.
   multiplier, but PC's file has 51 on every line, so the multiplier kept whatever was on the stack (0 in our build).
   It was also stored in a byte before being scaled by 100, dropping any fraction. And the RAINY_COUNTRYSIDE 8PM line
   has one value where the ambient colour's three belong, so every value after it was read two places early.
-- **Fix (from SilentPatch, MIT, by Silent):** the multiplier defaults to 1.0 and is scaled before it's stored; a line
-  three or more values short is read again without its first value, with the previous line's ambient colour.
+- **Fix (from SilentPatch, MIT, by Silent):** the multiplier is scaled before it's stored. The file's own two bugs, the
+  missing multiplier and the short 8PM line, are now [data fixes](#timecycdat-has-no-light-multiplier-and-a-broken-rainy-countryside-evening-data-fix)
+  in the shipped timecyc.dat. Until then (#5094) the code defaulted the multiplier to 1.0 and read a line three or more
+  values short again without its first value, with the previous line's ambient colour; that goes with
+  [#5545](https://github.com/Almamu/sa_modern/pull/5545).
 - **Where:** `CTimeCycle::Initialise`, `src/Game/Core/Init_overlay.cpp`.
 - **PR / issue:** [#5094](https://github.com/Almamu/gtasa-pc-matching/pull/5094) /
   [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
@@ -1709,8 +1712,10 @@ at any frame rate.
   eighteen girlfriend/shopkeeper contexts and three gang taunts unmapped; `DoGangAbuseSpeech` has no Vagos case and
   `DoGangAttackSpeech` no line for the player; `CGangWars::CheerVictory` gives CJ's turf cheers to a gang member, tests
   the zones' info labels instead of their text labels, and the cheers are mapped for no ped type.
-- **Fix (from SilentPatch, MIT, by Silent):** `GetVoice` takes both spellings; the S*FYSTR line is corrected as it's
-  loaded; the special entry is "maccer"; at start-up the misfiled lines move to the right contexts and the missing
+- **Fix (from SilentPatch, MIT, by Silent):** peds.ide's voice names (BMYPIMP, WMYSGRD, SBFYSTR, SWFYSTR) are now a
+  [data fix](#pedside-gives-four-models-wrong-or-no-voices-data-fix) in the shipped file (until
+  [#5545](https://github.com/Almamu/sa_modern/pull/5545), `GetVoice` took both spellings and the S*FYSTR line was
+  corrected as it was loaded); the special entry is "maccer"; at start-up the misfiled lines move to the right contexts and the missing
   mappings are added (only where empty); the Vagos taunt and the attack taunt at CJ are added; CJ says the turf
   cheer, chosen by the text label.
 - **Where:** `CAEPedSpeechAudioEntity::GetVoice`, `FixSpeechLookups` (`AEPedSpeechAudioEntity.cpp`),
@@ -1998,8 +2003,9 @@ one commit per fix on top. sa_modern pins it as `datafiles/sources`, and every r
 their paths in the game's folder (`tools/data-files.py`, [#5543](https://github.com/Almamu/sa_modern/pull/5543)). The
 release notes list them under "Data fixes". Each entry is marked **data fix**. None of them changes the save format.
 
-SilentPatch's fixes that are data, timecyc.dat's broken rainy countryside evening line and peds.ide's voice names
-(WMYSGRD, BMYPIMP, SBFYSTR, SWFYSTR), are fixed in game code, above, so they also work with a player's own files.
+SilentPatch's fixes that are data bugs, timecyc.dat's and peds.ide's, moved here from game code at the user's choice
+(#5544): the code that worked around them goes with [#5545](https://github.com/Almamu/sa_modern/pull/5545), so a
+player's own unfixed files behave as PC's.
 
 ### The club's light beams cut away the dance marker (data fix)
 
@@ -2018,4 +2024,39 @@ SilentPatch's fixes that are data, timecyc.dat's broken rainy countryside evenin
 - **Verified:** headlessly in the Linux port, using a game folder overlay that has only this file changed. A test
   marker sat on the club floor, and 16 frames were taken from a fixed camera. Before the fix, a beam crossing the
   marker cut a dark chunk out of it twice. After it, the marker shows through every beam.
+- **Frame-rate related:** no.
+
+### timecyc.dat has no light multiplier and a broken rainy countryside evening (data fix)
+
+- **Symptom:** cars and peds get no directional light (they look flat; a white car looks cream), and the rainy
+  countryside weather at 8PM has a red tint.
+- **Cause:** `CTimeCycle::Initialise` reads 52 values a line; PC's timecyc.dat has 51 on every line (no directional
+  light multiplier), so the multiplier is whatever the stack held (0 in our builds). RAINY_COUNTRYSIDE's 8PM line
+  (weather 16, hour 6) has one value, `255`, where the ambient colour's three belong, so the rest of it is read two
+  places early.
+- **Fix (from SilentPatch, MIT, by Silent):** every data line ends in `1.00`, the multiplier SilentPatch defaults to;
+  the 8PM line's ambient colour is `21 21 21`, the line before's, as SilentPatch takes it. (The multiplier's scaling
+  before it's stored in a byte stays a code fix, above.)
+- **Where:** `data/timecyc.dat` (184 lines).
+- **PR / issue:** [sa_data_files#2](https://github.com/Almamu/sa_data_files/pull/2) / [#5544](https://github.com/Almamu/sa_modern/issues/5544);
+  the code it replaces goes with [#5545](https://github.com/Almamu/sa_modern/pull/5545) (was #5094).
+- **Verified:** headless Linux port, a scratch dump of every parsed line: main's code fix with the 1.0 file and no code
+  fix with this file give the same 184 lines (multiplier 100); no code fix with the 1.0 file shows the shifted line
+  and multiplier 0.
+- **Frame-rate related:** no.
+
+### peds.ide gives four models wrong or no voices (data fix)
+
+- **Symptom:** BMYPIMP and WMYSGRD never speak; SBFYSTR and SWFYSTR speak with SBFYST's and SWFYST's voices.
+- **Cause:** peds.ide names `VOICE_GEN_BMYPI` and `VOICE_GEN_WMYSGRAD`, which the game's voice table spells
+  `VOICE_GEN_BYMPI` and `VOICE_GEN_WMYSGRD` (no voice found), and gives SBFYSTR and SWFYSTR the other models' voices
+  though they have their own.
+- **Fix (from SilentPatch, MIT, by Silent):** the four lines name the table's voices: `VOICE_GEN_BYMPI`,
+  `VOICE_GEN_WMYSGRD`, `VOICE_GEN_SBFYSTR`, `VOICE_GEN_SWFYSTR`.
+- **Where:** `data/peds.ide`, lines 108, 286, 293 and 294.
+- **PR / issue:** [sa_data_files#3](https://github.com/Almamu/sa_data_files/pull/3) / [#5544](https://github.com/Almamu/sa_modern/issues/5544);
+  the code it replaces goes with [#5545](https://github.com/Almamu/sa_modern/pull/5545).
+- **Verified:** headless Linux port, a scratch dump of every ped model's voices: the same 276 voice pairs with main's
+  code fix and the 1.0 file as with no code fix and this file (WMYSGRD 203, BMYPIMP 33, SBFYSTR 94, SWFYSTR 126); no
+  code fix with the 1.0 file gives -1, -1, 93, 125.
 - **Frame-rate related:** no.
