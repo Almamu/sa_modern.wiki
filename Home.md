@@ -25,13 +25,13 @@ sa_modern pins both of those repositories, and every release ships the fixed scr
 
 | Platform | How |
 |---|---|
-| Windows x86 / x64 | `python tools/windows.py --arch x86` (or `--arch x64`), with Visual Studio 2019 or later and a Windows 10/11 SDK. Alternatively, run `python tools/windows_libs.py` once, then build `ide/vs2025/gtasa.sln`'s Normal configuration (Win32 or x64) in Visual Studio |
+| Windows x86 / x64 | In Visual Studio (2019 to 2026, with the "Desktop development with C++" workload and a Windows 10/11 SDK): open `ide/vs2025/gtasa.sln`, pick Normal and Win32 or x64, and build. Nothing else is needed: the first build downloads its prebuilt libraries itself (`windows-libs.targets`), and the exe has Direct3D 9, OpenGL and Vulkan. From a command line: `python tools/windows.py --arch x86` (or `--arch x64`), which builds what the releases ship |
 | Linux | CMake on `port/linux/`, alone or in the nix shell ([docs/linux-port.md](https://github.com/Almamu/sa_modern/blob/main/docs/linux-port.md)) |
 | macOS | CMake with Homebrew's libraries ([docs/macos-port.md](https://github.com/Almamu/sa_modern/blob/main/docs/macos-port.md#building)) |
 
-`tools/windows.py` builds what the releases ship: one exe that picks Direct3D 9, OpenGL or Vulkan at every start, its
-PDB, and the DLLs it loads (D3DX9_43, OpenAL Soft, FFmpeg), which `tools/windows_libs.py` downloads. The
-[README](https://github.com/Almamu/sa_modern/blob/main/README.md#building) has the details.
+Both Windows ways build the same units with the same three renderers, picked at every start. The exe comes with its PDB
+and the DLLs it loads (D3DX9_43, OpenAL Soft, FFmpeg). [ide/README.md](https://github.com/Almamu/sa_modern/blob/main/ide/README.md)
+and the [README](https://github.com/Almamu/sa_modern/blob/main/README.md#building) have the details.
 
 ## Releases
 
