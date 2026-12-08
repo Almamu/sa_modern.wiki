@@ -14,7 +14,7 @@ repository; when one is fixed, it moves to [Fixes](Fixes) or [Port fixes](Port-f
   objects before the 3D markers. In interiors the alpha-test reference is 0, so even nearly invisible beam pixels write
   depth, and the marker drawn later fails the depth test behind them.
 - **Possible fix (later):** under `GTA_FIXES`, draw `Light_box1` without depth writes, as if its data had 0x40.
-- **Issue:** [#4948](https://github.com/Almamu/gtasa-pc-matching/issues/4948).
+- **Issue:** [#4948](https://github.com/Almamu/sa_modern/issues/4948).
 
 ## The pool game's shots barely move the balls at high frame rates
 
@@ -28,7 +28,7 @@ repository; when one is fixed, it moves to [Fixes](Fixes) or [Port fixes](Port-f
   english by 0.98 every frame. The game's ball physics are not frame-rate dependent.
 - **Possible fix (later):** in main.scm's source (the main.scm project), time-based cue following and damping. The
   game doesn't patch script bytes, and no change in the game's own code fixes it without changing other scripts.
-- **Issue:** [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055) (and #4956).
+- **Issue:** [#5055](https://github.com/Almamu/sa_modern/issues/5055) (and #4956).
 
 ## The gym's weights and level menu at high frame rates
 
@@ -45,4 +45,4 @@ repository; when one is fixed, it moves to [Fixes](Fixes) or [Port fixes](Port-f
   arrive. The level menu counts its RETURN debounce in frames (20).
 - **Possible fix (later):** in the scripts' source (the main.scm project), time-based catch-up and debounce. No change
   in the game's own code fixes them.
-- **Issue:** [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055) (gym1's findings there), #4956 item 41.
+- **Issue:** [#5055](https://github.com/Almamu/sa_modern/issues/5055) (gym1's findings there), #4956 item 41.

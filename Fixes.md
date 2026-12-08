@@ -1,21 +1,22 @@
-# Fixes of PC's own bugs (`GTA_FIXES`)
+# Fixes of PC's own bugs
 
 These are bugs the original PC game has itself: the original exe shows them too, or runs the same code that causes
-them. Each fix is written under `#if defined(GTA_FIXES)`, with PC's original code kept in the `#else`.
+them.
 
-**Where they are on:**
+**Where they are on:** every sa_modern build has all of them: the Windows exes (x86 and x64, and the IDE projects'
+Normal configuration), the Linux port and the macOS port. There's no switch to turn them off any more: the
+`GTA_FIXES` conditionals went in [#5472](https://github.com/Almamu/sa_modern/pull/5472). The byte-matching build,
+which keeps every bug of the original, is [gtasa-windows-matching](https://github.com/Almamu/gtasa-windows-matching),
+sa_modern's upstream.
 
-| Build | `GTA_FIXES` |
-| --- | --- |
-| The matching builds (compact and normal exe, the IDE projects' Matching configuration) | never: their bytes don't change |
-| The Linux port (and its x86-64 and arm64 builds) | on by default; CMake option `-DGTASA_FIXES=OFF` gives PC's behaviour, bugs included |
-| The IDE projects' Normal configuration (VS2005 Win32; VS2010 and VS2025 Win32 and x64) | always on |
-| The clang Windows exe (`tools/modern.py --link`, also `--x64`) | with `--fixes` |
-| The non-matching cl 13 build (`tools/build.py --nonmatching --fixes`, `tools/link7.py --nonmatching --fixes`) | with `--fixes` |
+Fixes in the game's scripts and text data files aren't game code. They're kept in
+[Almamu/sa_scm_sources](https://github.com/Almamu/sa_scm_sources) (main.scm and script.img) and
+[Almamu/sa_data_files](https://github.com/Almamu/sa_data_files) (the .dat, .ide, .ipl and other text files), and each
+release ships the fixed files ([Script fixes](#script-fixes-mainscm-and-scriptimg),
+[Data fixes](#data-fixes-the-text-data-files)).
 
 Port adaptations (code that makes a port behave like PC, not a bug of PC's) are on a separate page:
-[[Port fixes|Port-fixes]]. The repository's own list is the "Fixes (GTA_FIXES)" table in
-[docs/decompiling.md](https://github.com/Almamu/gtasa-pc-matching/blob/main/docs/decompiling.md#fixes-gta_fixes).
+[[Port fixes|Port-fixes]]. A fix's record is its entry here, the comment at the code and its pull request.
 
 Each entry gives the symptom, the cause in PC's code, what the fix does, where it is, the pull request (PR) and
 issue, how it was checked, and whether it depends on the frame rate.
@@ -43,8 +44,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   with no end test. After the 7th splash it draws `m_aSplashes[7]` and on, which is a garbage texture pointer.
 - **Fix:** the loading screen keeps its last splash until the load ends.
 - **Where:** `CLoadingScreen::NewChunkLoaded`, `src/Game/FrontEnd/loadingscreen.cpp`.
-- **PR / issue:** [#4693](https://github.com/Almamu/gtasa-pc-matching/pull/4693) /
-  [#4676](https://github.com/Almamu/gtasa-pc-matching/issues/4676). This PR also added the `GTA_FIXES` switch itself.
+- **PR / issue:** [#4693](https://github.com/Almamu/sa_modern/pull/4693) /
+  [#4676](https://github.com/Almamu/sa_modern/issues/4676). This PR also added the `GTA_FIXES` switch itself.
 - **Verified:** Linux build with an artificial 700 ms delay per chunk (a 98 s load). With the fix the splash stays at
   the 7th one to the end, then the game fades in. Without it, a crash in `CSprite2d::Draw` from
   `CLoadingScreen::RenderSplash`.
@@ -59,9 +60,9 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Fix:** the channel's status is read once per pass (and counts as busy once a read starts in that pass), and the
   requests are served oldest first, so they finish in the order they were made.
 - **Where:** `CAEBankLoader::readAudioStreams`, `src/Game/Audio/AEPCBankLoader.cpp`.
-- **PR / issue:** [#4690](https://github.com/Almamu/gtasa-pc-matching/pull/4690) (first under `GTA_PORT`),
-  [#4695](https://github.com/Almamu/gtasa-pc-matching/pull/4695) (moved to `GTA_FIXES`) /
-  [#4677](https://github.com/Almamu/gtasa-pc-matching/issues/4677).
+- **PR / issue:** [#4690](https://github.com/Almamu/sa_modern/pull/4690) (first under `GTA_PORT`),
+  [#4695](https://github.com/Almamu/sa_modern/pull/4695) (moved to `GTA_FIXES`) /
+  [#4677](https://github.com/Almamu/sa_modern/issues/4677).
 - **Verified:** headless x86-64 Linux build loading the same save: before, 4 of 14 loads hung, always on the weapons
   bank; after, 24 of 24 loads reached play.
 - **Frame-rate related:** no (a race between threads).
@@ -78,9 +79,9 @@ issue, how it was checked, and whether it depends on the frame rate.
   walked as before. The Linux port also prints where such a line came from (the calling function), which led to the
   two NaN fixes under [Gameplay and AI](#gameplay-and-ai).
 - **Where:** `CWorld::ProcessLineOfSight`, `CWorld::GetIsLineOfSightClear`, `src/Game/Core/World.cpp`.
-- **PR / issue:** [#4845](https://github.com/Almamu/gtasa-pc-matching/pull/4845) (the "blocked" rule for
-  `GetIsLineOfSightClear` came with [#4862](https://github.com/Almamu/gtasa-pc-matching/pull/4862)) /
-  [#4843](https://github.com/Almamu/gtasa-pc-matching/issues/4843).
+- **PR / issue:** [#4845](https://github.com/Almamu/sa_modern/pull/4845) (the "blocked" rule for
+  `GetIsLineOfSightClear` came with [#4862](https://github.com/Almamu/sa_modern/pull/4862)) /
+  [#4843](https://github.com/Almamu/sa_modern/issues/4843).
 - **Verified:** a test hook that casts a line to a NaN point: with `GTASA_FIXES=OFF` the port's hang watchdog shows the
   main thread at 98% CPU in the sector walk, the same profile as the player's hang; with the fix the game goes on.
 - **Frame-rate related:** no.
@@ -94,8 +95,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   the world scan is still using them.
 - **Fix:** the eviction skips an entity that owns an active escalator.
 - **Where:** `CStreaming::AddEntity`, `src/Game/Renderer/streaming.cpp`.
-- **PR / issue:** [#4861](https://github.com/Almamu/gtasa-pc-matching/pull/4861) /
-  [#4860](https://github.com/Almamu/gtasa-pc-matching/issues/4860).
+- **PR / issue:** [#4861](https://github.com/Almamu/sa_modern/pull/4861) /
+  [#4860](https://github.com/Almamu/sa_modern/issues/4860).
 - **Verified:** headless Linux build at the Commerce escalators with a smaller entity list: without the fix it crashes
   once both owners are evicted; with it, it runs clean at three list sizes and no owner is evicted.
 - **Frame-rate related:** no.
@@ -111,8 +112,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   before; after 5 s the game exits as already running.
 - **Where:** `isAlreadyRunning`, `src/Game/win/osw.cpp` (Windows builds only: the Linux port has no single-instance
   check).
-- **PR / issue:** [#4909](https://github.com/Almamu/gtasa-pc-matching/pull/4909) /
-  [#4894](https://github.com/Almamu/gtasa-pc-matching/issues/4894).
+- **PR / issue:** [#4909](https://github.com/Almamu/sa_modern/pull/4909) /
+  [#4894](https://github.com/Almamu/sa_modern/issues/4894).
 - **Verified:** on Windows 11 with the clang exe, a script holding the event with no window: before, a crash; after,
   the game waits and starts when the event is released (held 3 s), or exits cleanly after 5 s (held 10 s).
 - **Frame-rate related:** no.
@@ -126,10 +127,10 @@ issue, how it was checked, and whether it depends on the frame rate.
   event volume table through a NULL pointer (at 4dd5a3 in the original exe).
 - **Fix:** `CAudioEngine::Shutdown` returns at once while the event volume table hasn't been set up.
 - **Where:** `CAudioEngine::Shutdown`, `src/Game/Audio/AudioEngine.cpp`.
-- **PR / issue:** [#4912](https://github.com/Almamu/gtasa-pc-matching/pull/4912) /
-  [#4910](https://github.com/Almamu/gtasa-pc-matching/issues/4910). The Linux port already avoided this crash in its
+- **PR / issue:** [#4912](https://github.com/Almamu/sa_modern/pull/4912) /
+  [#4910](https://github.com/Almamu/sa_modern/issues/4910). The Linux port already avoided this crash in its
   own `WinMain` copy by skipping the shutdown before the audio is set up
-  ([#4565](https://github.com/Almamu/gtasa-pc-matching/pull/4565)).
+  ([#4565](https://github.com/Almamu/sa_modern/pull/4565)).
 - **Verified:** on Windows with a debugger: the original exe, the clang exe and the VS2025 Normal exe all crash at the
   same place on a close 25 s in. With the fix, closes at 25 s and 70 s exit with code 0; a close at the menu exits
   cleanly with and without it.
@@ -146,8 +147,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   the wrong square.
 - **Fix (from SilentPatch, MIT, by Silent):** a position off the grid counts as visited, so nothing is written for it.
 - **Where:** `CTheZones::GetCurrentZoneLockedOrUnlocked`, `src/Game/Core/zones.cpp`.
-- **PR / issue:** [#5018](https://github.com/Almamu/gtasa-pc-matching/pull/5018) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5018](https://github.com/Almamu/sa_modern/pull/5018) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** headless Linux build, a probe calling `SetCurrentZoneAsUnlocked` with CJ at eight points: PC wrote a
   stray byte (into `ZonesRevealed`, past or before the grid, or the wrong square) at all six off-map points; fixed,
   nothing at those and the same square as PC's on the map.
@@ -165,8 +166,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   clear-and-test can't interleave; the main thread drops it only for the wait.
 - **Where:** `CdStreamSync`, `CdStreamThread`, `src/Game/IOP/cdstream/eecdstream_osw.cpp` (Windows builds; the Linux and
   macOS ports' own cdstream already waits on a condition under a mutex).
-- **PR / issue:** [#5020](https://github.com/Almamu/gtasa-pc-matching/pull/5020) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5020](https://github.com/Almamu/sa_modern/pull/5020) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine with `tools/playtest.py`'s new-game script: the original exe stalled on the loading screen in
   1 run of 6 (main thread in `CdStreamSync`), the `--nonmatching --fixes` exe reached play in 9 of 9. The race is rare,
   so this is weak evidence; the change is mostly checked by reading.
@@ -181,8 +182,8 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Fix (from SilentPatch, MIT, by Silent):** an object in the moving list is flagged `bRemoveFromWorld`, and the walk
   removes it when it gets there; an object outside that list is deleted at once as before.
 - **Where:** `CPed::DropEntityThatThisPedIsHolding`, `src/Game/Peds/Ped.cpp`.
-- **PR / issue:** [#5021](https://github.com/Almamu/gtasa-pc-matching/pull/5021) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5021](https://github.com/Almamu/sa_modern/pull/5021) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** headless Linux build, CJ given a cigarette that's then dropped this way: PC deletes it at once; fixed,
   it's flagged and gone three frames later. The crash itself wasn't reproduced.
 - **Frame-rate related:** no.
@@ -197,8 +198,8 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Fix (from SilentPatch, MIT, by Silent):** those fields are cleared right after the allocation, as the constructor
   clears them.
 - **Where:** `CColModel::AllocateData`, `src/Game/Collision/ColModel.cpp`.
-- **PR / issue:** [#5024](https://github.com/Almamu/gtasa-pc-matching/pull/5024) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5024](https://github.com/Almamu/sa_modern/pull/5024) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** headless Linux build, a probe printing the five models' fields: PC's had heap text in the shadow counts
   and pointers, and the bonnet's flags said "colmodel sections" (0x5a; 0xaa with `MALLOC_PERTURB_`); fixed, all zero.
   The crash itself wasn't reproduced.
@@ -213,8 +214,8 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Fix (from SilentPatch, MIT, by Silent):** the surface is unlocked and released before `psGrabScreen` returns.
 - **Where:** `psGrabScreen`, `src/Game/win/osw.cpp` (Windows D3D9 builds; the ports' own `psGrabScreen` makes no
   surface).
-- **PR / issue:** [#5037](https://github.com/Almamu/gtasa-pc-matching/pull/5037) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5037](https://github.com/Almamu/sa_modern/pull/5037) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, a probe in the non-matching exe calling `RsGrabScreen` 20 times and summing the process's
   committed memory: PC grew by 37.5 MB (one 800x600 surface a grab), fixed by nothing.
 - **Frame-rate related:** no.
@@ -228,8 +229,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   where the file reading uses more stack, garbage.
 - **Fix (from SilentPatch, MIT, by Silent):** the three start as -1, 0.7 and 0.7, so a line without them gets those.
 - **Where:** `CFileLoader::LoadVehicleObject`, `src/Game/Core/FileLoader_overlay.cpp`.
-- **PR / issue:** [#5040](https://github.com/Almamu/gtasa-pc-matching/pull/5040) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5040](https://github.com/Almamu/sa_modern/pull/5040) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, the non-matching exe with 2 KB of stack filled with 0x55 before every `vehicles.ide` line
   (standing in for the new system's file reading): PC gave Skimmer wheel model 21845 and wheel scales 1.47e13; fixed,
   -1 and 0.7, and the other vehicles the same as PC.
@@ -246,8 +247,8 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Fix (from SilentPatch, MIT, by Silent):** when the update can't begin, the camera gets its own rasters back and
   `RestoreCameraAfterMirror` puts it back, as after a mirror drawn.
 - **Where:** `CMirrors::BeforeMainRender`, `src/Game/Renderer/specialfx.cpp`.
-- **PR / issue:** [#5045](https://github.com/Almamu/gtasa-pc-matching/pull/5045) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5045](https://github.com/Almamu/sa_modern/pull/5045) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, a probe in the non-matching exe making one camera update fail with a wall mirror on: PC
   left the mirror's raster and z raster on the camera and the camera 2967 units away; fixed, the camera's own rasters
   and position. Minimising itself wasn't done.
@@ -331,8 +332,8 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Fix:** the dot product is held at -1 (as `CPedIK::ExtractYawAndPitchWorld` already does) and the sine to [-1, 1].
 - **Where:** `IKChain_c::MoveBonesToTarget` (`src/Game/Ragdoll/IKChain.cpp`), `BoneNode_c::QuatToEuler`
   (`src/Game/Ragdoll/BoneNode.cpp`).
-- **PR / issue:** [#4855](https://github.com/Almamu/gtasa-pc-matching/pull/4855) /
-  [#4843](https://github.com/Almamu/gtasa-pc-matching/issues/4843).
+- **PR / issue:** [#4855](https://github.com/Almamu/sa_modern/pull/4855) /
+  [#4843](https://github.com/Almamu/sa_modern/issues/4843).
 - **Verified:** a test hook sweeping the player's pointed arm round a target while firing: without the fixes, all 4
   runs went NaN within 17000 frames; with them, 18500 frames with no NaN.
 - **Frame-rate related:** no.
@@ -347,8 +348,8 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Fix:** the result is tested, as the Android version of the game does.
 - **Where:** `CTaskComplexKillPedOnFootArmed::CreateFirstSubTask` and `CreateNextSubTask`,
   `src/Game/Task/TaskAttack.cpp`.
-- **PR / issue:** [#4862](https://github.com/Almamu/gtasa-pc-matching/pull/4862) /
-  [#4843](https://github.com/Almamu/gtasa-pc-matching/issues/4843).
+- **PR / issue:** [#4862](https://github.com/Almamu/sa_modern/pull/4862) /
+  [#4843](https://github.com/Almamu/sa_modern/issues/4843).
 - **Verified:** caught live in a debugger (a line of sight from `CreateFirstSubTask` to coordinates around 7e13). The
   failed-cover case didn't come up again in the test scenes, so the fix rests on that capture.
 - **Frame-rate related:** no.
@@ -367,8 +368,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   explosions are unchanged: a CJ riding a bike that explodes is killed outright, and one near the wreck can still
   catch fire from the explosion or from the fires around it.
 - **Where:** `CFire::ProcessFire`, `src/Game/Core/Fire.cpp`.
-- **PR / issue:** [#4951](https://github.com/Almamu/gtasa-pc-matching/pull/4951) /
-  [#4949](https://github.com/Almamu/gtasa-pc-matching/issues/4949).
+- **PR / issue:** [#4951](https://github.com/Almamu/sa_modern/pull/4951) /
+  [#4949](https://github.com/Almamu/sa_modern/issues/4949).
 - **Verified:** with the scene hook in Grove Street, a fire started 1.5 m from a BMX while CJ stood 32 m away. Without
   the fix, CJ was set on fire 19-32 frames later by the BMX branch, both in the Linux port and in the PC exe under
   wine. In the PC run he caught fire three times and died. With the fix he wasn't set on fire in 540 frames (port)
@@ -385,13 +386,13 @@ issue, how it was checked, and whether it depends on the frame rate.
   away and gives CJ a task to turn to the stripper. `CTaskSimplePlayerOnFoot::MakeAbortable` refuses a script
   command's event while an attack task runs, so the turn waits for the stance, which the player can no longer end. The
   idle counter adds whole milliseconds a frame: at 600 fps the stance lasts about 3 s, and above 1000 fps it never
-  ends (the countdown fix, [#4950](https://github.com/Almamu/gtasa-pc-matching/pull/4950), makes it 2 s). At PC's
+  ends (the countdown fix, [#4950](https://github.com/Almamu/sa_modern/pull/4950), makes it 2 s). At PC's
   25/30 fps cap the tip isn't taken in the stance (`IS_CHAR_STOPPED` is false there), so capped play waits instead.
 - **Fix:** the player's fight stance also ends at once while the player's controls are disabled, as the idle timeout
   ends it.
 - **Where:** `CTaskSimpleFight::ProcessPed`, `src/Game/Task/TaskAttack.cpp`.
-- **PR / issue:** [#4954](https://github.com/Almamu/gtasa-pc-matching/pull/4954) /
-  [#4953](https://github.com/Almamu/gtasa-pc-matching/issues/4953).
+- **PR / issue:** [#4954](https://github.com/Almamu/sa_modern/pull/4954) /
+  [#4953](https://github.com/Almamu/sa_modern/issues/4953).
 - **Verified:** headless in the Pig Pen with the user's save, a punch and then the tip. The controls were off for
   3.75 s with the PC exe under wine at 146 fps, and 3.79-3.85 s in the port at 140-256 fps without the fix (1.6-1.7 s
   for a tip without the punch). With the fix: 2.19 s, the stance ending 0.5 s after the tip. At 25-30 fps no build took
@@ -406,8 +407,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   those to the map's corner sectors, so the test never found a building.
 - **Fix (from SilentPatch, MIT, by Silent):** the position's sector is passed.
 - **Where:** `CPlane::FindPlaneCreationCoors`, `src/Game/Vehicles/Planes.cpp`.
-- **PR / issue:** [#5019](https://github.com/Almamu/gtasa-pc-matching/pull/5019) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5019](https://github.com/Almamu/sa_modern/pull/5019) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** headless Linux build at Grove Street: PC's call found no building at any of five points; the fixed call
   found the houses at the four at street level and nothing at 120 m. A plane spawn wasn't watched.
 - **Frame-rate related:** no.
@@ -421,8 +422,8 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Where:** `CVehicle::RemoveDriver` (`Vehicle.cpp`), `CTheScripts::RemoveThisPed` (`script5.cpp`),
   `CTaskSimpleCarSetPedOut::ProcessPed` and `CTaskComplexCarSlowBeDraggedOut::CreateFirstSubTask`
   (`TaskCarAccessories.cpp`).
-- **PR / issue:** [#5025](https://github.com/Almamu/gtasa-pc-matching/pull/5025) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5025](https://github.com/Almamu/sa_modern/pull/5025) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** headless Linux build: an Infernus blown up, then `RemoveDriver`: PC set it abandoned, fixed kept it
   wrecked. The second explosion wasn't reproduced; the task and script parts are only read.
 - **Frame-rate related:** no.
@@ -436,8 +437,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   counts as the player's.
 - **Fix (from SilentPatch, MIT, by Silent):** `~CVehicle` takes the vehicle off the list.
 - **Where:** `CVehicle::~CVehicle`, `src/Game/Vehicles/Vehicle.cpp`.
-- **PR / issue:** [#5027](https://github.com/Almamu/gtasa-pc-matching/pull/5027) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5027](https://github.com/Almamu/sa_modern/pull/5027) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** headless Linux build: an Infernus registered, deleted, and Infernuses made until one took its pool slot.
   PC: that new car was "of interest"; fixed: it wasn't. The impound garage itself wasn't driven to.
 - **Frame-rate related:** no.
@@ -451,8 +452,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   door-closed case next to it tests for a dead driver).
 - **Fix (from SilentPatch, MIT, by Silent):** the test is inverted: the leave-and-die task is for a dead driver.
 - **Where:** `CTaskComplexEnterCar::CreateNextSubTask`, `src/Game/Task/TaskCar.cpp`.
-- **PR / issue:** [#5050](https://github.com/Almamu/gtasa-pc-matching/pull/5050) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5050](https://github.com/Almamu/sa_modern/pull/5050) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** by reading the two branches and the original's bytes only; not played.
 - **Frame-rate related:** no.
 
@@ -464,8 +465,8 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Fix (from SilentPatch, MIT, by Silent):** when the bike goes back to cruising, a driver's sequence with a drive-by
   in it is made abortable.
 - **Where:** `CCarAI::BackToCruisingIfNoWantedLevel`, `src/Game/Control/carai.cpp`.
-- **PR / issue:** [#5057](https://github.com/Almamu/gtasa-pc-matching/pull/5057) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5057](https://github.com/Almamu/sa_modern/pull/5057) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** by reading only; not played.
 - **Frame-rate related:** no.
 
@@ -477,8 +478,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   takes a slot whose weapon has no ammo as empty, so the pickup's weapon goes straight in.
 - **Fix (from SilentPatch, MIT, by Silent):** the cheats give them 1 round.
 - **Where:** `CCheat::WeaponCheat2`, `WeaponCheat3`, the katana and parachute cheats, `src/Game/Control/cheat.cpp`.
-- **PR / issue:** [#5058](https://github.com/Almamu/gtasa-pc-matching/pull/5058) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5058](https://github.com/Almamu/sa_modern/pull/5058) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, the non-matching exe running `WeaponCheat2`: PC's knife had 0 rounds, fixed 1; the pickup
   itself wasn't walked into.
 - **Frame-rate related:** no.
@@ -490,8 +491,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   negative in reverse, so full reverse made it 2.
 - **Fix (from SilentPatch, MIT, by Silent; by Wesser):** reverse counts as no throttle: `1 - Max(0, m_fGasPedal)`.
 - **Where:** `CAutomobile::NitrousControl`, `src/Game/Vehicles/Automobile.cpp`.
-- **PR / issue:** [#5062](https://github.com/Almamu/gtasa-pc-matching/pull/5062) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5062](https://github.com/Almamu/sa_modern/pull/5062) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, `NitrousControl` called on a half-charged Infernus at gas 1, 0 and -1: PC refilled twice
   as much at -1 as at 0; fixed, the same.
 - **Frame-rate related:** no (already per time step).
@@ -503,8 +504,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   recruits carry that flag too.
 - **Fix (from SilentPatch, MIT, by Silent):** peds in the player's group are skipped.
 - **Where:** `CGangWars::ReleasePedsInAttackWave`, `src/Game/Control/gangwars.cpp`.
-- **PR / issue:** [#5067](https://github.com/Almamu/gtasa-pc-matching/pull/5067) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5067](https://github.com/Almamu/sa_modern/pull/5067) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** by reading only; not played.
 - **Frame-rate related:** no.
 
@@ -518,8 +519,8 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Fix (from SilentPatch, MIT, by Silent; the count fix contributed to it by spaceeinstein):** every count but the
   endless one (0xffff) goes down; a vehicle made at the interiors' height (950 and up) goes in every area (13).
 - **Where:** `CCarGenerator::DoInternalProcessing`, `src/Game/Vehicles/cargen.cpp`.
-- **PR / issue:** [#5090](https://github.com/Almamu/gtasa-pc-matching/pull/5090) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5090](https://github.com/Almamu/sa_modern/pull/5090) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** headless probe (Linux port, fixes on and off): a count of 2 stays 2 after a car without the fix, goes to
   1 with it; the mansion generator's car is in area 0 without, 13 with.
 - **Frame-rate related:** no.
@@ -535,8 +536,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   paint job.
 - **Where:** `CGarage::Update`, `src/Game/Control/garages.cpp`; `CVehicle::GetRemapIndex`,
   `src/Game/Vehicles/Vehicle.cpp`.
-- **PR / issue:** [#5091](https://github.com/Almamu/gtasa-pc-matching/pull/5091) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5091](https://github.com/Almamu/sa_modern/pull/5091) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** paint jobs by a headless probe (Linux port, fixes on and off: `GetRemapIndex` -1 without, 0 with, before
   the car is drawn); the early clean by reading only.
 - **Frame-rate related:** no.
@@ -549,8 +550,8 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Fix (from SilentPatch, MIT, by Silent):** each arrow uses its own player, and `FindPlayerCentreOfWorld` that
   player's car.
 - **Where:** `CRadar::DrawBlips`, `src/Game/FrontEnd/Radar.cpp`; `FindPlayerCentreOfWorld`, `src/Game/Core/player.cpp`.
-- **PR / issue:** [#5093](https://github.com/Almamu/gtasa-pc-matching/pull/5093) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5093](https://github.com/Almamu/sa_modern/pull/5093) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** headless probe (Linux port, fixes on and off): with player 0 in a car, `FindPlayerCentreOfWorld(1)` is
   player 0's car without the fix, player 1's position with it; the arrows weren't drawn.
 - **Frame-rate related:** no.
@@ -565,8 +566,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   previous weapon, Q and E by default) hovers with the mouse camera too.
 - **Where:** `CAutomobile::ProcessAI` (`Automobile.cpp`), `CQuadBike::ProcessAI` (`QuadBike.cpp`),
   `CTaskSimpleJetPack::ProcessControlInput` (`TaskJumpFall.cpp`).
-- **PR / issue:** [#5095](https://github.com/Almamu/gtasa-pc-matching/pull/5095) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5095](https://github.com/Almamu/sa_modern/pull/5095) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** by reading only; not played.
 - **Frame-rate related:** no.
 
@@ -582,8 +583,8 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Where:** `CPathFind::GeneratePedCreationCoors` and `_Interior` (`pathfind.cpp`),
   `CTaskComplexProstituteSolicit::ControlSubTask` (`TaskGangs.cpp`), `CVehicle::GetVehicleLightsStatus`
   (`Vehicle.cpp`), `CRunningScript::ProcessCommands100To199` (`script.cpp`), `CGeneral` (`General.h`).
-- **PR / issue:** [#5096](https://github.com/Almamu/gtasa-pc-matching/pull/5096) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5096](https://github.com/Almamu/sa_modern/pull/5096) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** a headless probe found four path regions with more than 512 ped nodes (up to 1783) around Grove Street;
   the rest by reading only.
 - **Frame-rate related:** no.
@@ -598,8 +599,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   key messages go on to `DefWindowProcA`.
 - **Where:** `CPad::UpdatePads` (`Pad.cpp`), `CMenuManager::CheckCodesForControls` (`Frontend_PC.cpp`), `MainWndProc`
   (`src/Game/win/osw.cpp`).
-- **PR / issue:** [#5098](https://github.com/Almamu/gtasa-pc-matching/pull/5098) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5098](https://github.com/Almamu/sa_modern/pull/5098) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** by reading only; not played.
 - **Frame-rate related:** no.
 
@@ -619,8 +620,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   **This is a deliberate change to PC's behaviour, made at the user's request (2026-12-07). It also changes 25 fps,
   where PC itself stands on top**, so it isn't a "same as 25 fps" frame-rate fix.
 - **Where:** `CTaskSimpleClimb::TestForVault`, `src/Game/Task/TaskJumpFall.cpp`.
-- **PR / issue:** [#5445](https://github.com/Almamu/gtasa-pc-matching/pull/5445) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956) (row 47).
+- **PR / issue:** [#5445](https://github.com/Almamu/sa_modern/pull/5445) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956) (row 47).
 - **Verified:** headless, a scripted run-and-jump at 0/30/45/60 degrees at 25, 60, 140, 300 fps and uncapped, 12 tries
   each:
   - Grove's 1.05 m mesh fence at 45 degrees: PC stood on top 4/4 at every rate; with the fix it vaults 4-5 of 4-5.
@@ -878,8 +879,8 @@ issue, how it was checked, and whether it depends on the frame rate.
 - **Fix:** a short line from 0.25 m above the spine down to it looks for a surface over the spine; if there is one,
   the spine position used for the camera is lifted to 0.1 m above it.
 - **Where:** `CCam::ProcessPedsDeadBaby`, `src/Game/Core/Camera.cpp`.
-- **PR / issue:** [#4926](https://github.com/Almamu/gtasa-pc-matching/pull/4926) /
-  [#4741](https://github.com/Almamu/gtasa-pc-matching/issues/4741).
+- **PR / issue:** [#4926](https://github.com/Almamu/sa_modern/pull/4926) /
+  [#4741](https://github.com/Almamu/sa_modern/issues/4741).
 - **Verified:** on Windows with a non-matching build and a camera logger, on the same death on the same steps: before,
   the camera stays at ground height for all 343 frames; after, it rises as in the other deaths and the body is seen
   lying on the steps.
@@ -897,8 +898,8 @@ issue, how it was checked, and whether it depends on the frame rate.
   needs the camera looking forward.
 - **Where:** `CCam::Process_1rstPersonPedOnPC`, `Process_FollowPedWithMouse`, `Process_M16_1stPerson`,
   `Process_Rocket`, `Process_AimWeapon`, `Process_FollowCar_SA`, `src/Game/Core/Camera.cpp`.
-- **PR / issue:** [#5106](https://github.com/Almamu/gtasa-pc-matching/pull/5106) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5106](https://github.com/Almamu/sa_modern/pull/5106) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** by reading only; not played.
 - **Frame-rate related:** no.
 
@@ -918,8 +919,8 @@ at any frame rate.
 - **Fix:** the particles are added once per 2.0 of time step (1/25 s, PC's default limiter rate), with the remainder
   carried to the next frame, so the limiter's look is kept at every frame rate.
 - **Where:** `CWeather::AddRain`, `src/Game/Renderer/weather.cpp`.
-- **PR / issue:** [#4833](https://github.com/Almamu/gtasa-pc-matching/pull/4833) /
-  [#4799](https://github.com/Almamu/gtasa-pc-matching/issues/4799).
+- **PR / issue:** [#4833](https://github.com/Almamu/sa_modern/pull/4833) /
+  [#4799](https://github.com/Almamu/sa_modern/issues/4799).
 - **Verified:** x86-64 Linux build on a real GPU, Grove Street in rain at fixed frame rates (median frame brightness):
   with the fix 95.5-98.1 from 25 fps to uncapped; without it 101.0 at 25 fps rising to 132.3 at 90 fps.
 - **Frame-rate related:** yes.
@@ -935,8 +936,8 @@ at any frame rate.
   start-to-move threshold and the bonnet's drag are scaled by the frame's share of that. At 25 fps nothing changes.
 - **Where:** `CDoor::Process` (`src/Game/Vehicles/door.cpp`), `CAutomobile::ProcessSwingingDoor`
   (`src/Game/Vehicles/Automobile.cpp`).
-- **PR / issue:** [#4852](https://github.com/Almamu/gtasa-pc-matching/pull/4852) /
-  [#4850](https://github.com/Almamu/gtasa-pc-matching/issues/4850).
+- **PR / issue:** [#4852](https://github.com/Almamu/sa_modern/pull/4852) /
+  [#4850](https://github.com/Almamu/sa_modern/issues/4850).
 - **Verified:** a test scene turning an Infernus with a door half open, at forced time steps: before, at 1.0 rad/s the
   door latches in 0.40 s at 25 fps and never at 60 or 100 fps; after, 0.40 s at every rate. The Windows build under
   wine and the Linux port gave identical logs.
@@ -952,8 +953,8 @@ at any frame rate.
 - **Fix:** the time is the frames' time steps added up, and the reference position is kept at least 40 ms (1/25 s)
   old. At 25 fps nothing changes.
 - **Where:** `CAESound::SetPosition`, `src/Game/Audio/AESoundManager.cpp`.
-- **PR / issue:** [#4935](https://github.com/Almamu/gtasa-pc-matching/pull/4935) /
-  [#4923](https://github.com/Almamu/gtasa-pc-matching/issues/4923).
+- **PR / issue:** [#4935](https://github.com/Almamu/sa_modern/pull/4935) /
+  [#4923](https://github.com/Almamu/sa_modern/issues/4923).
 - **Verified:** a traced 100 s walk at about 160 fps: speech pitch steps (p90) went from 82.4 cents to 3.6 cents, and
   reversing jumps from 29.9% of steps to 0%. Checked on the audio output too, with a test tone.
 - **Frame-rate related:** yes.
@@ -968,8 +969,8 @@ at any frame rate.
   sound.
 - **Fix:** the count goes up once every 40 ms of the game clock (PC's frame at 25 fps). At 25 fps nothing changes.
 - **Where:** `CAEVehicleAudioEntity::ProcessRainOnVehicle`, `src/Game/Audio/AEVehicleAudioEntity.cpp`.
-- **PR / issue:** [#5440](https://github.com/Almamu/gtasa-pc-matching/pull/5440) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5440](https://github.com/Almamu/sa_modern/pull/5440) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless x86-64 Linux build with OpenAL Soft's null output, CJ running in the rain at fixed rates. At
   Grove Street with traffic, steps heard went from 26/27/27/13/2 of 27 at 25/60/140/300 fps/uncapped to 26-27 of 27 at
   every rate. On the Verdant Meadows airstrip, uncapped, they went from 2 of 27 to 27 of 27 (walking: 1 of 17 to 17 of
@@ -986,8 +987,8 @@ at any frame rate.
 - **Fix:** the fraction is kept for the next frame (in the structure's tail padding). At 25 fps the play time is ahead
   of PC's only by the fraction PC dropped, under 1 ms.
 - **Where:** `CAESound::UpdatePlayTime` and `CAESound::NewVPSLentry`, `src/Game/Audio/AESoundManager.cpp`.
-- **PR / issue:** [#5442](https://github.com/Almamu/gtasa-pc-matching/pull/5442) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5442](https://github.com/Almamu/sa_modern/pull/5442) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** same build, Grove Street in the rain with traffic and the raindrop fix on. Raindrops pitched below 1
   that played virtually lasted 509/486/587 ms/never at 25/140/300 fps/uncapped; with the fix, 506/446/432/431 ms.
   Uncapped, virtual sounds in use climbed from 85 to 253 in 10 s before the fix and stayed at 57-68 with it.
@@ -1009,9 +1010,9 @@ at any frame rate.
 - **Where:** `Idle` (`src/Game/Core/Main.cpp`); the main loop and `psCameraShowRaster` (`src/Game/win/osw.cpp`,
   `port/linux/platform/osw_linux.cpp`); the menu entry (`src/Game/FrontEnd/Frontend.cpp`,
   `src/Game/FrontEnd/Frontend_PC.cpp`).
-- **PR / issue:** [#4933](https://github.com/Almamu/gtasa-pc-matching/pull/4933),
-  [#4939](https://github.com/Almamu/gtasa-pc-matching/pull/4939) (the entry shows a number, no new text) /
-  [#4932](https://github.com/Almamu/gtasa-pc-matching/issues/4932).
+- **PR / issue:** [#4933](https://github.com/Almamu/sa_modern/pull/4933),
+  [#4939](https://github.com/Almamu/sa_modern/pull/4939) (the entry shows a number, no new text) /
+  [#4932](https://github.com/Almamu/sa_modern/issues/4932).
 - **Verified:** per-frame logs of a scripted walk, in the Linux port and in PC's exe under wine: before, frames
   alternate (0-2 / 12-16 ms) and the camera distance zigzags by 79-114 mm; with a limit of 30, 60 or 140 fps, even
   frames and 1-2 mm. The menu was stepped through every value with `FrameLimit` following.
@@ -1028,8 +1029,8 @@ at any frame rate.
   300 ms clamp and pauses are kept; the time step (and so movement) is unchanged.
 - **Where:** `CTimer::Update`, `CTimer::UpdateVariables` (`src/Game/Core/Timer.cpp`), `CTheScripts::Process`
   (`src/Game/Control/script.cpp`).
-- **PR / issue:** [#4942](https://github.com/Almamu/gtasa-pc-matching/pull/4942) /
-  [#4937](https://github.com/Almamu/gtasa-pc-matching/issues/4937).
+- **PR / issue:** [#4942](https://github.com/Almamu/sa_modern/pull/4942) /
+  [#4937](https://github.com/Almamu/sa_modern/issues/4937).
 - **Verified:** game-clock milliseconds per real second, in the Linux port and in PC's exe under wine, at 30 to
   uncapped: before 990 down to about 700; after 999-1001 at every rate.
 - **Frame-rate related:** yes.
@@ -1050,7 +1051,7 @@ at any frame rate.
 - **Where:** `CTimer::UpdateVariables` (`src/Game/Core/Timer.cpp`), `GetTimeElapsedInMilliseconds` and
   `GetTimeElapsedInMillisecondsNonClipped` (`src/Game/Core/Timer.h`), `CTaskSimpleIKChain::ProcessPed`
   (`src/Game/Task/TaskBasic.cpp`).
-- **PR / issue:** [#4950](https://github.com/Almamu/gtasa-pc-matching/pull/4950) / [#4943](https://github.com/Almamu/gtasa-pc-matching/issues/4943).
+- **PR / issue:** [#4950](https://github.com/Almamu/sa_modern/pull/4950) / [#4943](https://github.com/Almamu/sa_modern/issues/4943).
 - **Verified:** game ms per real second of the summed value, the idle camera's ticker and a burning car's blow-up
   timer, in the Linux port and in PC's exe under wine, from 30 fps to uncapped. Before: 990 down to 550. After:
   1000 at every rate (the car explodes after 5.00 s).
@@ -1069,8 +1070,8 @@ at any frame rate.
   peds are unchanged; at 30 fps and below nothing changes.
 - **Where:** `CPhysical::ApplyCollision` and `CPhysical::ApplySoftCollision` (`PedPushSpeed`),
   `src/Game/Core/Physical.cpp`.
-- **PR / issue:** [#4959](https://github.com/Almamu/gtasa-pc-matching/pull/4959) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#4959](https://github.com/Almamu/sa_modern/pull/4959) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** the scene hook with the pad's stick held forward, CJ running into the side of a parked Infernus at
   Grove Street for 10 s, headless Linux port. Fastest second of the car: PC 0.27 / 0.63 / 2.4 / 3.6 / 4.9 m/s at
   30 / 60 / 140 / 300 fps / uncapped; with the fix 0.27 / 0.26 / 0.26 / 0.38 / 0.56 m/s. Sprinting: PC 5.9 m/s
@@ -1091,8 +1092,8 @@ at any frame rate.
 - **Fix:** that friction is scaled by the time step, as it is at 25 fps (2.0 of time step, the same reference as the
   rain and door fixes). At 25 fps nothing changes.
 - **Where:** `CVehicle::ProcessWheel`, `CVehicle::ProcessBikeWheel`, `src/Game/Vehicles/Vehicle.cpp`.
-- **PR / issue:** [#4963](https://github.com/Almamu/gtasa-pc-matching/pull/4963) /
-  [#4952](https://github.com/Almamu/gtasa-pc-matching/issues/4952).
+- **PR / issue:** [#4963](https://github.com/Almamu/sa_modern/pull/4963) /
+  [#4952](https://github.com/Almamu/sa_modern/issues/4952).
 - **Verified:** a test scene drove an NRG-500 on the LS airport runway with scripted throttle (6 s on, then off) at
   forced time steps. In both the Linux port and PC's exe under wine, the mean deceleration over the 2 s after release
   was 5.4 m/s² at 30 fps, 7.7 at 60, 14.2 at 140, 15.5 at 300 and 20.8 at 1000 (port, wheels locked). With the fix, the
@@ -1110,8 +1111,8 @@ at any frame rate.
 - **Fix:** the move is turned into the speed PC gives it at its 30 fps (times (50/30) / the time step), on the
   surface, diving and underwater; other peds' swimming too. At 30 fps nothing changes.
 - **Where:** `CTaskSimpleSwim::ProcessSwimmingResistance`, `src/Game/Task/TaskPlayer.cpp`.
-- **PR / issue:** [#4964](https://github.com/Almamu/gtasa-pc-matching/pull/4964) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#4964](https://github.com/Almamu/sa_modern/pull/4964) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** the scene hook, CJ in the sea off Santa Maria Beach with the stick held forward, headless Linux port.
   Breaststroke: PC 3.85 / 1.93 / 0.84 / 0.43 / 0.17 m/s at 30 / 60 / 140 / 300 fps / uncapped; with the fix 3.84 m/s
   at every rate. Crawl (sprint tapped): PC 5.42 at 30 fps down to 0.24 uncapped; fixed 4.6-5.4.
@@ -1125,8 +1126,8 @@ at any frame rate.
   game time: 26% of a spin lost per second at 30 fps, 95% at 300 fps, almost all of it at once uncapped.
 - **Fix:** the damping is 0.99 per 30 fps frame, scaled to the frame's length. At 30 fps nothing changes.
 - **Where:** `CPhysical::ApplyAirResistance`, `src/Game/Core/Physical.cpp`.
-- **PR / issue:** [#4965](https://github.com/Almamu/gtasa-pc-matching/pull/4965) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#4965](https://github.com/Almamu/sa_modern/pull/4965) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** the scene hook lifts an Infernus 60 m up and sets it spinning at 2.5 rad/s, headless Linux port. Angle
   turned in 2 s: PC 219 / 168 / 96 / 48 / 13 degrees at 30 / 60 / 140 / 300 fps / uncapped; with the fix 215-219
   degrees at every rate.
@@ -1142,8 +1143,8 @@ at any frame rate.
 - **Fix:** the tap also gets the difference from a 25 fps frame's subtraction, so a tap is worth what it is at 25 fps
   at every rate. At 25 fps nothing changes.
 - **Where:** `CPlayerPed::ControlButtonSprint`, `src/Game/Peds/PlayerPed.cpp`.
-- **PR / issue:** [#4992](https://github.com/Almamu/gtasa-pc-matching/pull/4992) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#4992](https://github.com/Almamu/sa_modern/pull/4992) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** the scene hook, CJ in the sea off Santa Maria Beach, stick forward and sprint tapped 5 times a second,
   headless Linux port. Sprint counter: PC 6.9 / 7.7 / 1.4 / 1.4 / 1.4 at 25 / 30 / 140 / 300 fps / uncapped, crawl
   5.17 / 5.34 / 4.59 / 4.61 / 4.60 m/s; with the fix 6.9-7.9 and 5.17-5.38 m/s at every rate.
@@ -1159,8 +1160,8 @@ at any frame rate.
 - **Fix:** the momentum is compared with 4 times a 25 fps frame's lift, so the limit is the same speed at every
   rate. At 25 fps nothing changes.
 - **Where:** `cBuoyancy::CalcBuoyancyForce`, `src/Game/Vehicles/Floater.cpp`.
-- **PR / issue:** [#4996](https://github.com/Almamu/gtasa-pc-matching/pull/4996) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#4996](https://github.com/Almamu/sa_modern/pull/4996) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** the scene hook, CJ diving in deep sea off Santa Maria Beach, headless Linux port. Rising speed after
   the dive: PC 0.83 / 0.84 / 0.55 / 0.24 / 0.04 m/s at 25 / 30 / 140 / 300 fps / uncapped, back up at 6.6 / 6.6 /
   7.1 / 12.0 / 36.8 s; with the fix 0.83-0.87 m/s and 6.4-6.6 s at every rate.
@@ -1174,8 +1175,8 @@ at any frame rate.
   of game time, until it's under the car's weight, so the faster the frame rate, the sooner the car sinks.
 - **Fix:** the loss is 25 fps's per frame, scaled to the frame's length. At 25 fps nothing changes.
 - **Where:** `CAutomobile::ProcessBuoyancy`, `src/Game/Vehicles/Automobile.cpp`.
-- **PR / issue:** [#4998](https://github.com/Almamu/gtasa-pc-matching/pull/4998) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#4998](https://github.com/Almamu/sa_modern/pull/4998) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** the scene hook drops an Infernus into the sea off Santa Maria Beach, headless Linux port. 3 m under
   after: PC 21.9 / 17.6 / 2.6 / 0.1 / 0.0 s at 25 / 30 / 140 / 300 fps / uncapped; with the fix 18.8-21.9 s at every
   rate. Once under, the fixed car still sank faster at high rates (about 1.4 m/s against 0.75): fixed by the next entry.
@@ -1193,8 +1194,8 @@ at any frame rate.
   it over the frame's length. At 25 fps the correction is 0.
 - **Where:** `CAutomobile::ProcessBuoyancy`, `src/Game/Vehicles/Automobile.cpp` (cars, quad bikes, planes,
   helicopters).
-- **PR / issue:** [#5139](https://github.com/Almamu/gtasa-pc-matching/pull/5139) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5139](https://github.com/Almamu/sa_modern/pull/5139) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** the scene hook drops an Infernus into the sea off Santa Maria Beach, headless Linux port. 3 m under
   after: PC 21.9 / 21.2 / 18.6 / 18.2 / 17.9 s at 25 / 30 / 140 / 300 fps / uncapped, sinking once under at 0.77 /
   0.89 / 1.35 / 1.42 / 1.47 m/s; with the fix 21.9 s and 0.76-0.77 m/s at every rate, the whole 40 s track within
@@ -1212,8 +1213,8 @@ at any frame rate.
 - **Fix:** while the command is under the minimum it ramps by at least 25 fps's step, so it starts as at 25 fps; a
   stick pushed less than the minimum still doesn't move him. At 25 fps nothing changes.
 - **Where:** `CTaskSimpleUseGun::ControlGunMove`, `src/Game/Task/TaskAttack.cpp`.
-- **PR / issue:** [#4999](https://github.com/Almamu/gtasa-pc-matching/pull/4999) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#4999](https://github.com/Almamu/sa_modern/pull/4999) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** the scene hook, CJ aiming an M4 at Grove Street with the stick held, headless Linux port. Forward:
   PC 1.67 m/s at 25-34 fps, 0 at 37, 60, 140, 300 fps and uncapped; diagonal: PC 1.17 m/s up to 75 fps, 0 at 140
   and uncapped. With the fix 1.67 and 1.17 m/s at every rate.
@@ -1230,8 +1231,8 @@ at any frame rate.
   a new 40 ms of game time: 25 a second at every rate, as at 25 fps. The spray's particles still follow the aim every
   frame.
 - **Where:** `CWeapon::FireAreaEffect`, `CWeapon::Fire`, `src/Game/Weapons/Weapon.cpp`.
-- **PR / issue:** [#5000](https://github.com/Almamu/gtasa-pc-matching/pull/5000) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5000](https://github.com/Almamu/sa_modern/pull/5000) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** the scene hook, CJ spraying at Grove Street, headless Linux port. Rounds a second: PC 24.3 / 29.3 /
   120 / 234 / 500 at 25 / 30 / 140 / 300 fps / uncapped; with the fix 24.3-25.0 at every rate.
 - **Frame-rate related:** yes.
@@ -1246,8 +1247,8 @@ at any frame rate.
   DRUGS4) call them once: 2.0 times the asked speed at 25 fps, 0.37 at 140, 0.18 at 300.
 - **Fix:** both scale by 2.0, PC's 25 fps time step, at every rate; at 25 fps nothing changes.
 - **Where:** `CRunningScript::ProcessCommands1400To1499`, `src/Game/Control/script8.cpp`.
-- **PR / issue:** [#5138](https://github.com/Almamu/gtasa-pc-matching/pull/5138) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5138](https://github.com/Almamu/sa_modern/pull/5138) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** the scene hook driving a real pool game at the Lil' Probe Inn, headless Linux port, the shot held at
   25 fps's strength: the english added against what the script asked, PC 2.0 / 0.37-0.39 / 0.18-0.19 at 25 / 140 /
   300 fps, with the fix 2.0 at each.
@@ -1263,8 +1264,8 @@ at any frame rate.
   step, but every use in main.scm sets it once: 2.0 times the asked speed at 25 fps, 0.35 at 140, 0.15 at 300.
 - **Fix:** it scales by 2.0, PC's 25 fps time step, at every rate; at 25 fps nothing changes.
 - **Where:** `CRunningScript::ProcessCommands2000To2099`, `src/Game/Control/script11.cpp`.
-- **PR / issue:** [#5140](https://github.com/Almamu/gtasa-pc-matching/pull/5140) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5140](https://github.com/Almamu/sa_modern/pull/5140) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** the scene hook runs the real handler on an Infernus lifted into the air, asking 3 rad/s of yaw,
   headless Linux port: PC sets 2.0 / 1.70 / 0.35 / 0.15 / 0.03 times that at 25 / 30 / 140 / 300 fps / uncapped
   (6.5 / 5.5 / 1.04 / 0.43 / 0.08 rad/s turned), the fix 2.0 times at every rate (5.8-6.5 rad/s turned).
@@ -1284,8 +1285,8 @@ at any frame rate.
 - **Fix:** the turns are so much a time step (0.025 and 0.375) and the shrink is raised to the time step (the square
   root of 0.9 per step), from PC's values a frame at 25 fps. At 25 fps nothing changes.
 - **Where:** `CWeaponEffects::Render`, `src/Game/Weapons/WeaponEffects.cpp`.
-- **PR / issue:** [#5165](https://github.com/Almamu/gtasa-pc-matching/pull/5165) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5165](https://github.com/Almamu/sa_modern/pull/5165) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook. CJ locks on to an armed Ballas through the pad's target
   button. The marker's turn while locked:
   - PC: 71 / 86 / 172 / 400 / 857 / 5,111 degrees a second at 25 / 30 / 60 / 140 / 300 fps / uncapped.
@@ -1307,8 +1308,8 @@ at any frame rate.
 - **Fix:** the stop comes only on a frame that starts a new 40 ms of the game clock (PC's 25 fps frame,
   `BIKE_STOP_INTERVAL_MS`), so the forces between two stops are those of one 25 fps frame. At 25 fps nothing changes.
 - **Where:** `CBike::ProcessControl`, `src/Game/Vehicles/Bike.cpp`.
-- **PR / issue:** [#5176](https://github.com/Almamu/gtasa-pc-matching/pull/5176) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5176](https://github.com/Almamu/sa_modern/pull/5176) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook, exact 1000/R ms frames, CJ warped onto the bike on the
   airport's runway with no input:
   - BMX standing, roll / lean swing over 8-12 s: PC 0.000 / 0.0 degrees at 25-140 fps, 2.386 / 35.6 at 300,
@@ -1329,8 +1330,8 @@ at any frame rate.
 - **Fix:** the puff is tried as often as at PC's 25 fps, once every 40 ms of the game clock, and the frame test counts
   25 fps frames of the clock (`FxParticlesThisFrame`, `FX_FRAME_COUNTER` in `fx.h`). At 25 fps nothing changes.
 - **Where:** `CVehicle::AddExhaustParticles`, `src/Game/Vehicles/Vehicle.cpp`; the helpers in `src/Game/Effects/fx.cpp`.
-- **PR / issue:** [#5184](https://github.com/Almamu/gtasa-pc-matching/pull/5184) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5184](https://github.com/Almamu/sa_modern/pull/5184) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook, exact 1000/R ms frames, exhaust particles a second at
   25 / 60 / 120 / 300 fps / uncapped:
   - PCJ-600 idling: PC 35 / 88 / 183 / 487 / 2,287; the fix 37-39 at every rate.
@@ -1352,8 +1353,8 @@ at any frame rate.
   thinning counts 25 fps frames of the clock. At 25 fps nothing changes.
 - **Where:** `CVehicle::AddSingleWheelParticles`, `src/Game/Vehicles/Vehicle.cpp`; the wheel functions in
   `src/Game/Effects/fx.cpp`.
-- **PR / issue:** [#5185](https://github.com/Almamu/gtasa-pc-matching/pull/5185) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5185](https://github.com/Almamu/sa_modern/pull/5185) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook, particles a second at 25 / 60 / 120 / 300 fps / uncapped:
   - Infernus burnout, tyre smoke: PC 50 / 120 / 240 / 600 / 2,558; the fix 50 at 25-300 fps.
   - Infernus handbrake skid from 30 m/s: PC 50 / 104 / 202 / 501 / 3,013; the fix 47-49.
@@ -1375,8 +1376,8 @@ at any frame rate.
   shared out by the game clock. At 25 fps nothing changes.
 - **Where:** `src/Game/Vehicles/Vehicle.cpp`, `src/Game/Vehicles/Floater.cpp`, `src/Game/Task/TaskPlayer.cpp`,
   `src/Game/Peds/Ped.cpp`.
-- **PR / issue:** [#5186](https://github.com/Almamu/gtasa-pc-matching/pull/5186) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5186](https://github.com/Almamu/sa_modern/pull/5186) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook, particles a second at 25 / 60 / 120 / 300 fps / uncapped:
   - Speeder at 32 m/s: PC 48 / 82 / 64 / 0 / 0; the fix 47-48.
   - CJ swimming: PC 50 / 120 / 240 / 600 / 1,634; the fix 50. The crawl fills the particle pool from 120 fps in PC
@@ -1396,8 +1397,8 @@ at any frame rate.
   car's fire and an engine's smoke already went by time and are unchanged.
 - **Where:** `src/Game/Vehicles/Automobile.cpp`, `src/Game/Vehicles/Planes.cpp`, `src/Game/Weapons/ProjectileInfo.cpp`,
   `src/Game/Weapons/Explosion.cpp`, `src/Game/Objects/Object.cpp`, `src/Game/Effects/fxEmitter.cpp`.
-- **PR / issue:** [#5187](https://github.com/Almamu/gtasa-pc-matching/pull/5187) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5187](https://github.com/Almamu/sa_modern/pull/5187) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook, at 25 / 60 / 120 / 300 fps / uncapped:
   - Stunt plane's smoke, particles a second: PC 25 / 60 / 120 / 300 / 1,417; the fix 25.
   - Burning Maverick's smoke: PC 12 / 30 / 60 / 150 / 739; the fix 12-13.
@@ -1416,8 +1417,8 @@ at any frame rate.
 - **Fix:** the time is rounded to the nearest millisecond. It's truncated as PC does only on a frame that starts a new
   40 ms of the game clock, so at 25 fps nothing changes and other rates keep 25 fps's share.
 - **Where:** `CAutoPilot::ModifySpeed`, `src/Game/Control/autopilot.cpp`.
-- **PR / issue:** [#5204](https://github.com/Almamu/gtasa-pc-matching/pull/5204) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5204](https://github.com/Almamu/sa_modern/pull/5204) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook. An on-rails Admiral on the same path at every rate, speeding up
   from 2 to 20. Ground covered divided by what its `ActualSpeed` gives, at 25 / 60 / 120 / 300 fps / uncapped:
   - PC: 1.160 / 1.184 / 1.205 / 1.216 / 1.25-1.27.
@@ -1425,7 +1426,7 @@ at any frame rate.
   - At a steady speed and when braking, there's no difference.
   - Physics AI cars on main were measured the same at every rate: a scripted drive, braking, lights, a police
     chase and cornering. Under PC's code they sped up 25-30% faster at 300 fps; that was the engine inertia fixed by
-    [#5152](https://github.com/Almamu/gtasa-pc-matching/pull/5152).
+    [#5152](https://github.com/Almamu/sa_modern/pull/5152).
 - **Frame-rate related:** yes.
 
 ### Random traffic's front wheels stay straight in corners at high frame rates
@@ -1436,8 +1437,8 @@ at any frame rate.
 - **Fix:** the change is scaled to one of PC's 25 fps frames, by the game clock's milliseconds that moved the car. A
   frame in which the clock didn't move keeps the last steering. At 25 fps nothing changes.
 - **Where:** `CCarCtrl::DragCarToPoint`, `src/Game/Control/carctrl.cpp`.
-- **PR / issue:** [#5201](https://github.com/Almamu/gtasa-pc-matching/pull/5201) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5201](https://github.com/Almamu/sa_modern/pull/5201) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook. An on-rails Admiral on the same path through a right turn,
   mean steering in the corner at 25 / 60 / 120 / 300 fps / uncapped:
   - PC: 0.39 / 0.23 / 0.11 / 0.05 / 0.01.
@@ -1455,8 +1456,8 @@ at any frame rate.
 - **Fix:** `CTimer::Update` makes a frame that short wait for the rest of the step (`LEAST_TIME_STEP_MILLISECONDS`), as
   a frame limit of about 5,000 fps would. It doesn't wait in a pause or a photo.
 - **Where:** `CTimer::Update`, `src/Game/Core/Timer.cpp`.
-- **PR / issue:** [#5208](https://github.com/Almamu/gtasa-pc-matching/pull/5208) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5208](https://github.com/Almamu/sa_modern/pull/5208) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless 64-bit Linux port, uncapped. SWEET5A (21.2 s, about 5,300 fps) ended at 18.9 s real before
   the fix and 21.2 s after. INTRO1A (100.7 s, about 5,600 fps) ended at 89.2 s before and 100.5 s after. Cuts land at
   their times, and the audio stays within 20 ms. 25-300 fps are unchanged.
@@ -1471,8 +1472,8 @@ at any frame rate.
   frame inside it steps past the cut too, up to 16 ms early. At 25 fps two frames never fall in one such segment.
 - **Fix:** the step is taken on a copy of the marker, for that frame only.
 - **Where:** `CCam::Process_FlyBy`, `src/Game/Core/cutscenecamera.cpp`.
-- **PR / issue:** [#5208](https://github.com/Almamu/gtasa-pc-matching/pull/5208) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5208](https://github.com/Almamu/sa_modern/pull/5208) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** SWEET5A at 140 and 300 fps: before the fix, the look-at cut 7-13 ms before the camera at both cuts;
   after it, both cut in the same frame. A simulation of the marker logic over all 148 camera
   paths: PC showed a wrong point in 9, 15 and 17 cutscenes at 60, 140 and 300 fps (up to 9.5 m off), none at 25 fps;
@@ -1489,8 +1490,8 @@ at any frame rate.
 - **Fix:** the increments are per time step, 25 fps's a frame (`SCRIPT_SLIDE_PER_TIME_STEP`), as for
   `ADD_TO_CAR_ROTATION_VELOCITY`. The object still stops exactly at its destination.
 - **Where:** `CRunningScript::ProcessCommands800To899`, `src/Game/Control/script4.cpp`.
-- **PR / issue:** [#5208](https://github.com/Almamu/gtasa-pc-matching/pull/5208) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5208](https://github.com/Almamu/sa_modern/pull/5208) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** from the handler's arithmetic (a fixed step a call, one call a frame in every script), not from a run
   of the mission. 25 fps is unchanged.
 - **Frame-rate related:** yes.
@@ -1507,8 +1508,8 @@ at any frame rate.
   `SWING_COM_TERM_PER_TIME_STEP`). The push's cap (`BOUNCE_VEL_CHANGE_LIMIT`) stays a frame's. At 25 fps nothing
   changes.
 - **Where:** `CBouncingPanel::ProcessPanel` and `CDoor::Process`, `src/Game/Vehicles/door.cpp`.
-- **PR / issue:** [#5423](https://github.com/Almamu/gtasa-pc-matching/pull/5423) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5423](https://github.com/Almamu/sa_modern/pull/5423) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook. A Savanna with hydraulics and a loose front bumper, the
   stick tilting it each second; the bumper's peak angle at 25 / 60 / 120 / 300 / 1000 fps / uncapped:
   - PC: 3.7° / 5.8 / 9.0 / 23 / 85 / 291.
@@ -1528,8 +1529,8 @@ at any frame rate.
   is PC's to the count. The position isn't saved, so saves are unaffected.
 - **Where:** `CAutomobile::UpdateMovingCollision`, `CAutomobile::TowTruckControl`, `CAutomobile::MovingPartStep`
   (`src/Game/Vehicles/Automobile.cpp`), `CPlane::ProcessControlInputs` (`src/Game/Vehicles/Planes.cpp`).
-- **PR / issue:** [#5424](https://github.com/Almamu/gtasa-pc-matching/pull/5424) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5424](https://github.com/Almamu/sa_modern/pull/5424) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook, the stick held; time to the top at 25 / 60 / 120 / 300 /
   1000 fps / uncapped:
   - forklift forks up, PC: 4.98 s / 5.20 / 5.20 / 8.33 / never / never; the fix 4.98-5.00 s at every rate;
@@ -1548,8 +1549,8 @@ at any frame rate.
   changes, so traffic keeps PC's 25 fps look (1.5 times the rolling speed).
 - **Where:** `CAutomobile::ProcessAI` (`src/Game/Vehicles/Automobile.cpp`), `CBmx::ProcessAI`
   (`src/Game/Vehicles/Bmx.cpp`).
-- **PR / issue:** [#5425](https://github.com/Almamu/gtasa-pc-matching/pull/5425) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5425](https://github.com/Almamu/sa_modern/pull/5425) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook. An on-rails Savanna cruising on the Strip, its wheels' spin
   over what its speed gives, at 25 / 60 / 120 / 300 / 1000 fps / uncapped:
   - PC: 1.50 / 2.20 / 3.40 / 7.00 / 21.0 / 50.1.
@@ -1570,8 +1571,8 @@ at any frame rate.
 - **Fix:** the speed floors test the speed a 25 fps frame would have left. The angle holds are 0.0001 rad a 25 fps
   frame, per time step. At 25 fps nothing changes. The mouse camera doesn't use either.
 - **Where:** `CCam::Process_FollowPed_SA`, `CCam::Process_FollowCar_SA`, `src/Game/Core/Camera.cpp`.
-- **PR / issue:** [#5426](https://github.com/Almamu/gtasa-pc-matching/pull/5426) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5426](https://github.com/Almamu/sa_modern/pull/5426) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook, right stick held, at 25 / 60 / 140 / 300 fps and uncapped
   (~3,300). Stick 20 of 128: PC 3.51 / 3.51 / 0 / 0 / 0 deg/s, the fix 3.51 at every rate. Stick 40: PC 58 up to
   300 fps and 0 uncapped, the fix 58 at every rate. The mouse camera's turn is unchanged (93.99 deg/s). The car camera
@@ -1593,8 +1594,8 @@ at any frame rate.
 - **Fix:** the estimate runs at every frame rate, and its trend is a time step's move. At 50 fps and below nothing
   changes.
 - **Where:** `CCam::Process`, `src/Game/Core/Camera.cpp`.
-- **PR / issue:** [#5441](https://github.com/Almamu/gtasa-pc-matching/pull/5441) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5441](https://github.com/Almamu/sa_modern/pull/5441) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook. The test was a jet pack flight at 19 m/s, aiming a Micro SMG,
   sampled over 6 s. Snaps (drops of more than 0.15 m in a frame), PC / fix:
   - even frames at 25 / 60 / 140 / 225 / 300 fps and uncapped: 0 / 0 at every rate.
@@ -1621,8 +1622,8 @@ at any frame rate.
   the mouse's too. The stick's speeds are eased a time step and the frame turns by them times its time step. At 25 fps
   nothing changes.
 - **Where:** `CCam::Process_AimWeapon`, `CCam::Process_M16_1stPerson`, `src/Game/Core/Camera.cpp`.
-- **PR / issue:** [#5449](https://github.com/Almamu/gtasa-pc-matching/pull/5449) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5449](https://github.com/Almamu/sa_modern/pull/5449) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook; a drive-by at 20 m/s with a 150 counts/s mouse turn, the
   camera's yaw rate PC / fix: 47.0 / 47.0 deg/s at 25, 60 and 140 fps, 26.6 / 47.7 at 225, 11.2 / 45.9 at 300, 0 / 46.8
   uncapped, 35.4 / 47.7 and 13.8 / 47.9 with uneven frames at ~215 and ~280 fps. Pad turning with uneven frames at
@@ -1639,13 +1640,13 @@ at any frame rate.
 - **Cause:** `Process_DW_HeliChaseCam`, `Process_DW_BirdyCam` and the plane cameras count their calls with the view
   blocked (the heli 60 before it gives the car up, then 30 before the shot ends, and 100 of a slowed swing past a
   building; the birdy 30; the plane cameras 100), and the cinematic camera calls them twice a frame. The cam man's
-  count was already fixed the same way ([#5209](https://github.com/Almamu/gtasa-pc-matching/pull/5209)).
+  count was already fixed the same way ([#5209](https://github.com/Almamu/sa_modern/pull/5209)).
 - **Fix:** each count goes by the time step, one a call at 25 fps, so the times are 25 fps's at every rate. At 25 fps
   nothing changes.
 - **Where:** `CCam::Process_DW_HeliChaseCam`, `Process_DW_BirdyCam`, `Process_DW_PlaneSpotterCam`,
   `Process_DW_PlaneCam1/2/3`, `src/Game/Core/Camera.cpp`.
-- **PR / issue:** [#5451](https://github.com/Almamu/gtasa-pc-matching/pull/5451) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5451](https://github.com/Almamu/sa_modern/pull/5451) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook, CJ's car on the autopilot through Grove Street with the
   cinematic camera forced, 360 s a rate. Blocked time before the heli chase gives the car up, PC / fix: 1,240 / 1,230 ms
   at 25 fps, 517 / 1,205 at 60, 196 / 1,125 at 140, 103 / 1,201 at 300, 17 / 1,200 uncapped; the shot then ends after
@@ -1663,8 +1664,8 @@ at any frame rate.
 - **Fix:** the count goes by the time step, one a call at 25 fps, so the times are 25 fps's at every rate. At 25 fps
   nothing changes.
 - **Where:** `CIdleCam::IsTargetValid`, `src/Game/Core/Camera.cpp`.
-- **PR / issue:** [#5454](https://github.com/Almamu/gtasa-pc-matching/pull/5454) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5454](https://github.com/Almamu/sa_modern/pull/5454) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless Linux port with the scene hook, the idle camera on a ped 20 m away that is then hidden under
   the ground; time to turn back to CJ, PC / fix: 280 / 280 ms at 25 fps, 117 / 284 at 60, 50 / 279 at 140, 31 / 281
   at 225, 23 / 280 at 300, 1 / 280 uncapped, 35 / 280 and 28 / 281 with uneven frames at ~215 and ~280 fps. The zoom
@@ -1695,8 +1696,8 @@ at any frame rate.
   nozzle's matrix for the identity and the thrust was drawn by the map's origin.
 - **Fix (from SilentPatch, MIT, by Silent; by B1ack_Wh1te):** the product's flags are cleared before the effect gets it.
 - **Where:** `CPlane::PreRender`, `src/Game/Vehicles/Planes.cpp`.
-- **PR / issue:** [#5049](https://github.com/Almamu/gtasa-pc-matching/pull/5049) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5049](https://github.com/Almamu/sa_modern/pull/5049) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, a Hydra with its engine on in the non-matching exe: the product's flags word was stack
   garbage (3f800000, then 08f56b94) in both builds, with the identity bit clear in those runs, so the missing thrust
   itself wasn't seen; the identity shortcut is read from `RwMatrixMultiply`.
@@ -1710,8 +1711,8 @@ at any frame rate.
   texture from the player's weapon's info.
 - **Fix (from SilentPatch, MIT, by Silent; by Wesser):** with the camera effect on, the camera's weapon info is used.
 - **Where:** `CHud::DrawCrossHairs`, `src/Game/FrontEnd/hud.cpp`.
-- **PR / issue:** [#5063](https://github.com/Almamu/gtasa-pc-matching/pull/5063) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5063](https://github.com/Almamu/sa_modern/pull/5063) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** by reading only; not drawn.
 - **Frame-rate related:** no.
 
@@ -1722,8 +1723,8 @@ at any frame rate.
   so the line samples it and comes out black.
 - **Fix (from SilentPatch, MIT, by Silent):** the texture is unset before the star is drawn.
 - **Where:** `CClouds::Render`, `src/Game/Renderer/clouds.cpp`.
-- **PR / issue:** [#5070](https://github.com/Almamu/gtasa-pc-matching/pull/5070) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5070](https://github.com/Almamu/sa_modern/pull/5070) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** by reading only; a headless probe didn't reach the star.
 - **Frame-rate related:** no.
 
@@ -1734,8 +1735,8 @@ at any frame rate.
   `rpGEOMETRYMODULATEMATERIALCOLOR` is set, which only `C3dMarker::AddMarker` does (an entry/exit marker).
 - **Fix (from SilentPatch, MIT, by Silent):** the arrows' geometry gets the flag before they're drawn.
 - **Where:** `C3dMarkers::DirectionArrowsDraw`, `src/Game/Renderer/specialfx.cpp`.
-- **PR / issue:** [#5079](https://github.com/Almamu/gtasa-pc-matching/pull/5079) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5079](https://github.com/Almamu/sa_modern/pull/5079) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** by reading; a headless probe found the flag already set by Grove Street's entry markers in both builds.
 - **Frame-rate related:** no.
 
@@ -1747,11 +1748,11 @@ at any frame rate.
   the HUD drew with them on. With the depth test off and writes on, RenderWare's D3D9 driver turns the depth buffer on
   (compare ALWAYS), and the weapon icon, a sprite at the depth of a point 1 unit away, is clipped once the camera's near
   clip is past 1 (2 on the jet pack, up to 5 in aircraft). The Linux port's own clip of the same sprite was
-  [#4940](https://github.com/Almamu/gtasa-pc-matching/pull/4940).
+  [#4940](https://github.com/Almamu/sa_modern/pull/4940).
 - **Fix (from SilentPatch, MIT, by Silent):** the crosshairs leave the depth writes as the HUD set them (off).
 - **Where:** `CHud::DrawCrossHairs`, `src/Game/FrontEnd/hud.cpp`.
-- **PR / issue:** [#5092](https://github.com/Almamu/gtasa-pc-matching/pull/5092) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5092](https://github.com/Almamu/sa_modern/pull/5092) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, the scene hook with an M4, the script's crosshair on and the icon's near clip at 2: the
   depth writes were on at the icon and the icon missing in PC's build; off and drawn with `--fixes`.
 - **Frame-rate related:** no.
@@ -1770,8 +1771,8 @@ at any frame rate.
   values short again without its first value, with the previous line's ambient colour; that goes with
   [#5545](https://github.com/Almamu/sa_modern/pull/5545).
 - **Where:** `CTimeCycle::Initialise`, `src/Game/Core/Init_overlay.cpp`.
-- **PR / issue:** [#5094](https://github.com/Almamu/gtasa-pc-matching/pull/5094) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5094](https://github.com/Almamu/sa_modern/pull/5094) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, a probe logging the loaded table: every multiplier 0 and the 8PM line shifted in PC's
   build, every multiplier 100 and the line right with `--fixes`; grove-hud's car and CJ lit by the sun with `--fixes`.
 - **Frame-rate related:** no.
@@ -1787,8 +1788,8 @@ at any frame rate.
   numbers; the port keeps RenderWare's light 1 on.
 - **Where:** `CCustomCarEnvMapPipeline::CustomPipeRenderCB`, `src/Game/Pipes/MBR/CustomCarEnvMapPipeline.cpp`;
   `PortPipeSetSpecular`, `port/linux/renderer/glue/rwmbr_custompipes.cpp`.
-- **PR / issue:** [#5097](https://github.com/Almamu/gtasa-pc-matching/pull/5097) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5097](https://github.com/Almamu/sa_modern/pull/5097) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** by reading only (RenderWare's light numbering and caches, and the pipeline's calls); not drawn.
 - **Frame-rate related:** no.
 
@@ -1799,8 +1800,8 @@ at any frame rate.
   distance, and `CSprite::RenderBufferedOneXLUSprite` divides by it, so the sprites got an infinite screen z.
 - **Fix (from SilentPatch, MIT, by Silent):** the reflections are drawn at a distance of 1, as the HUD's sprites are.
 - **Where:** `CCoronas::RenderReflections`, `src/Game/Renderer/Coronas.cpp`.
-- **PR / issue:** [#5099](https://github.com/Almamu/gtasa-pc-matching/pull/5099) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5099](https://github.com/Almamu/sa_modern/pull/5099) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, rain at night with the roads forced wet and a probe working out each reflection
   sprite's screen z: -inf for every one in PC's build, 0.70-0.90 with `--fixes` (the reflections were off the frame,
   so the frames don't show them).
@@ -1815,8 +1816,8 @@ at any frame rate.
 - **Fix (from SilentPatch, MIT, by Silent):** for vehicles with the Rustler's animations, door_lf's atomics lose the
   left-side flag when the model is set up.
 - **Where:** `CVehicleModelInfo::SetClump`, `src/Game/ModelInfo/VehicleModelInfo.cpp`.
-- **PR / issue:** [#5100](https://github.com/Almamu/gtasa-pc-matching/pull/5100) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5100](https://github.com/Almamu/sa_modern/pull/5100) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, a Hunter seen from its right side: the cockpit glass is flat grey in PC's build, and the seats
   and instruments show through it with `--fixes`.
 - **Frame-rate related:** no.
@@ -1832,8 +1833,8 @@ at any frame rate.
 - **Fix (from SilentPatch, MIT, by Silent):** each frame is interpolated again after `SetCurrentAnim`, so the frames
   keep the identity rotation (what SilentPatch's link-less copy of `SetCurrentAnim` leaves).
 - **Where:** `CClumpModelInfo::CreateInstance`, `src/Game/ModelInfo/ClumpModelInfo.cpp`.
-- **PR / issue:** [#5101](https://github.com/Almamu/gtasa-pc-matching/pull/5101) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5101](https://github.com/Almamu/sa_modern/pull/5101) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** headless probe (Linux port, fixes on and off, the ports' own `GTA_PORT` reset from #4843 taken out):
   a new ped clump's rotations are up to 4.9e19 off the identity without the fix (the heap's addresses as floats), the
   identity with it.
@@ -1847,8 +1848,8 @@ at any frame rate.
   off: the windows lost their back faces.
 - **Fix (from SilentPatch, MIT, by Silent):** the beam puts back the states it changed as they were.
 - **Where:** `CVehicle::DoHeadLightBeam`, `src/Game/Vehicles/Vehicle.cpp`.
-- **PR / issue:** [#5113](https://github.com/Almamu/gtasa-pc-matching/pull/5113) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5113](https://github.com/Almamu/sa_modern/pull/5113) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, a car with its lights forced on at night: the cull mode at its windows was cull-back in
   PC's build and cull-none with `--fixes`. The inside view wasn't drawn.
 - **Frame-rate related:** no.
@@ -1860,8 +1861,8 @@ at any frame rate.
   properties (ambient) before replacing all three, so the reset after the draw left its diffuse at 0.
 - **Fix (from SilentPatch, MIT, by Silent):** the specular and diffuse are saved and restored too.
 - **Where:** `CVehicleModelInfo::SetEditableMaterialsCB`, `src/Game/ModelInfo/VehicleModelInfo.cpp`.
-- **PR / issue:** [#5114](https://github.com/Almamu/gtasa-pc-matching/pull/5114) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5114](https://github.com/Almamu/sa_modern/pull/5114) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, a car with its lights forced on: the light material's diffuse before each draw was 0.00
   in PC's build and 1.00 with `--fixes`.
 - **Frame-rate related:** no.
@@ -1876,8 +1877,8 @@ at any frame rate.
   only muzzle flashes and removes each ped's lighting after its own.
 - **Where:** `CPed::Render`, `src/Game/Peds/Ped.cpp`; `CVisibilityPlugins::RenderWeaponPedsForPC`,
   `src/Game/RwStuff/VisibilityPlugins.cpp`.
-- **PR / issue:** [#5115](https://github.com/Almamu/gtasa-pc-matching/pull/5115) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5115](https://github.com/Almamu/sa_modern/pull/5115) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, CJ with an M4 at night: the directional light was left on after the weapon pass in PC's
   build and off with `--fixes`; the M4 is drawn in both. A weapon behind a window wasn't drawn.
 - **Frame-rate related:** no.
@@ -1892,8 +1893,8 @@ at any frame rate.
   around it, and `SpawnFlyingComponent` makes it a lit object.
 - **Where:** `CObject::Render`, `src/Game/Objects/Object.cpp`; `CAutomobile::SpawnFlyingComponent`,
   `src/Game/Vehicles/Automobile.cpp`.
-- **PR / issue:** [#5116](https://github.com/Almamu/gtasa-pc-matching/pull/5116) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5116](https://github.com/Almamu/sa_modern/pull/5116) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, a red car's bonnet spawned as a flying part: placeholder green-black and culled in PC's
   build, red, unculled and lit with `--fixes` (frames and probe).
 - **Frame-rate related:** no.
@@ -1906,8 +1907,8 @@ at any frame rate.
 - **Fix (from SilentPatch, MIT, by Silent):** a scorched wreck gets no specular pass.
 - **Where:** `CCustomCarEnvMapPipeline::CustomPipeRenderCB`, `src/Game/Pipes/MBR/CustomCarEnvMapPipeline.cpp`, and
   the Linux port's copy.
-- **PR / issue:** [#5118](https://github.com/Almamu/gtasa-pc-matching/pull/5118) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5118](https://github.com/Almamu/sa_modern/pull/5118) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** under wine, a car blown up at FX quality High: its meshes got the specular pass in PC's build and
   none with `--fixes`; the wreck is darker in the frame.
 - **Frame-rate related:** no.
@@ -1933,8 +1934,8 @@ at any frame rate.
   first, translucent ones (a raster format with alpha, or material alpha below 255) after, each group keeping its
   order.
 - **Where:** `CAtomicModelInfo::SetAtomic` and its helper, `src/Game/ModelInfo/AtomicModelInfo.cpp`.
-- **PR / issue:** [#5422](https://github.com/Almamu/gtasa-pc-matching/pull/5422) /
-  [#5421](https://github.com/Almamu/gtasa-pc-matching/issues/5421).
+- **PR / issue:** [#5422](https://github.com/Almamu/sa_modern/pull/5422) /
+  [#5421](https://github.com/Almamu/sa_modern/issues/5421).
 - **Verified:** with the scene hook on the footbridge, D3D9 (the non-matching exe under wine) and the Linux port's
   Vulkan drew the same cut-away frames before the fix; after it, the frames and parapet behind the mesh are whole, in
   D3D9, Vulkan and Metal (3456x2234, the user's settings). Top: Vulkan at noon; bottom: Metal at night.
@@ -2281,8 +2282,8 @@ at any frame rate.
   ends after the next track's `Play`, so it stops the new track.
 - **Fix:** the fade is cancelled and the buffer (which only holds silence then) is stopped at once.
 - **Where:** `CAEStreamingChannel::Service`, `src/Game/Audio/AEStreamingChannel.cpp`.
-- **PR / issue:** [#4704](https://github.com/Almamu/gtasa-pc-matching/pull/4704) /
-  [#4696](https://github.com/Almamu/gtasa-pc-matching/issues/4696).
+- **PR / issue:** [#4704](https://github.com/Almamu/sa_modern/pull/4704) /
+  [#4696](https://github.com/Almamu/sa_modern/issues/4696).
 - **Verified:** headless Linux build recording the audio output, with test tones at 44100, 22050 and 48000 Hz: before,
   22050 to 48000 went silent for good; after, 48 of 48 rate changes played the next track in full.
 - **Frame-rate related:** no.
@@ -2296,8 +2297,8 @@ at any frame rate.
   thread prepares the playing track again, and the radio never plays it.
 - **Fix:** the concatenation queues from the next track again.
 - **Where:** `CAERadioTrackManager::CheckForTrackConcatenation`, `src/Game/Audio/AERadioTrackManager.cpp`.
-- **PR / issue:** [#4705](https://github.com/Almamu/gtasa-pc-matching/pull/4705) /
-  [#4697](https://github.com/Almamu/gtasa-pc-matching/issues/4697).
+- **PR / issue:** [#4705](https://github.com/Almamu/sa_modern/pull/4705) /
+  [#4697](https://github.com/Almamu/sa_modern/issues/4697).
 - **Verified:** headless Linux build: from Audio Setup, 13 of 24 runs went wrong without the fix and 0 of 54 with it;
   from a car's radio, both runs that hit the case stalled without the fix and none of 4 with it.
 - **Frame-rate related:** no.
@@ -2311,8 +2312,8 @@ at any frame rate.
   short, which is taken for the stream's end.
 - **Fix:** the position moves back to the start of its stereo frame.
 - **Where:** `CAEWaveDecoder::SetCursor`, `src/Game/Audio/AEWaveDecoder.cpp`.
-- **PR / issue:** [#4706](https://github.com/Almamu/gtasa-pc-matching/pull/4706) /
-  [#4702](https://github.com/Almamu/gtasa-pc-matching/issues/4702).
+- **PR / issue:** [#4706](https://github.com/Almamu/sa_modern/pull/4706) /
+  [#4702](https://github.com/Almamu/sa_modern/issues/4702).
 - **Verified:** headless Linux build with an Ogg and a WAV track: before, 2 of 16 runs came up short and starved;
   after, 0 of 24.
 - **Frame-rate related:** no.
@@ -2326,8 +2327,8 @@ at any frame rate.
 - **Fix:** when QuickTime isn't there, `CreateDecoder` takes a QuickTime-typed track's type again from its extension:
   `.mp3` goes to Windows Media; `.aac`, `.m4a` and `.mov` are still refused.
 - **Where:** `CUserTracksStuff::CreateDecoder`, `src/Game/Audio/AEUserRadioTrackManager.cpp`.
-- **PR / issue:** [#4859](https://github.com/Almamu/gtasa-pc-matching/pull/4859) /
-  [#4857](https://github.com/Almamu/gtasa-pc-matching/issues/4857).
+- **PR / issue:** [#4859](https://github.com/Almamu/sa_modern/pull/4859) /
+  [#4857](https://github.com/Almamu/sa_modern/issues/4857).
 - **Verified:** on Windows 11 with the VS2025 Normal Win32 exe: before, silence with the automatic scan; after, the
   `.mp3` plays (and alternates with a `.wma`).
 - **Frame-rate related:** no.
@@ -2357,8 +2358,8 @@ at any frame rate.
   `AEPedSpeechAudioEntityData.inl`, `CFileLoader::LoadPedObject` (`FileLoader_overlay.cpp`),
   `CTaskComplexGangLeader::DoGangAbuseSpeech` and `DoGangAttackSpeech` (`TaskGangs.cpp`), `CGangWars::CheerVictory`
   (`gangwars.cpp`).
-- **PR / issue:** [#5102](https://github.com/Almamu/gtasa-pc-matching/pull/5102) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5102](https://github.com/Almamu/sa_modern/pull/5102) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** headless probe (Linux port, fixes on and off): the models' voice ids, the moved table entries, the new
   mappings and Maccer's entry change as described; the taunts and turf cheers by reading; nothing heard (no audio output).
 - **Frame-rate related:** no.
@@ -2375,8 +2376,8 @@ at any frame rate.
   weather replies fall back to the CD mood; the "where you from" yes waits for the gangster's final word, his reply.
 - **Where:** `CPedToPlayerConversations::Update` (`conversations.cpp`), `CAEPedSpeechAudioEntity::AddSayEvent` and
   `GetSoundAndBankIDs` (`AEPedSpeechAudioEntity.cpp`).
-- **PR / issue:** [#5105](https://github.com/Almamu/gtasa-pc-matching/pull/5105) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5105](https://github.com/Almamu/sa_modern/pull/5105) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** by reading (the reply tables read with a script); not played or heard.
 - **Frame-rate related:** no.
 
@@ -2394,8 +2395,8 @@ at any frame rate.
 - **Where:** `ComputePedToFleeResponse` (`EventHandler.cpp`), `CTaskComplexProstituteSolicit::ControlSubTask`
   (`TaskGangs.cpp`), `CAutomobile::VehicleDamage` (`Automobile.cpp`), `CBike::VehicleDamage` (`Bike.cpp`),
   `CPlayerPed::MakeThisPedJoinOurGroup` (`PlayerPed.cpp`).
-- **PR / issue:** [#5109](https://github.com/Almamu/gtasa-pc-matching/pull/5109) /
-  [#5007](https://github.com/Almamu/gtasa-pc-matching/issues/5007).
+- **PR / issue:** [#5109](https://github.com/Almamu/sa_modern/pull/5109) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** by reading (the context mappings read with a script); not played or heard.
 - **Frame-rate related:** no.
 
@@ -2414,7 +2415,7 @@ at any frame rate.
 - **Fix:** `PrepareStream`, which fills the whole buffer with the cursor at the start of slot 0, sets
   `m_lastWrittenSlot` to 0.
 - **Where:** `CAEStreamingChannel::PrepareStream`, `src/Game/Audio/AEStreamingChannel.cpp`.
-- **PR / issue:** [#5448](https://github.com/Almamu/gtasa-pc-matching/pull/5448) / [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5448](https://github.com/Almamu/sa_modern/pull/5448) / [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless x86-64 Linux port (PC's DirectSound classes on OpenAL Soft's null output), the lowrider
   minigame's own scripts (LOWGAME, BDISPLY) started as "Cesar Vialpando" starts them, presses injected on the beats:
   with the previous track's slot at 1, the play time was 3,086-3,102 ms ahead for the first 4.0 s and beat 0 (4,375 ms)
@@ -2437,8 +2438,8 @@ at any frame rate.
   saves are unaffected.
 - **Where:** `CAEAudioHardware::GetBeatInfo`, `src/Game/Audio/AEAudioHardwarePC.cpp`; `lowrider_game.sc` and
   `initial2.sc` in sa_scm_sources.
-- **PR / issue:** [#5450](https://github.com/Almamu/gtasa-pc-matching/pull/5450) and [sa_scm_sources#6](https://github.com/Almamu/sa_scm_sources/pull/6) /
-  [#4956](https://github.com/Almamu/gtasa-pc-matching/issues/4956).
+- **PR / issue:** [#5450](https://github.com/Almamu/sa_modern/pull/5450) and [sa_scm_sources#6](https://github.com/Almamu/sa_scm_sources/pull/6) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
 - **Verified:** headless x86-64 Linux port, the lowrider minigame's own scripts, presses injected against the audio
   cursor. Press offsets always judged Perfect: at 25 fps -10..+40 ms became -40..0; at 30 fps 0..+40 became -40..+20.
   On-beat presses: 225 of 225 Perfect at both rates (201/225 and 55-75 of 75 a run before). Identical on-beat input
@@ -2543,7 +2544,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** the scene moves its camera only while the dialogue's line index is exactly 3, and later exactly 7. The dialogue spends a few frames on each line, so at high frame rates it's already past 3 when the scene's 2 s timer runs out.
 - **Fix (from SilentPatch, MIT, by Silent):** the tests are `>= 3` and `>= 7`, the same two opcodes SilentPatch patches.
 - **Where:** `sweet5.sc` (mission 18). Saves: unaffected (2 bytes changed, same size).
-- **PR / issue:** [sa_scm_sources#2](https://github.com/Almamu/sa_scm_sources/pull/2) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055) (cut1's analysis on #4956).
+- **PR / issue:** [sa_scm_sources#2](https://github.com/Almamu/sa_scm_sources/pull/2) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (cut1's analysis on #4956).
 - **Verified:** headless port, the mission launched from a save. At 140 fps the scene stayed stuck before the fix; after it, the scene reaches all its cameras at 140, 300 and uncapped. 25 fps is the same frame for frame.
 - **Frame-rate related:** yes.
 
@@ -2553,7 +2554,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** POOL2 takes the shot's power from how far the drawn cue lags behind the player's push. The cue catches up a third of the gap once a frame, so the lag is a single frame's movement.
 - **Fix:** the cue's follow and the shot's test run in 40 ms steps of game time (a 25 fps frame), counted with `+=@`.
 - **Where:** `pool.sc`. Saves: unaffected (mission code only).
-- **PR / issue:** [sa_scm_sources#9](https://github.com/Almamu/sa_scm_sources/pull/9) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055) (pool1, #4956).
+- **PR / issue:** [sa_scm_sources#9](https://github.com/Almamu/sa_scm_sources/pull/9) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (pool1, #4956).
 - **Verified:** pool1's headless kit, a real game of pool: 1.45 m/s at 140 fps, 1.50 at 300, 1.51 uncapped. The 25 fps follow is the same frame for frame.
 - **Frame-rate related:** yes. At high rates the cue is drawn in 25 Hz steps.
 
@@ -2563,7 +2564,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** RETURN quits once 20 frames have passed since CJ got on, and a normal key press lasts longer than 20 frames at those rates (67 ms at 300 fps).
 - **Fix:** the quit waits 800 ms of `TIMERB` instead, which is 20 frames at 25 fps.
 - **Where:** `gymbench.sc`, `gymbike.sc`, `gymdumb.sc`, `gymtread.sc`. Saves: unaffected (streamed scripts aren't saved).
-- **PR / issue:** [sa_scm_sources#3](https://github.com/Almamu/sa_scm_sources/pull/3) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055) (gym1, #4956).
+- **PR / issue:** [sa_scm_sources#3](https://github.com/Almamu/sa_scm_sources/pull/3) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (gym1, #4956).
 - **Verified:** gym1's headless kit on the treadmill. CJ now gets on with 400 ms at 60 fps, 120 ms at 300 and 40 ms uncapped; before the fix he didn't. 25 fps is unchanged.
 - **Frame-rate related:** yes.
 
@@ -2573,7 +2574,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** the drawn lift catches up half its gap to the power bar once a frame, and each rep waits for it.
 - **Fix:** the catch-up runs in 40 ms steps of game time. A 5% difference is left at 300 fps: the machines' state tests still poll once a frame.
 - **Where:** `gymbench.sc`, `gymdumb.sc`. Saves: unaffected.
-- **PR / issue:** [sa_scm_sources#4](https://github.com/Almamu/sa_scm_sources/pull/4) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055) (gym1, #4956).
+- **PR / issue:** [sa_scm_sources#4](https://github.com/Almamu/sa_scm_sources/pull/4) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (gym1, #4956).
 - **Verified:** gym1's kit at 300 fps. Time to the day's limit: bench 58.9 → 63.4 s and dumbbells 54.1 → 58.7 s, against 67.0 and 62.0 s at 25 fps, where nothing changed.
 - **Frame-rate related:** yes.
 
@@ -2583,7 +2584,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** the machines compare the date (day after OR month after the limit's day). The clock never reaches a month's 31st, so December ends on the 30th.
 - **Fix (from SilentPatch, MIT, by Silent):** the limit stores and compares the days passed (`GET_INT_STAT DAYS_PASSED`).
 - **Where:** the four gym scripts. Saves: load fine. A limit saved as a date usually lets CJ on at once.
-- **PR / issue:** [sa_scm_sources#10](https://github.com/Almamu/sa_scm_sources/pull/10) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055).
+- **PR / issue:** [sa_scm_sources#10](https://github.com/Almamu/sa_scm_sources/pull/10) / [#5055](https://github.com/Almamu/sa_modern/issues/5055).
 - **Verified:** disassembly, checked against `CClock::Update`. Not played.
 - **Frame-rate related:** no.
 
@@ -2593,7 +2594,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** the menu loop's death exit has no `DELETE_MENU`.
 - **Fix:** the menu is deleted on that exit.
 - **Where:** the four gym scripts. Saves: unaffected.
-- **PR / issue:** [sa_scm_sources#13](https://github.com/Almamu/sa_scm_sources/pull/13) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055) (hairB; game side #5349).
+- **PR / issue:** [sa_scm_sources#13](https://github.com/Almamu/sa_scm_sources/pull/13) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (hairB; game side #5349).
 - **Verified:** disassembly. Not played.
 - **Frame-rate related:** no.
 
@@ -2603,7 +2604,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** the height test (`> 4.0` m) runs after the height variable has been reused for the stats line's decimals, so it never passes.
 - **Fix (the bug from SilentPatch, MIT, by Silent):** the test runs while the variable is still the height. SilentPatch instead tests whole metres (> 4).
 - **Where:** `hj.sc` (main.scm's main part). Saves: unaffected (same size; nothing after it moves).
-- **PR / issue:** [sa_scm_sources#7](https://github.com/Almamu/sa_scm_sources/pull/7) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055).
+- **PR / issue:** [sa_scm_sources#7](https://github.com/Almamu/sa_scm_sources/pull/7) / [#5055](https://github.com/Almamu/sa_modern/issues/5055).
 - **Verified:** headless port with an Infernus launched off the airport runway (11 m high, 219 m long, 2 rolls, 917° of spin). The same jump got 3 flags before the fix and 4 after.
 - **Frame-rate related:** no.
 
@@ -2613,7 +2614,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** the meeting scene could start before the stage that gives back CJ's control had run, and starting the scene ends that stage.
 - **Fix (from SilentPatch, MIT, by Silent):** the scene also waits for that stage (`journey_audio_flag = 11`), the same condition SilentPatch adds.
 - **Where:** `wuzi1.sc`. Saves: unaffected.
-- **PR / issue:** [sa_scm_sources#5](https://github.com/Almamu/sa_scm_sources/pull/5) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055).
+- **PR / issue:** [sa_scm_sources#5](https://github.com/Almamu/sa_scm_sources/pull/5) / [#5055](https://github.com/Almamu/sa_modern/issues/5055).
 - **Verified:** disassembly against SilentPatch's patch. Not played.
 - **Frame-rate related:** no.
 
@@ -2623,7 +2624,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** the cone cleanup deletes all 46 handles of a shared array, most of them stale handles from earlier lessons.
 - **Fix (from SilentPatch, MIT, by Silent; contributed by Wesser):** each school counts the cones it made and deletes only those.
 - **Where:** `farlie1.sc`, `bikesch.sc`. Saves: unaffected.
-- **PR / issue:** [sa_scm_sources#8](https://github.com/Almamu/sa_scm_sources/pull/8) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055).
+- **PR / issue:** [sa_scm_sources#8](https://github.com/Almamu/sa_scm_sources/pull/8) / [#5055](https://github.com/Almamu/sa_modern/issues/5055).
 - **Verified:** disassembly. Not played.
 - **Frame-rate related:** no.
 
@@ -2633,7 +2634,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** the turret's minigun takes the heavy weapon slot, and detaching from the turret empties it.
 - **Fix (from SilentPatch, MIT, by Silent):** the weapon is kept at the mission's start and given back in the cleanup (after the detach, with its model loaded), unless CJ was wasted or busted.
 - **Where:** `zero1.sc`. Saves: unaffected.
-- **PR / issue:** [sa_scm_sources#15](https://github.com/Almamu/sa_scm_sources/pull/15) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055).
+- **PR / issue:** [sa_scm_sources#15](https://github.com/Almamu/sa_scm_sources/pull/15) / [#5055](https://github.com/Almamu/sa_modern/issues/5055).
 - **Verified:** headless port, mission failed on the turret. Before the fix the slot held the minigun with 0 rounds; after it, the rocket launcher with 20.
 - **Frame-rate related:** no.
 
@@ -2643,7 +2644,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** the save pickup and the place a save leaves CJ are on the court.
 - **Fix (from SilentPatch, MIT, by Silent):** both move beside the court, to SilentPatch's coordinates.
 - **Where:** `initial.sc`. Saves: they load, but **new games only** get the fix: a started game keeps the old place in its saved globals.
-- **PR / issue:** [sa_scm_sources#11](https://github.com/Almamu/sa_scm_sources/pull/11) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055).
+- **PR / issue:** [sa_scm_sources#11](https://github.com/Almamu/sa_scm_sources/pull/11) / [#5055](https://github.com/Almamu/sa_modern/issues/5055).
 - **Verified:** byte-identical to SilentPatch's patch applied to the base.
 - **Frame-rate related:** no.
 
@@ -2653,7 +2654,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** six `GIVE_WEAPON_TO_CHAR` calls give 0 rounds, and a slot with no rounds counts as empty to a pickup.
 - **Fix (from SilentPatch, MIT, by Silent):** those calls give 1 round.
 - **Where:** `mansion2.sc`, `casino6.sc`, `heist3.sc`, `GF_Date.sc`, `burg_brains.sc`. Saves: unaffected.
-- **PR / issue:** [sa_scm_sources#14](https://github.com/Almamu/sa_scm_sources/pull/14) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055) (spJ, #5007).
+- **PR / issue:** [sa_scm_sources#14](https://github.com/Almamu/sa_scm_sources/pull/14) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (spJ, #5007).
 - **Verified:** byte comparison: six 0 → 1.
 - **Frame-rate related:** no.
 
@@ -2663,7 +2664,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Cause:** the club's script opens three task sequences and clears only two.
 - **Fix:** it clears the third (the bouncer's).
 - **Where:** `Strip_ambience.sc`. Saves: unaffected.
-- **PR / issue:** [sa_scm_sources#12](https://github.com/Almamu/sa_scm_sources/pull/12) / [#5055](https://github.com/Almamu/gtasa-pc-matching/issues/5055) (soakA; game side #5367, #5368).
+- **PR / issue:** [sa_scm_sources#12](https://github.com/Almamu/sa_scm_sources/pull/12) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (soakA; game side #5367, #5368).
 - **Verified:** disassembly.
 - **Frame-rate related:** no.
 
@@ -2692,8 +2693,8 @@ says whether old saves still load: a save stores the running scripts' positions 
   switches back.
 - **Fix:** the working directory is set back to the game's folder after the scan.
 - **Where:** `CMenuManager::ProcessMissionPackNewGame`, `src/Game/FrontEnd/Frontend_PC.cpp`.
-- **PR / issue:** [#4761](https://github.com/Almamu/gtasa-pc-matching/pull/4761) /
-  [#4758](https://github.com/Almamu/gtasa-pc-matching/issues/4758).
+- **PR / issue:** [#4761](https://github.com/Almamu/sa_modern/pull/4761) /
+  [#4758](https://github.com/Almamu/sa_modern/issues/4758).
 - **Verified:** a scripted run (load a save, wait, Esc, new game): 2,145 failed file opens with only the port's
   invalid-handle fix ([[Port fixes|Port-fixes]]), 0 with this fix too, and the new game starts.
 - **Frame-rate related:** no.
@@ -2707,7 +2708,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Fix:** a language whose file doesn't open loads English, and the language setting becomes English with it, so
   mission text, the menu and the localisation rules follow the text in use.
 - **Where:** `CText::Load`, `src/Game/Text/text.cpp`.
-- **PR / issue:** [#5462](https://github.com/Almamu/gtasa-pc-matching/pull/5462) / [#4427](https://github.com/Almamu/gtasa-pc-matching/issues/4427).
+- **PR / issue:** [#5462](https://github.com/Almamu/sa_modern/pull/5462) / [#4427](https://github.com/Almamu/sa_modern/issues/4427).
 - **Verified:** headless i386 port: French chosen with a test `french.gxt`, then the file removed: PC's code (the port built with `-DGTASA_FIXES=OFF`) crashes at once (SIGSEGV in game state 0, `CText::Load`); with the
   fix it starts in English, and saves English.
 - **Frame-rate related:** no.
@@ -2720,7 +2721,7 @@ says whether old saves still load: a save stores the running scripts' positions 
   US release has only `GTAtitles.mpg`.
 - **Fix:** `GTAtitlesGER.mpg` when it's there, else `GTAtitles.mpg`.
 - **Where:** `WinMain`'s `GS_INIT_INTRO_MPEG`, `src/Game/win/osw.cpp` and `port/linux/platform/osw_linux.cpp`.
-- **PR / issue:** [#5462](https://github.com/Almamu/gtasa-pc-matching/pull/5462) / [#4427](https://github.com/Almamu/gtasa-pc-matching/issues/4427).
+- **PR / issue:** [#5462](https://github.com/Almamu/sa_modern/pull/5462) / [#4427](https://github.com/Almamu/sa_modern/issues/4427).
 - **Verified:** headless i386 port, French and German locales with the US files: `GTAtitles.mpg` is opened after
   the missing `GTAtitlesGER.mpg`. Not checked with a European copy's `GTAtitlesGER.mpg`.
 - **Frame-rate related:** no.

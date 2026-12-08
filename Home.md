@@ -28,17 +28,17 @@ need some fixes of their own to behave like PC. Both are listed here:
 
 ## In the repository
 
-- [README](https://github.com/Almamu/gtasa-pc-matching/blob/main/README.md): getting started, the toolchain, building,
+- [README](https://github.com/Almamu/sa_modern/blob/main/README.md): getting started, the toolchain, building,
   the Linux port, the symbols file for modding.
-- [CONTRIBUTING](https://github.com/Almamu/gtasa-pc-matching/blob/main/CONTRIBUTING.md): the rules, claiming work and
+- [CONTRIBUTING](https://github.com/Almamu/sa_modern/blob/main/CONTRIBUTING.md): the rules, claiming work and
   pull requests.
-- [docs/workflow.md](https://github.com/Almamu/gtasa-pc-matching/blob/main/docs/workflow.md): how the work is
+- [docs/workflow.md](https://github.com/Almamu/gtasa-windows-matching/blob/main/docs/workflow.md): how the work is
   organised and the checks before a pull request.
-- [docs/decompiling.md](https://github.com/Almamu/gtasa-pc-matching/blob/main/docs/decompiling.md): how functions are
+- [docs/decompiling.md](https://github.com/Almamu/gtasa-windows-matching/blob/main/docs/decompiling.md): how functions are
   decompiled and matched.
-- [ide/README.md](https://github.com/Almamu/gtasa-pc-matching/blob/main/ide/README.md): the Visual Studio projects and
+- [ide/README.md](https://github.com/Almamu/sa_modern/blob/main/ide/README.md): the Visual Studio projects and
   what each configuration needs.
-- [docs/linux-port.md](https://github.com/Almamu/gtasa-pc-matching/blob/main/docs/linux-port.md): the Linux port in
+- [docs/linux-port.md](https://github.com/Almamu/sa_modern/blob/main/docs/linux-port.md): the Linux port in
   detail.
 
 This is an unofficial fan project, not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
