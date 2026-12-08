@@ -90,8 +90,14 @@ For how the ports are built and what else they change, see
   On Windows, an alt-tab used to skip the cutscene, as on PC: `isForegroundWindow` (the skip test's "window away")
   read `bWindowActive`, which is still false in the first frame back. It reads `ForegroundApp` now, as the ports do,
   so every build carries on with the cutscene.
-- **Where:** `CTimer`, `src/Game/Core/Timer.cpp`; the focus event in `port/linux/platform/osw_linux.cpp`, and
-  `WM_ACTIVATE` and `isForegroundWindow` in `src/Game/win/osw.cpp`.
+- **Subtitles after the return (focB):** after the return, the cutscene's subtitles, and the rest of the HUD, stayed
+  hidden until the cutscenes ended. The return asked for the pause menu, which waits for the cutscene's end, and
+  `CHud::Draw` draws nothing while the menu is asked for. A return during a cutscene doesn't ask for the menu now; a
+  return in play still opens it. Measured: frames with a subtitle drawn by the end of the intro's second cutscene went
+  from 149 (none after the return) to 1,337. [#5546](https://github.com/Almamu/sa_modern/pull/5546).
+- **Where:** `CTimer`, `src/Game/Core/Timer.cpp`; the focus event in `port/linux/platform/osw_linux.cpp`;
+  `WM_ACTIVATE` and `isForegroundWindow` in `src/Game/win/osw.cpp`; `CGame::InitAfterLostFocus`,
+  `src/Game/Core/Game.cpp`.
 - **PR / issue:** [#5541](https://github.com/Almamu/sa_modern/pull/5541) /
   [#4427](https://github.com/Almamu/sa_modern/issues/4427).
 - **Verified:** the x86-64 port on Xvfb (Vulkan on lavapipe, OpenAL to a wave file), the intro's first cutscene, with
