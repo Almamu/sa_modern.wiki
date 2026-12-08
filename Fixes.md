@@ -253,6 +253,68 @@ issue, how it was checked, and whether it depends on the frame rate.
   and position. Minimising itself wasn't done.
 - **Frame-rate related:** no.
 
+### Vending machines crash the game after long use
+
+- **Symptom:** using a vending machine for a long time (or anything else filling the object pool with objects in view)
+  crashes the game.
+- **Cause:** `CObject::Create` frees up to 5 temporary objects when the pool is full and tries again, but
+  `CObject::TryToFreeUpTempObjects` frees only those off screen. With the pool full of temporary objects in view (a
+  script's objects after its clean-up are temporary objects for five and a half hours) it freed none, `Create`
+  returned NULL and the scripts' object creation wrote through it.
+- **Fix (from SilentPatch, MIT, by Silent):** when the off-screen pass frees fewer than asked, a second pass frees
+  temporary objects in view as well.
+- **Where:** `CObject::TryToFreeUpTempObjects`, `src/Game/Objects/Object.cpp`.
+- **PR / issue:** [#5038](https://github.com/Almamu/sa_modern/pull/5038) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### A replay of CJ in other clothes or with another body type crashes
+
+- **Symptom:** starting a cutscene after watching a replay in which CJ wore other clothes crashed the game, and so did
+  playing back a replay recorded when CJ was fat, muscular or normal and he's another body type now.
+- **Cause:** the replay's CJ is rebuilt into the player model all player peds share (`CReplay::DealWithNewPedPacket` →
+  `CClothes::RebuildPlayer`), from the replay's clothes, and `CReplay::FinishPlayback` gives the real CJ back without
+  rebuilding him; and the replay's CJ moves with his recorded motion group, whose animations are streamed in only when
+  today's stats ask for it.
+- **Fix (from SilentPatch, MIT, by Silent):** the replay's CJ gets both body types' animation blocks, and the real CJ
+  is rebuilt from his own clothes once the replay ends.
+- **Where:** `CReplay::DealWithNewPedPacket`, `CReplay::FinishPlayback`, `src/Game/Control/replay.cpp`.
+- **PR / issue:** [#5053](https://github.com/Almamu/sa_modern/pull/5053) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not tested in game.
+- **Frame-rate related:** no.
+
+### A train stored in a garage crashes the game; stored cars' and bikes' bombs are lost
+
+- **Symptom:** a train parked in a safehouse garage crashed the game when the garage spawned it again (after a save's
+  load, too); a car with a bomb from the bomb shop, once stored, came back with a remote bomb the detonator didn't set
+  off, and a bike came back without its bomb.
+- **Cause:** `CStoredCar::RestoreCar` has no case for a train and builds it as a `CAutomobile`; it gives the stored
+  bomb back to cars only and never sets the bomb's owner, which `CWorld::UseDetonator` tests.
+- **Fix (from SilentPatch, MIT, by Silent):** a stored train is made a derailed `CTrain`; cars and bikes get their
+  bomb back, owned by the player.
+- **Where:** `CStoredCar::RestoreCar`, `src/Game/Control/garages.cpp`.
+- **PR / issue:** [#5061](https://github.com/Almamu/sa_modern/pull/5061) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not tested in game.
+- **Frame-rate related:** no.
+
+### The effects pool is shrunk under the loaded effects (heap corruption)
+
+- **Symptom:** none seen on PC (SilentPatch: "did not affect gameplay but could potentially make the game crash"); on
+  a C library whose `realloc` moves a shrinking block, every particle effect used freed memory (the Linux port under
+  qemu-user, [#4660](https://github.com/Almamu/sa_modern/issues/4660)).
+- **Cause:** `FxManager_c::LoadFxProject` ends with `FxMemoryPool_c::Optimise`, which reallocs the 1 MB pool the
+  effects project was just loaded into down to its used size, while the blueprints, tables and particles point into
+  it.
+- **Fix (from SilentPatch, MIT, by Silent):** the pool is kept as it is, as the ports and Android do.
+- **Where:** `FxManager_c::LoadFxProject`'s `FxMemoryPool_c::Optimise`, `src/Game/Effects/fxMem.cpp`.
+- **PR / issue:** [#5076](https://github.com/Almamu/sa_modern/pull/5076) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); the ports have run with the same change since [#4671](https://github.com/Almamu/sa_modern/pull/4671).
+- **Frame-rate related:** no.
+
 ---
 
 ## Gameplay and AI
@@ -568,6 +630,239 @@ issue, how it was checked, and whether it depends on the frame rate.
     top 9/9 at 25 fps and 6/9 from 60 fps. With the fix it vaults 9/9 at every rate.
   - Head-on and at 30 degrees nothing changes, nor on the 1.5 m fences.
 - **Frame-rate related:** partly. PC's outcome depends on the frame rate; with the fix it doesn't.
+
+### A script's bike cop is an ordinary foot cop
+
+- **Symptom:** a script creating a ped of type `PEDTYPE_COP` with the bike cop model lapdm1 got a normal foot cop of
+  the area.
+- **Cause:** `CRunningScript::GetCorrectPedModelIndexForEmergencyServiceType` maps lapdm1 to `COPTYPE_NORMAL` with the
+  city cops.
+- **Fix (from SilentPatch, MIT, by Silent; contributed there by Wesser):** lapdm1 maps to `COPTYPE_MOTORCYCLE`. The
+  stock main.scm doesn't ask for it (its lapdm1 peds are mission peds), so it shows with other scripts.
+- **Where:** `CRunningScript::GetCorrectPedModelIndexForEmergencyServiceType`, `src/Game/Control/script.cpp`.
+- **PR / issue:** [#5039](https://github.com/Almamu/sa_modern/pull/5039) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** by reading.
+- **Frame-rate related:** no.
+
+### Enemies are too accurate after the player was in a car
+
+- **Symptom:** after CJ has driven a car, enemies hit him on foot from much farther away than before.
+- **Cause:** `CWeapon::TargetWeaponRangeMultiplier` triples a shooter's weapon range against a ped in a car (not on a
+  bike), and takes "in a car" from the ped's `m_pMyVehicle`. That pointer stays set to the last car after the ped gets
+  out (`CTaskSimpleCarSetPedOut` clears only `bInVehicle`), so CJ on foot kept the in-car multiplier.
+- **Fix (from SilentPatch, MIT, by Silent):** the ped counts as in a car only while `bInVehicle` is set.
+- **Where:** `CWeapon::TargetWeaponRangeMultiplier`, `src/Game/Weapons/Weapon.cpp`.
+- **PR / issue:** [#5041](https://github.com/Almamu/sa_modern/pull/5041) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** read in the source and compiled (cl 13 `--fixes` build); not watched in game.
+- **Frame-rate related:** no.
+
+### A help box is hidden while a Mission Passed text shows
+
+- **Symptom:** a help box printed at a mission's end, together with "Mission Passed", never shows: it times out unseen
+  behind the big text.
+- **Cause:** `CHud::DrawHelpText` draws a help box only while big message row `BIG_MESSAGE_COMPLETE` (Mission
+  Passed/Failed) is empty, though the two don't overlap (the help box sits top left), and the box's display time runs
+  on meanwhile.
+- **Fix (from SilentPatch, MIT, by Silent):** that row no longer hides the help box; row `BIG_MESSAGE_5` and a garage
+  message still do.
+- **Where:** `CHud::DrawHelpText`, `src/Game/FrontEnd/hud.cpp`.
+- **PR / issue:** [#5043](https://github.com/Almamu/sa_modern/pull/5043) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### An exploded car always loses its front left wheel
+
+- **Symptom:** a blown-up car always threw its front left wheel, and the rear right wheel never came off; the car
+  still sank on the side of a different, randomly picked wheel two times in three.
+- **Cause:** `CDamageManager::FuckCarCompletely` marks a wheel missing with `GetRandomNumberInRange(0, 3)`, which is 0
+  to 2 (never `REAR_RIGHT_WHEEL`), and the suspension drops that one, while `CAutomobile::BlowUpCar`,
+  `BlowUpCarCutSceneNoExtras`, `CHeli::BlowUpCar` and `CPlane::BlowUpCar` spawn and hide `CAR_WHEEL_LF` whatever was
+  picked.
+- **Fix (from SilentPatch, MIT, by Silent):** the pick covers all four wheels, and the wheels marked missing (a rear
+  one with its middle wheel) are the ones thrown off and hidden.
+- **Where:** `CDamageManager::FuckCarCompletely`; `CAutomobile::BlowUpCar`, `BlowUpCarCutSceneNoExtras`,
+  `CHeli::BlowUpCar`, `CPlane::BlowUpCar`, `src/Game/Vehicles/Automobile.cpp`, `src/Game/Vehicles/DamageMgr.cpp`,
+  `src/Game/Vehicles/Heli.cpp`, `src/Game/Vehicles/Planes.cpp`.
+- **PR / issue:** [#5044](https://github.com/Almamu/sa_modern/pull/5044) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### CREATE_BIRDS makes no birds ("Ice Cold Killa")
+
+- **Symptom:** no birds from the `CREATE_BIRDS` script command, as in "Ice Cold Killa".
+- **Cause:** `CREATE_BIRDS`' handler converts its six float coordinates' bits as integers, so the birds are made
+  millions of units away and removed.
+- **Fix (from SilentPatch, MIT, by Silent):** the handler reads floats. (One of SYND4's two calls also has a wrong X
+  in main.scm itself: a script fix, [sa_scm_sources#1](https://github.com/Almamu/sa_scm_sources/pull/1), under Script fixes.)
+- **Where:** `CREATE_BIRDS`' handler, `src/Game/Control/script11.cpp`.
+- **PR / issue:** [#5048](https://github.com/Almamu/sa_modern/pull/5048) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** by reading and against the 1.0 main.scm's calls; not tried in game.
+- **Frame-rate related:** no.
+
+### Colliding cars are both damaged the same way
+
+- **Symptom:** in a crash between two cars, the car that was hit is damaged on the same part as the car that hit it
+  (ram a car's door with your bumper and its bumper is damaged, not its door).
+- **Cause:** a collision point has a piece type for each of the two entities. `CPhysical::SetDamagedPieceRecord`, which
+  records the piece `CAutomobile::VehicleDamage` then damages, took the first entity's piece for both of them.
+- **Fix (from SilentPatch, MIT, by Silent):** the second entity's record (the one with the reversed normal) takes its
+  own piece.
+- **Where:** `CPhysical::SetDamagedPieceRecord`, `src/Game/Core/Physical.cpp`.
+- **PR / issue:** [#5051](https://github.com/Almamu/sa_modern/pull/5051) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** read in the source and compiled (cl 13 `--fixes` build); not watched in game.
+- **Frame-rate related:** no.
+
+### Homies leave the player's group during riot-time missions
+
+- **Symptom:** in "Los Desperados" and the other missions set during the riots, recruited gang members suddenly run off
+  and leave CJ's group.
+- **Cause:** during the riots `CPlane::DoPlaneGenerationAndRemoval` makes a police Maverick that may follow a ped near
+  the player with its searchlight, and tells that ped to flee. A ped of a random group is told through its group; any
+  other ped (not the player, a mission character or a cop) on its own. The player's group counts as a mission group, so
+  a recruited homie got the second one, fled the helicopter and left the group.
+- **Fix (from SilentPatch, MIT, by Silent):** while the player is on a mission, a mission group's ped isn't told to flee.
+- **Where:** `CPlane::DoPlaneGenerationAndRemoval`, `src/Game/Vehicles/Planes.cpp`.
+- **PR / issue:** [#5059](https://github.com/Almamu/sa_modern/pull/5059) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** read in the source and compiled (cl 13 `--fixes` build); not watched in game.
+- **Frame-rate related:** no.
+
+### A fixed vehicle's parts don't go back as they were
+
+- **Symptom:** after a Pay 'n' Spray or a repair, parts the model has turned (Rumpo's front bumper, Bandito's moving
+  part) were bent, the tow truck's and the tractor's hitch stopped swinging, the Rhino showed two extra wheels, a
+  fixed plane's rudder, elevators and ailerons kept flapping; and a blown-up car's bumpers never swung loose.
+- **Cause:** `CAutomobile::Fix` sets each node's rotation to none, resets bouncing panel 0 (the hitch) and 4 panels of
+  the 3 there are (the fourth write lands in `ChassisDoor`), and shows every undamaged atomic, the Rhino's hidden
+  middle wheels too; `CPlane::Fix` doesn't reset its bouncing panels; `CDamageManager::FuckCarCompletely` sets every
+  panel intact right after damaging the bumpers.
+- **Fix (from SilentPatch, MIT, by Silent):** the nodes take the model's own frames, the hitch (and the Vortex's panel
+  0) is kept, the 3 panels are reset on cars and planes, the Rhino's middle wheels are hidden again, and the
+  explosion's panel damage is kept.
+- **Where:** `CAutomobile::Fix`, `CPlane::Fix`, `CDamageManager::FuckCarCompletely`,
+  `src/Game/Vehicles/Automobile.cpp`, `src/Game/Vehicles/DamageMgr.cpp`, `src/Game/Vehicles/Planes.cpp`.
+- **PR / issue:** [#5064](https://github.com/Almamu/sa_modern/pull/5064) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### CJ clones at gang roadblocks
+
+- **Symptom:** some gang roadblocks in "End of the Line" are manned by copies of CJ.
+- **Cause:** `CRoadBlocks::GenerateRoadBlockPedsForCar` picks a gang roadblock's ped model from the gangs with a
+  strength in the current zone, starting from model 0, and gives up only when the pick fails (-1). In a zone with no
+  gang the model stays 0, CJ's, so the peds are made as CJ.
+- **Fix (from SilentPatch, MIT, by Silent):** with no gang model picked (0 or -1), no roadblock peds are made.
+- **Where:** `CRoadBlocks::GenerateRoadBlockPedsForCar`, `src/Game/Control/roadblocks.cpp`.
+- **PR / issue:** [#5066](https://github.com/Almamu/sa_modern/pull/5066) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** read in the source and compiled (cl 13 `--fixes` build); not watched in game.
+- **Frame-rate related:** no.
+
+### Cops hold one-handed guns like gangsters
+
+- **Symptom:** a cop aiming a pistol holds it tilted, gangster style; dealers and criminals don't.
+- **Cause:** `CTaskSimpleUseGun::SetMoveAnim` and `CTaskSimpleGunControl::ProcessPed` give the gang weapon stance
+  (`ANIM_STD_GANG_WEAPON_IDLE`) to ped types `PEDTYPE_GANG1` to `PEDTYPE_GANG9` and `PEDTYPE_COP`.
+- **Fix (from SilentPatch, MIT, by Silent; contributed there by iFarbod):** the stance goes to `PEDTYPE_GANG1` to
+  `PEDTYPE_DEALER` (the ten gangs and the dealers) and `PEDTYPE_CRIMINAL`.
+- **Where:** `CTaskSimpleUseGun::SetMoveAnim`, `CTaskSimpleGunControl::ProcessPed`, `src/Game/Task/TaskAttack.cpp`.
+- **PR / issue:** [#5071](https://github.com/Almamu/sa_modern/pull/5071) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### Securicars are very fragile against the player
+
+- **Symptom:** a Securicar the player rams is wrecked far sooner than any other car.
+- **Cause:** code left from GTA III in `CAutomobile::VehicleDamage` multiplies the health a Securicar loses in a
+  collision by 7 when the other entity is the player's car (`STATUS_PLAYER`).
+- **Fix (from SilentPatch, MIT, by Silent):** the multiplier is left out, so a Securicar takes the same damage as any
+  other car.
+- **Where:** `CAutomobile::VehicleDamage`, `src/Game/Vehicles/Automobile.cpp`.
+- **PR / issue:** [#5072](https://github.com/Almamu/sa_modern/pull/5072) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** read in the source and compiled (cl 13 `--fixes` build); not watched in game.
+- **Frame-rate related:** no.
+
+### A New Game keeps what the last game left behind
+
+- **Symptom:** starting a New Game (or loading) from a game in progress kept the girlfriends' "keep weapons after
+  wasted/busted", free resprays and bombs, the ambulance and fire truck timers (so none came for as long as the old
+  game had run), the mad driver timer, the "To stop Carl..." help already shown, and the stats' running counters
+  (skills rose sooner).
+- **Cause:** `CGame::ReInitGameObjectVariables` never set them again; the timers were in the old game's clock.
+- **Fix (from SilentPatch, MIT, by Silent):** it sets them to their starting values first; a load then reads the saved
+  ones back.
+- **Where:** `CGame::ReInitGameObjectVariables`, `src/Game/Core/Game.cpp`.
+- **PR / issue:** [#5073](https://github.com/Almamu/sa_modern/pull/5073) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### A New Game has no fire extinguishers, IPL car generators or stunt jumps
+
+- **Symptom:** a New Game started from a game in progress had no fire extinguishers and other text-IPL pickups, no IPL
+  car generators and no stunt jumps.
+- **Cause:** they're read from the text IPL files once, at the first start, and a New Game clears them
+  (`CPickups::ReInit`, `CStuntJumpManager::ShutdownForRestart`, `CTheCarGenerators::Init`) without reading them again.
+- **Fix (from SilentPatch, MIT, by Silent):** `CFileLoader::LoadScene` keeps those lines and
+  `CGame::ReInitGameObjectVariables` reads them again on a New Game; a load gets them from the save, as before.
+- **Where:** `CFileLoader::LoadScene`, `CGame::ReInitGameObjectVariables`, `src/Game/Core/FileLoader_overlay.cpp`,
+  `src/Game/Core/Game.cpp`.
+- **PR / issue:** [#5080](https://github.com/Almamu/sa_modern/pull/5080) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### The impound garages don't work
+
+- **Symptom:** the player's last vehicle, vanished when a mission started, was never in the impound garage; aircraft
+  and boats were impounded, pushing out the player's cars; being busted lost the car.
+- **Cause:** clearing an area (missions, cutscenes, restarts) stored any vehicle the player had used in the nearest
+  impound, helicopters, planes, trailers and boats included; a car the impound brought back while the player wasn't
+  looking at the garage was removed at once by the traffic code (only hideouts were spared); and when busted the list
+  of the player's vehicles was emptied just before the area clear that impounds them.
+- **Fix (from SilentPatch, MIT, by Silent):** only cars and bikes are impounded, no car inside any garage is removed,
+  and the busted restart keeps the list for the area clear.
+- **Where:** `CWorld::ClearExcitingStuffFromArea`, `CWorld::ClearCarsFromArea`, `CCarCtrl::PossiblyRemoveVehicle`,
+  `CGameLogic::Update`, `src/Game/Control/carctrl.cpp`, `src/Game/Control/gamelogic.cpp`, `src/Game/Core/World.cpp`.
+- **PR / issue:** [#5086](https://github.com/Almamu/sa_modern/pull/5086) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### The Tug's tow bar doesn't work and artict3 trailers don't chain
+
+- **Symptom:** the Tug didn't hook the baggage boxes or the stairs by its tow bar, and an artict3 trailer never took
+  another trailer.
+- **Cause:** `CAutomobile::GetTowBarPos` takes the Tug's tow bar from `misc_a`, which its model doesn't have (its hook
+  is `misc_b`); `CTrailer::GetTowBarPos` gives no tow bar when a trailer looks for a tractor, though the artict3's
+  model has a hook (`misc_b`) at its back.
+- **Fix (from SilentPatch, MIT, by Silent):** a vehicle with no `misc_a` tows from its `misc_b`, and an artict3 gives
+  its `misc_b` as its tow bar.
+- **Where:** `CAutomobile::GetTowBarPos`, `CTrailer::GetTowBarPos`, `src/Game/Vehicles/Automobile.cpp`,
+  `src/Game/Vehicles/Trailer.cpp`.
+- **PR / issue:** [#5126](https://github.com/Almamu/sa_modern/pull/5126) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; frame names read from the install's `gta3.img`;
+  not tried in game.
+- **Frame-rate related:** no.
+
+### The firela's ladder can't be raised
+
+- **Symptom:** the firela (the fire truck with a ladder) never moved its ladder.
+- **Cause:** `CAutomobile::UpdateMovingCollision` and `PreRender` handle the firela's ladder, but
+  `CAutomobile::ProcessControl` never calls `UpdateMovingCollision` for it, and the follow camera takes the stick's up
+  and down for itself.
+- **Fix (from SilentPatch, MIT, by Silent):** `ProcessControl` calls it for the firela (the right stick down, or Num2,
+  raises the ladder), and the camera leaves the stick's up and down to the ladder, as for the other vehicles with
+  moving parts.
+- **Where:** `CAutomobile::ProcessControl`, the follow camera, `src/Game/Core/Camera.cpp`,
+  `src/Game/Vehicles/Automobile.cpp`.
+- **PR / issue:** [#5128](https://github.com/Almamu/sa_modern/pull/5128) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
 
 ## Camera
 
@@ -1376,6 +1671,19 @@ at any frame rate.
   out: 200 ms at every rate with the fix (PC 84 at 60 fps, 17 at 300, 1 uncapped).
 - **Frame-rate related:** yes.
 
+### The dance minigame's timing gets coarse with the PC's uptime
+
+- **Symptom:** the longer the PC has been up, the less the dance minigame's beats line up with the music.
+- **Cause:** `CAEAudioUtility::GetCurrentTimeInMilliseconds` turns the performance counter (counting from boot) into
+  milliseconds with floats, whose 24 bits give steps of 8 ms after a day of uptime and 64 ms after a week. The music's
+  play time between the stream's updates, which the dance beats follow, is reckoned from it.
+- **Fix (from SilentPatch, MIT, by Silent):** the milliseconds are worked out in whole numbers (seconds, then the
+  remainder), with no division by a zero frequency.
+- **Where:** `CAEAudioUtility::GetCurrentTimeInMilliseconds`, `src/Game/Audio/AEAudioUtility.cpp`.
+- **PR / issue:** [#5081](https://github.com/Almamu/sa_modern/pull/5081) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
 ## Visuals
 
 ### The Hydra's jet thrusters are sometimes missing
@@ -1634,6 +1942,333 @@ at any frame rate.
   ![before](images/fence-mesh-order-before.png) ![after](images/fence-mesh-order-after.png)
 - **Frame-rate related:** no.
 
+### A clip's last bullet has no muzzle flash
+
+- **Symptom:** every shot of a gun shows a muzzle flash except the one that empties the clip.
+- **Cause:** `CTaskSimpleUseGun::FireGun` shows the flash only when the weapon's state after `CWeapon::Fire` is
+  "firing", and the shot that empties a clip leaves it "reloading".
+- **Fix (from SilentPatch, MIT, by Silent):** the flash follows `Fire`'s result: whether the gun fired.
+- **Where:** `CTaskSimpleUseGun::FireGun`, `src/Game/Task/TaskAttack.cpp`.
+- **PR / issue:** [#5047](https://github.com/Almamu/sa_modern/pull/5047) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### The health triangle over a recruitable ped points the wrong way
+
+- **Symptom:** aiming at a Grove Street member CJ can recruit shows the health triangle pointing up, like any ped,
+  while aiming at a Ballas member shows it upside down, the recruitable peds' marker.
+- **Cause:** `CPlayerPed::DrawTriangleForMouseRecruitPed` turns the triangle over for ped type `PEDTYPE_GANG1` (the
+  Ballas), where every other recruiting test takes `PEDTYPE_GANG2` (Grove Street).
+- **Fix (from SilentPatch, MIT, by Silent):** the triangle is turned over for `PEDTYPE_GANG2`.
+- **Where:** `CPlayerPed::DrawTriangleForMouseRecruitPed`, `src/Game/Peds/PlayerPed.cpp`.
+- **PR / issue:** [#5056](https://github.com/Almamu/sa_modern/pull/5056) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### Dirty cars never get clean
+
+- **Symptom:** a car's dirt never changed: washing (rain, water) or a respray left it as dirty as its model's texture.
+- **Cause:** `CCarFXRenderer::RemapDirt` gives a model's dirt materials (`CVehicleModelInfo::m_aDirtMaterials`) the
+  texture of the vehicle's dirt level before each render, but PC's `FindEditableMaterialList` never fills that list.
+- **Fix (from SilentPatch, MIT, by Silent):** `FindEditableMaterialList` collects the model's and its extras'
+  "vehiclegrunge256" materials, as Android's does (32 slots; the stock models have 27 at most), and `RemapDirt` goes
+  through all of them.
+- **Where:** `CVehicleModelInfo::FindEditableMaterialList`, `CCarFXRenderer::RemapDirt`,
+  `src/Game/ModelInfo/VehicleModelInfo.cpp`, `src/Game/Pipes/CarFXRenderer.cpp`.
+- **PR / issue:** [#5074](https://github.com/Almamu/sa_modern/pull/5074) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### Every car of a model has the same number plate; bikes have none
+
+- **Symptom:** all the cars of a model showed the same plate text; a script's or car generator's custom plate was
+  dropped when the model wasn't loaded yet, and showed on only one of a model's plate materials; bikes never showed a
+  plate of their own.
+- **Cause:** `CVehicleModelInfo::SetCarCustomPlate` puts one random plate on the model's "carplate" material when it
+  loads and keeps only the last such material, which `CVehicle::CustomCarPlate_TextureCreate` hands every vehicle
+  without a custom plate; `CustomCarPlatingAvailable` (needed to take a custom plate) is false until the model is
+  loaded; `SetupRender`/`ResetAfterRender` swap the plate on cars only.
+- **Fix (from SilentPatch, MIT, by Silent):** each vehicle makes its own plate (the custom text, or a random one), and
+  while it renders, any vehicle's every "carplate" material shows it and every "carpback" its design.
+- **Where:** `CVehicleModelInfo::SetCarCustomPlate`, `CVehicle::CustomCarPlate_TextureCreate`,
+  `SetupRender`/`ResetAfterRender`, `src/Game/ModelInfo/VehicleModelInfo.cpp`, `src/Game/Vehicles/Vehicle.cpp`.
+- **PR / issue:** [#5084](https://github.com/Almamu/sa_modern/pull/5084) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### extra6 is never picked; asked-for extras carry over (lightless taxis, bikes without engines)
+
+- **Symptom:** a model whose extras rule is "any" never showed its sixth extra; after a stored car or a script asked
+  for extras for a model without any, the next taxi could come without its roof light, or a bike without its engine.
+- **Cause:** `COMPRULE_ANY` picks with `GetRandomNumberInRange(0, 5)`, which is 0 to 4; and
+  `CVehicleModelInfo::CreateInstance` uses up `SetComponentsToUse`'s request only for a model with extras, so it
+  stayed for the next vehicle that has some.
+- **Fix (from SilentPatch, MIT, by Silent):** the pick covers all six extras, and a model without extras clears the
+  request too.
+- **Where:** `CVehicleModelInfo::ChooseComponent`, `CreateInstance`, `src/Game/ModelInfo/VehicleModelInfo.cpp`.
+- **PR / issue:** [#5085](https://github.com/Almamu/sa_modern/pull/5085) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### LODs show far too early with an RC vehicle (Supply Lines)
+
+- **Symptom:** driving an RC vehicle (as in "Supply Lines...") with CJ outside the main map, the world shows its
+  low-detail models up close.
+- **Cause:** `CRenderer::ConstructRenderList` scales the LOD distances by the camera's height and decides whether the
+  player is in the sky only when the player is in the main map, and takes CJ for the player even when the camera
+  follows his RC vehicle.
+- **Fix (from SilentPatch, MIT, by Silent):** a remote-controlled vehicle is taken in CJ's place for those tests.
+- **Where:** `CRenderer::ConstructRenderList`, `src/Game/Core/Renderer.cpp`.
+- **PR / issue:** [#5088](https://github.com/Almamu/sa_modern/pull/5088) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### The world flickers looking down at a high draw distance
+
+- **Symptom:** looking down from high up at a high draw distance, buildings and objects flicker.
+- **Cause:** `CStreaming`'s list of the buildings and objects that have their RenderWare object held 1000; with more
+  in view, making one's object deleted another's still in view, which came back a frame later.
+- **Fix (from SilentPatch, MIT, by Silent):** the list holds 1250.
+- **Where:** `NUM_RW_OBJECT_INSTANCES`, `CStreaming::Init2`, `src/Game/Renderer/Streaming.h`.
+- **PR / issue:** [#5089](https://github.com/Almamu/sa_modern/pull/5089) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### Shadows and lights on objects rotated about X land on them
+
+- **Symptom:** on a map object tilted about its X or Y axis (a ramp, a slanted roof or deck), shadows and the light
+  patches drawn like them land beside the surface or float above or under it.
+- **Cause:** `CShadows::CastShadowEntityXY` takes the shadow's cut polygon back to the world with only the object's
+  right and forward vectors' x and y, and adds its height unturned, which is the inverse only for an object turned
+  about Z.
+- **Fix (from SilentPatch, MIT, by Silent):** the points go back through the object's whole matrix.
+- **Where:** `CShadows::CastShadowEntityXY`, `src/Game/Renderer/Shadows.cpp`.
+- **PR / issue:** [#5112](https://github.com/Almamu/sa_modern/pull/5112) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### The glow under fires and pickups shows
+
+- **Symptom:** the coloured light on the ground under a fire and under a pickup never shows on PC.
+- **Cause:** those are additive shadows stored with a brightness, the vertices' alpha, of 0, and `RenderScene` draws
+  the static and stored shadows with the alpha test on (`CShadows` sets its reference to 0), so every pixel of them is
+  thrown away.
+- **Fix (from SilentPatch, MIT, by Silent):** `RenderScene` draws the static and stored shadows with the alpha test
+  off, and puts it back after them.
+- **Where:** `RenderScene`, `src/Game/Core/Main.cpp`.
+- **PR / issue:** [#5117](https://github.com/Almamu/sa_modern/pull/5117) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### The parachute keeps its skin pipeline (its animations show)
+
+- **Symptom:** the parachute doesn't animate: it's drawn rigid, in its bind pose.
+- **Cause:** at load `CCustomBuildingRenderer::AtomicSetup` gives any atomic whose geometry has the day-night extra
+  vertex colours the day-night building pipeline, replacing a skinned atomic's skin pipeline.
+- **Fix (from SilentPatch, MIT, by Silent):** an atomic with the skin plugin's pipeline keeps it.
+- **Where:** `CCustomBuildingRenderer::AtomicSetup`, `src/Game/Pipes/CustomBuildingRenderer.cpp`.
+- **PR / issue:** [#5119](https://github.com/Almamu/sa_modern/pull/5119) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### Model frames named with a typo aren't found (DFT-30 wheel, Dumper suspension, Uranus tail lights, boat radars)
+
+- **Symptom:** the DFT-30 had no middle left wheel, the Dumper's suspension didn't move, the Uranus's tail light
+  coronas lit up inside the car, the Predator's and Tropic's radars didn't turn, the Dodo's elevator didn't move (and
+  the Sweeper's brushes couldn't be animated).
+- **Cause:** the vehicle frame tables name `wheel_lm_dummy`, `transmission_f`/`_r`, `taillights`/`taillights2`,
+  `misc_a`/`misc_b`, `boat_moving_hi` and `elevator_r`, but those models' frames are `wheel_lm`, `transmision_f`/`_r`,
+  `tailights`/`tailights2`, `misca`/`miscb`, `boat_moving` and `elevator`, and
+  `CClumpModelInfo::FindFrameFromNameWithoutIdCB` compares the names exactly (case aside).
+- **Fix (from SilentPatch, MIT, by Silent):** the compare also accepts those model names for the table's.
+- **Where:** `CClumpModelInfo::FindFrameFromNameWithoutIdCB`, `src/Game/ModelInfo/ClumpModelInfo.cpp`.
+- **PR / issue:** [#5120](https://github.com/Almamu/sa_modern/pull/5120) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; frame names read from the install's `gta3.img`;
+  not tried in game.
+- **Frame-rate related:** no.
+
+### Moving parts never move (Phoenix scoop, Sweeper brushes, Newsvan dish, plane flaps); engine parts turn with the engine off
+
+- **Symptom:** the Phoenix's hood scoop, the Sweeper's brushes, the Newsvan's dish, the Beagle's second elevator half
+  and the Stuntplane's upper ailerons never moved; BF Injection's, Bandito's and Hotknife's engine parts kept turning
+  with the engine off.
+- **Cause:** `CAutomobile::PreRender` and `CPlane::PreRender` have no code for those frames, and the engine parts'
+  rotation is the time step whether the engine runs or not.
+- **Fix (from SilentPatch, MIT, by Silent):** the scoop opens with the throttle and flutters, the brushes turn (engine
+  on) and the dish turns round; the Beagle's `gear_l` frame and the Stuntplane's `misc_a`/`misc_b` copy the rotation
+  of `elevator_r` and the ailerons; the engine parts' step is 0 with the engine off.
+- **Where:** `CAutomobile::PreRender`, `CPlane::PreRender`, `src/Game/Vehicles/Automobile.cpp`,
+  `src/Game/Vehicles/Planes.cpp`.
+- **PR / issue:** [#5121](https://github.com/Almamu/sa_modern/pull/5121) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### Weapons and the jetpack cast shadows
+
+- **Symptom:** a ped's shadow has empty hands, and CJ's has no jetpack.
+- **Cause:** `CRealTimeShadow::Update` renders only the ped's own clump into the shadow camera; the weapon and the
+  jetpack are clumps of their own, drawn later.
+- **Fix (from SilentPatch, MIT, by Silent):** `CShadowCamera::Update` takes the ped and also draws its weapon (where
+  `CPed::Render` would draw it, placed on its bone as `RenderWeaponPedsForPC` does, both guns of a pair) and its
+  jetpack.
+- **Where:** `CShadowCamera::Update`, `CRealTimeShadow::Update`, `src/Game/Renderer/RealTimeShadow.cpp`.
+- **PR / issue:** [#5122](https://github.com/Almamu/sa_modern/pull/5122) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### The Rhino has no lights
+
+- **Symptom:** the Rhino never showed its headlights, tail lights, coronas or beams.
+- **Cause:** `CAutomobile::PreRender` (`DoVehicleLights`) and `CAutomobile::Render` (`DoHeadLightBeam`) leave out
+  `MODEL_RHINO`, a III/Vice City leftover, though SA's Rhino model has its light positions.
+- **Fix (from SilentPatch, MIT, by Silent; contributed by rx):** the Rhino isn't left out.
+- **Where:** `CAutomobile::PreRender`, `CAutomobile::Render`, `src/Game/Vehicles/Automobile.cpp`.
+- **PR / issue:** [#5124](https://github.com/Almamu/sa_modern/pull/5124) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### The credits scale to the resolution
+
+- **Symptom:** at a higher resolution the credits are small and packed together, the roll takes longer, and
+  lines appear and vanish 20 pixels inside the screen's edges.
+- **Cause:** `CCredits::PrintCreditText` places and sizes the lines in pixels with numbers made for 640 x 448, and
+  draws a line only between 20 pixels from the top and 20 above the bottom.
+- **Fix (from SilentPatch, MIT, by Silent):** the lines are laid out on the 640 x 448 screen and scaled when printed
+  (font scale, position, the shadow's offset), and a line shows from 20 under the bottom edge to 1 from the top.
+- **Where:** `CCredits::PrintCreditText`, `CCredits::RenderCredits`, `src/Game/Renderer/credits_overlay.cpp`.
+- **PR / issue:** [#5125](https://github.com/Almamu/sa_modern/pull/5125) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### The heat haze and the underwater ripple scale to the resolution
+
+- **Symptom:** after a change of resolution in the menu the heat haze keeps the old resolution's size; under water,
+  the ripple has more, finer waves the higher the resolution.
+- **Cause:** `CSettings__SetCurrentVideoMode` sets the post effects up before the new size is in `RsGlobal`, and
+  `CPostEffects::HeatHazeFXInit` does nothing while the haze's type is unchanged; `UnderWaterRipple`'s sine runs over
+  the screen's rows in pixels.
+- **Fix (from SilentPatch, MIT, by Silent):** the size is set first and the haze's type forgotten, so it's set up again
+  for the new size; the ripple's frequency is scaled by 480 over the screen's height.
+- **Where:** `CSettings__SetCurrentVideoMode` (`src/Game/win/osw.cpp`, and the Linux port's
+  `port/linux/platform/osw_linux.cpp`), `CPostEffects::Render` (`src/Game/Renderer/PostEffects.cpp`).
+- **PR / issue:** [#5127](https://github.com/Almamu/sa_modern/pull/5127) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### Dual rear wheels don't show
+
+- **Symptom:** vehicles with dual rear wheels in their handling (the Yosemite, the Tanker and others) showed single
+  ones.
+- **Cause:** `CVehicleModelInfo::PreprocessHierarchy` sets the extra wheel's matrix to the identity and then moves it,
+  but leaves it marked as the identity (`rwMATRIXINTERNALIDENTITY`), so RenderWare skips the move and draws it inside
+  the other wheel; trailers also got only their rear wheels doubled.
+- **Fix (from SilentPatch, MIT, by Silent):** the mark is cleared after the move (`RwMatrixUpdate`), and a trailer
+  with the flag has all its wheels doubled.
+- **Where:** `CVehicleModelInfo::PreprocessHierarchy`, `src/Game/ModelInfo/VehicleModelInfo.cpp`.
+- **PR / issue:** [#5130](https://github.com/Almamu/sa_modern/pull/5130) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### The HUD's sprites and texts scale to the resolution
+
+- **Symptom:** at a higher resolution the lens flares, the heat-seeker's lock-on, the gamepad's aiming triangles and
+  the co-op crosshairs are small; the mission title and Mission Passed stay longer on wider screens (4.3 s more at
+  1920 wide); a text box's background hugs its text; after a script drew text, the radio station's name could wrap.
+- **Cause:** `CCoronas::Render` and `CWeaponEffects::Render` size those sprites in pixels; `CHud`'s big messages
+  wait for a cut slide-in to cross the screen in pixels; `CFont::GetTextRect` pads by 4 pixels;
+  `CAERadioTrackManager::DisplayRadioStationName` sets no centre size.
+- **Fix (from SilentPatch, MIT, by Silent; the text padding contributed there by Wesser):** the sizes and the padding
+  are scaled by the HUD's scale (the gamepad's triangles by the height), the slide-in crosses the 640-wide screen,
+  and the radio name is centred on the screen's width.
+- **Where:** `CCoronas::Render` (`src/Game/Renderer/Coronas.cpp`), `CWeaponEffects::Render`
+  (`src/Game/Weapons/WeaponEffects.cpp`), `CHud::DrawMissionTitle`, `CHud::DrawSuccessFailedMessage`
+  (`src/Game/FrontEnd/hud.cpp`), `CFont::GetTextRect` (`src/Game/Renderer/font.cpp`),
+  `CAERadioTrackManager::DisplayRadioStationName` (`src/Game/Audio/AERadioTrackManager.cpp`).
+- **PR / issue:** [#5131](https://github.com/Almamu/sa_modern/pull/5131) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### The Quadbike: no wind on CJ's clothes, handlebars turning on their own
+
+- **Symptom:** riding a Quadbike, the wind didn't move CJ's clothes, and at low speed its handlebars turned when CJ's
+  hands didn't.
+- **Cause:** `CPed::PreRenderAfterTest` flaps the clothes on bikes and open-top cars only, and the Quadbike is
+  neither; `CBike::ProcessRiderAnims` eases the steering lean (which turns the Quadbike's handlebars) towards full
+  steer while the walk-back, drive-by or standstill animations have blended the steering ones out.
+- **Fix (from SilentPatch, MIT, by Silent; contributed by Wesser):** the Quadbike counts for the wind, and the
+  steering lean is 0 while those animations are on or under the foot-down speed.
+- **Where:** `CPed::PreRenderAfterTest`, `CBike::ProcessRiderAnims`, `src/Game/Peds/Ped.cpp`,
+  `src/Game/Vehicles/Bike.cpp`.
+- **PR / issue:** [#5132](https://github.com/Almamu/sa_modern/pull/5132) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### The radio change moves CJ's whole body, and plays in the Kart
+
+- **Symptom:** changing the radio station, CJ's whole body snapped to an ordinary car seat's pose in low cars, trucks,
+  standing boats and with the pro driving animations, and in the Kart he reached for a radio it doesn't have.
+- **Cause:** `CVehicle::ProcessDrivingAnims` blends in `ANIM_STD_CAR_RADIO`, a whole body animation, for every
+  vehicle.
+- **Fix (from SilentPatch, MIT, by Silent; contributed by Wesser, improved by B1ack_Wh1te):** no radio animation in
+  the Kart; elsewhere it moves only the head and the right arm and hand, and on a standing boat it isn't added to the
+  standing pose.
+- **Where:** `CVehicle::ProcessDrivingAnims`, `src/Game/Vehicles/Vehicle.cpp`.
+- **PR / issue:** [#5134](https://github.com/Almamu/sa_modern/pull/5134) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### A ped jumps at a van's rear doors; CJ sinks into a bike jumped on from the front
+
+- **Symptom:** a ped getting into a van's back moved sideways as the door animation started; CJ getting on a bike from
+  the front sank into it.
+- **Cause:** `CCarEnterExit::GetPositionToOpenCarDoor` tests the van's animation group against 101, `ANIM_VEH_VAN`'s
+  own number, where the handling's group counts from `ANIM_VEH_STD` (the van's is 13), so it kept the seat offset the
+  line-up during the animation leaves out; `CTaskUtilityLineUpPedWithCar::GetLocalPositionToOpenCarDoor` adds the
+  front animation's height offset where the walk-up position takes it off.
+- **Fix (from SilentPatch, MIT, by Silent; contributed by B1ack_Wh1te):** the van test compares `ANIM_VEH_STD` + the
+  group with `ANIM_VEH_VAN`, and the front line-up takes the height offset off.
+- **Where:** `CCarEnterExit::GetPositionToOpenCarDoor`, `CTaskUtilityLineUpPedWithCar::GetLocalPositionToOpenCarDoor`,
+  `src/Game/Task/TaskCarUtils.cpp`.
+- **PR / issue:** [#5135](https://github.com/Almamu/sa_modern/pull/5135) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### A car's rear left light ignores its own damage
+
+- **Symptom:** smashing a car's rear left corner leaves its left tail and brake light working; smashing the rear
+  right corner puts out both tail lights.
+- **Cause:** `CVehicle::DoVehicleLights` tests the right tail light's damage status for the rear left light too.
+- **Fix (from SilentPatch, MIT, by Silent):** the rear left light tests `LEFT_TAIL_LIGHT`.
+- **Where:** `CVehicle::DoVehicleLights`, `src/Game/Vehicles/Vehicle.cpp`.
+- **PR / issue:** [#5291](https://github.com/Almamu/sa_modern/pull/5291) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 for the Linux port); in the headless Linux port with the
+  scene hook, a probe smashing one tail light of a lit car at night: PC keeps both lit for the left and puts out both
+  for the right, the fix puts out only the smashed side's. The panel-to-light mapping was read in
+  `CDamageManager::ApplyDamage`. Not seen on screen.
+- **Frame-rate related:** no.
+
+### The moon has no phases
+
+- **Symptom:** the moon is always full, every night of the month.
+- **Cause:** `CClouds::Render` draws the moon in three steps: it marks the moon's square in the frame's alpha, takes away the alpha where the Earth's shadow is with a moving mask (particle.txd's `lunar`), and draws the moon only where alpha is left. The mask was blended additively, so it took nothing away.
+- **Fix (from SilentPatch, MIT, by Silent; by aap):** the mask replaces the frame's alpha and writes no colour (D3D9's colour write mask), with no alpha test. Needs 32-bit colour. The Linux, macOS and clang-built ports' renderer (RWMBR) gained a colour write mask (`rqColorWriteMask`) for it.
+- **Where:** `CClouds::Render`, `src/Game/Renderer/clouds.cpp`; RWMBR's `barstate.cpp` and its GL ES 2, Vulkan and Metal state; `port/linux/stubs/render_null.cpp`.
+- **PR / issue:** [#5300](https://github.com/Almamu/sa_modern/pull/5300) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** in the Linux port (Vulkan, lavapipe): a crescent on day 10 and the other phase on day 20, against a full moon without `GTA_FIXES`. The D3D9 exe was built with the fix but not run.
+- **Frame-rate related:** no.
+
 ---
 
 ## Audio
@@ -1811,6 +2446,89 @@ at any frame rate.
 - **Frame-rate related:** the beat minigames are held to 30 fps (25 with that limit); the half-frame delay follows the
   frame either way.
 
+### The police scanner names Temple and Queens wrong
+
+- **Symptom:** a crime reported in Temple (Los Santos) is called by another area's name, and one in Queens (San
+  Fierro) gets no area name.
+- **Cause:** `CAEPoliceScannerAudioEntity`'s zone table `gszCrimeAreaNameLookup` has `????` where Queens's label
+  (`WESTP`) belongs, so Queens finds only a later `WESTP` entry with no sound, and two `SUN` entries (Temple's label),
+  the first of which has the sound before Temple's.
+- **Fix (from SilentPatch, MIT, by Silent):** Queens's entry has the label `WESTP`, and the first `SUN` entry is `????`.
+- **Where:** `gszCrimeAreaNameLookup`, `src/Game/Audio/AEPoliceScannerAudioEntity.cpp`.
+- **PR / issue:** [#5078](https://github.com/Almamu/sa_modern/pull/5078) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); the zones' labels and positions read from `data/info.zon`; not
+  listened to in game.
+- **Frame-rate related:** no.
+
+### CJ's chase quotes at 1 star; cops' surrender and cover lines
+
+- **Symptom:** CJ almost never shouts his police chase quotes at 1 wanted star; cops never order CJ to give up or ask
+  the others to cover them.
+- **Cause:** CJ's `CHASED` lines only answer a cop's `SOLO`/`CHASE_FOOT` line in `CTaskComplexKillPedOnFootArmed`, and
+  at 1 star cops arrest (`CTaskComplexArrestPed`, whose `SOLO` gets no answer). The kill task says `COVER_ME` and
+  `SURROUNDED` only for a ped in a ped group, and cops aren't in one (`SURROUNDED` is a cops-only context).
+- **Fix (from SilentPatch, MIT, by Silent):** CJ answers the arrest task's `SOLO` on foot (3.5 s later, probability
+  0.6); a cop counts as having someone to shout to when more than one cop is in pursuit.
+- **Where:** `CTaskComplexArrestPed::ControlSubTask`, `src/Game/Task/TaskPolice.cpp`;
+  `CTaskComplexKillPedOnFootArmed::CreateNextSubTask`/`ControlSubTask`/`CreateSubTask`, `src/Game/Task/TaskAttack.cpp`.
+- **PR / issue:** [#5103](https://github.com/Almamu/sa_modern/pull/5103) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and the Linux port's clang 21); not checked in game.
+- **Frame-rate related:** no.
+
+### Sprayed and gassed peds' pain line
+
+- **Symptom:** peds sprayed with a spray can or an extinguisher, or choking on tear gas, give the usual pain grunt;
+  their recorded "sprayed" lines are never heard.
+- **Cause:** `CONTEXT_GLOBAL_PAIN_SPRAYED` has sounds in the speech table, but nothing says it:
+  `CPedDamageResponseCalculator::ComputeWillKillPed` only says `PAIN_CJ_DROWNING`, `PAIN_LOW` or `PAIN_HIGH`.
+- **Fix (from SilentPatch, MIT, by Silent):** for tear gas, the spray can and the extinguisher the victim says
+  `PAIN_SPRAYED`, unless the can was used to pistol-whip.
+- **Where:** `CPedDamageResponseCalculator::ComputeWillKillPed`, `src/Game/Event/Events.cpp`.
+- **PR / issue:** [#5107](https://github.com/Almamu/sa_modern/pull/5107) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and the Linux port's clang 21); not checked in game.
+- **Frame-rate related:** no.
+
+### CJ's shooting lines on mouse and keyboard
+
+- **Symptom:** CJ shouts at the peds he shoots only when aiming with a gamepad's lock-on, never with the mouse.
+- **Cause:** `CWeapon::Fire` says `CONTEXT_GLOBAL_SHOOT` only when its target entity is a ped, and the mouse's free aim
+  gives no target entity.
+- **Fix (from SilentPatch, MIT, by Silent):** with no target entity, the ped under the mouse crosshair
+  (`CPlayerPed::m_pMouseLockOnRecruitPed`) is the one shot at.
+- **Where:** `CWeapon::Fire`, `src/Game/Weapons/Weapon.cpp`.
+- **PR / issue:** [#5108](https://github.com/Almamu/sa_modern/pull/5108) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and the Linux port's clang 21); not checked in game.
+- **Frame-rate related:** no.
+
+### Passengers comment on running peds over, not on pushing them
+
+- **Symptom:** passengers in the player's car comment on hitting a ped when a ped is gently pushed against a wall, but
+  not when the player runs one over.
+- **Cause:** the only `CAR_HIT_PED` line is in `CAutomobile::VehicleDamage`, run when a collision damages the car;
+  `CPed::KillPedWithCar`, where a ped is knocked down, says nothing. The pedestrians' voices have no `CAR_HIT_PED`
+  lines, only `TAXI_HIT_PED`.
+- **Fix (from SilentPatch, MIT, by Silent):** a random passenger says `CAR_HIT_PED` (else `TAXI_HIT_PED`) when the
+  player's vehicle knocks a ped down; `VehicleDamage` no longer says it.
+- **Where:** `CPed::KillPedWithCar`, `src/Game/Peds/PedFight.cpp`; `CAutomobile::VehicleDamage`,
+  `src/Game/Vehicles/Automobile.cpp`.
+- **PR / issue:** [#5110](https://github.com/Almamu/sa_modern/pull/5110) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and the Linux port's clang 21); not checked in game.
+- **Frame-rate related:** no.
+
+### Good Citizen Bonus
+
+- **Symptom:** stopping a criminal who is running from the cops gives nothing; the "Good Citizen Bonus" and the cops'
+  thank-you line are never seen or heard.
+- **Cause:** `CCrime::ReportCrime`'s bonus case tests `bBeingChasedByPolice`, a ped flag nothing in the game sets; the
+  `GOODBOY` text isn't in the game's text, and the cops' `GOOD_CITIZEN` line is never said.
+- **Fix (from SilentPatch, MIT, by Silent):** a ped fleeing a cop (its current event is `EVENT_PED_TO_FLEE` from a cop)
+  counts. The bonus ($50 and the big message, "$50 Good Citizen Bonus!" when `GOODBOY` is missing) is given once per
+  ped, and the chasing cop says `GOOD_CITIZEN`. Hitting that ped again still isn't a crime.
+- **Where:** `CCrime::ReportCrime`, `src/Game/Core/Crime.cpp`.
+- **PR / issue:** [#5111](https://github.com/Almamu/sa_modern/pull/5111) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and the Linux port's clang 21); not checked in game.
+- **Frame-rate related:** no.
+
 ## Script fixes (main.scm and script.img)
 
 These are bugs in the game's own scripts. They aren't game code, so they aren't under `GTA_FIXES`. They're fixed in
@@ -1949,6 +2667,20 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Verified:** disassembly.
 - **Frame-rate related:** no.
 
+### "Ice Cold Killa"'s seagulls are made in Las Venturas (script fix)
+
+- **Symptom:** no seagulls over the skylight in the "Ice Cold Killa" cutscene.
+- **Cause:** the first of SYND4's two `CREATE_BIRDS` calls gives X as 2682.42, where it means -2682.42, so the birds
+  are made in Las Venturas, far from the player. (The command's handler also read its floats as integers: game code,
+  fixed in [#5048](https://github.com/Almamu/sa_modern/pull/5048), under Gameplay and AI.)
+- **Fix (from SilentPatch, MIT, by Silent):** the X is -2682.42.
+- **Where:** `synd4.sc`. Saves: unaffected (one byte of `main.scm`, the float's sign).
+- **PR / issue:** [sa_scm_sources#1](https://github.com/Almamu/sa_scm_sources/pull/1) /
+  [#5055](https://github.com/Almamu/sa_modern/issues/5055).
+- **Verified:** headless port, SYND4 started from a save under gdb: `CBirds::CreateNumberOfBirds` got
+  `from 2682.42 1420.24 28` with the base, `from -2682.42 1420.24 28` (3 seagulls) with the fix.
+- **Frame-rate related:** no.
+
 ## Menus and files
 
 ### "New game" leaves the working directory in the user's folder
@@ -1991,6 +2723,51 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **PR / issue:** [#5462](https://github.com/Almamu/gtasa-pc-matching/pull/5462) / [#4427](https://github.com/Almamu/gtasa-pc-matching/issues/4427).
 - **Verified:** headless i386 port, French and German locales with the US files: `GTAtitles.mpg` is opened after
   the missing `GTAtitlesGER.mpg`. Not checked with a European copy's `GTAtitlesGER.mpg`.
+- **Frame-rate related:** no.
+
+### A save with another number of gang tags fails to load
+
+- **Symptom:** with a different number of gang tags from the save's (tags added by a mod), loading the save failed.
+- **Cause:** `CTagManager::Load` saves the tags' count where it should load it (`SaveDataToWorkBuffer` for
+  `LoadDataFromWorkBuffer`), so it reads as many tag alphas as the running game has, not as many as the save holds,
+  and the next block's header is out of place.
+- **Fix (from SilentPatch, MIT, by Silent):** the count is loaded from the save.
+- **Where:** `CTagManager::Load`, `src/Game/SaveLoad/savegame_overlay.cpp`.
+- **PR / issue:** [#5069](https://github.com/Almamu/sa_modern/pull/5069) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); with the original data both counts are the same, so nothing changes
+  there.
+- **Frame-rate related:** no.
+
+### The stats' units: feet too long, the weight in kg wrong, stats.html's headings swapped
+
+- **Symptom:** in imperial units, distances in feet are 1.6% too long; in metric, a weight stat shows 0kgs or a huge
+  number; the exported stats.html heads the crime stats GANGS and the gang stats CRIMES.
+- **Cause:** `CStats::BuildStatLine` turns metres into feet `/ 0.3` (a foot is 0.3048 m) and prints the weight in kg,
+  a double, with `%d`; `CMenuManager::SaveStatsToFile` has the headings of categories 3 (crimes) and 4 (gangs) the
+  wrong way round.
+- **Fix (from SilentPatch, MIT, by Silent; the stats.html one by sndth):** feet are metres `/ 0.3048`; the weight is
+  printed rounded with `%.0f`; the two headings are swapped back.
+- **Where:** `CStats::BuildStatLine` (`src/Game/Core/Stats.cpp`), `CMenuManager::SaveStatsToFile`
+  (`src/Game/FrontEnd/Frontend_PC.cpp`).
+- **PR / issue:** [#5087](https://github.com/Almamu/sa_modern/pull/5087) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### The map screen's cursor and the menus' line wraps scale to the resolution
+
+- **Symptom:** on the map screen, at any resolution but 640 x 448, the yellow cross is pushed away from the place picked
+  (at 1920 wide, off the screen) and its lines are 2 pixels thin; the menus' text runs to 10 pixels from the edges
+  and the map's area name wraps at x 640.
+- **Cause:** `CRadar::DrawBlips` clamps the cursor's 640 x 448 point with `LimitToMap`, whose bounds are in screen
+  pixels; `CMenuManager::DrawStandardMenus` and `PrintMap` set their wrap margins in pixels.
+- **Fix (from SilentPatch, MIT, by Silent; the cursor contributed there by Wesser):** the cursor's point is scaled
+  before the clamp and its lines are scaled; the margins go through `StretchX` and the area name wraps at the screen's
+  width.
+- **Where:** `CRadar::DrawBlips` (`src/Game/FrontEnd/Radar.cpp`), `CMenuManager::DrawStandardMenus`,
+  `CMenuManager::PrintMap` (`src/Game/FrontEnd/Frontend.cpp`).
+- **PR / issue:** [#5129](https://github.com/Almamu/sa_modern/pull/5129) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
 - **Frame-rate related:** no.
 
 ## Data fixes (the text data files)
