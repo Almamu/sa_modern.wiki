@@ -30,6 +30,7 @@ issue, how it was checked, and whether it depends on the frame rate.
 - [Audio](#audio)
 - [Menus and files](#menus-and-files)
 - [Script fixes (main.scm and script.img)](#script-fixes-mainscm-and-scriptimg)
+- [Data fixes (the text data files)](#data-fixes-the-text-data-files)
 
 ---
 
@@ -1985,4 +1986,36 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **PR / issue:** [#5462](https://github.com/Almamu/gtasa-pc-matching/pull/5462) / [#4427](https://github.com/Almamu/gtasa-pc-matching/issues/4427).
 - **Verified:** headless i386 port, French and German locales with the US files: `GTAtitles.mpg` is opened after
   the missing `GTAtitlesGER.mpg`. Not checked with a European copy's `GTAtitlesGER.mpg`.
+- **Frame-rate related:** no.
+
+## Data fixes (the text data files)
+
+These are bugs in the game's own data: an object's flags in an `.ide`, a placement in an `.ipl`, a car's colours or
+handling. Like the scripts, they aren't game code. They're fixed in the files themselves, in
+[Almamu/sa_data_files](https://github.com/Almamu/sa_data_files): every text file of PC 1.0 (`data/`'s `.dat`, `.ide`
+and `.ipl` files, `handling.cfg`, the zones, `models/effects.fxp`, `stream.ini`...), with the base tagged `pc-1.0` and
+one commit per fix on top. sa_modern pins it as `datafiles/sources`, and every release archive ships the fixed files at
+their paths in the game's folder (`tools/data-files.py`, [#5543](https://github.com/Almamu/sa_modern/pull/5543)). The
+release notes list them under "Data fixes". Each entry is marked **data fix**. None of them changes the save format.
+
+SilentPatch's fixes that are data, timecyc.dat's broken rainy countryside evening line and peds.ide's voice names
+(WMYSGRD, BMYPIMP, SBFYSTR, SWFYSTR), are fixed in game code, above, so they also work with a player's own files.
+
+### The club's light beams cut away the dance marker (data fix)
+
+- **Symptom:** in the dance club (interior 17), the red marker that starts the dance minigame loses a corner or a
+  stripe wherever one of the moving light beams passes in front of it.
+- **Cause:** `Light_box1` (gen_int5.ide's model 18102) has the flags 2097284 (0x200084: draw last, no shadows, no
+  back-face culling) but writes the depth buffer. In an interior the alpha entities' alpha test lets every pixel
+  through, so even the beams' nearly clear pixels write depth, and the marker, drawn later by `CSpecialFX::Render`,
+  fails the depth test behind them. zsrv's analysis is in [#5161](https://github.com/Almamu/sa_modern/pull/5161).
+- **Fix:** the line gets 0x40, "don't write the z-buffer": 2097348. The beams keep their look, and where they overlap
+  they now blend through each other.
+- **Where:** `data/maps/interior/gen_int5.ide`, line 115.
+- **PR / issue:** [sa_data_files#1](https://github.com/Almamu/sa_data_files/pull/1) /
+  [#4948](https://github.com/Almamu/sa_modern/issues/4948), tracked in
+  [#5544](https://github.com/Almamu/sa_modern/issues/5544).
+- **Verified:** headlessly in the Linux port, using a game folder overlay that has only this file changed. A test
+  marker sat on the club floor, and 16 frames were taken from a fixed camera. Before the fix, a beam crossing the
+  marker cut a dark chunk out of it twice. After it, the marker shows through every beam.
 - **Frame-rate related:** no.
