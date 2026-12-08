@@ -73,6 +73,30 @@ For how the ports are built and what else they change, see
   ![heat-seeker box, after](images/lock-on-flight-after.png)
 - **Frame-rate related:** no.
 
+### A cutscene's speech and music fall behind after the window loses the focus
+
+- **Symptom:** the window loses the focus during a cutscene (alt-tab, another window clicked) and gets it back. The
+  cutscene then jumps ahead by the time away, but its speech and music go on from where they paused. So for the rest
+  of the cutscene, the audio is behind the picture by the whole time away. If the cutscene ends first, its last lines
+  are cut off.
+- **Cause:** on a focus loss the game pauses its audio (`PauseAllSounds`) and plays no frames, as PC's WinMain does.
+  But nothing stopped the game's clock, so the first frame back held all the time away in its non-clipped time step.
+  A cutscene's clock and its camera go by that step. PC never shows this, because it skips the cutscene in that frame:
+  its `isForegroundWindow` is false until a frame has played, and that counts as the skip button. The port's isn't
+  false then, so the cutscene went on, ahead of its track.
+- **Fix:** the time away is left out of every game clock (`CTimer::StartWindowAway` and `EndWindowAway`, beside the
+  audio's pause and resume), as a long load's time is. The game goes on from the frame it stopped at, in step with the
+  audio. The script timers, the radio's station tracking and the first frame's physics step no longer jump either.
+  Windows builds get the same clock fix, but still skip the cutscene as PC does.
+- **Where:** `CTimer`, `src/Game/Core/Timer.cpp`; the focus event in `port/linux/platform/osw_linux.cpp` and
+  `WM_ACTIVATE` in `src/Game/win/osw.cpp`.
+- **PR / issue:** [#5541](https://github.com/Almamu/sa_modern/pull/5541) /
+  [#4427](https://github.com/Almamu/sa_modern/issues/4427).
+- **Verified:** the x86-64 port on Xvfb (Vulkan on lavapipe, OpenAL to a wave file), the intro's first cutscene, with
+  10 s away 8 s in. The cutscene's time against its track's play time after the return: **+9,998 ms** before the fix,
+  and -31 to -51 ms after (the stream's fade-out). In play, the pause menu still opens on return.
+- **Frame-rate related:** no.
+
 ### A new ped's first bone matrices are NaN
 
 - **Symptom:** cops (and other peds) aiming with their whole body could get NaN head and hand positions before they
