@@ -48,6 +48,31 @@ For how the ports are built and what else they change, see
   after: the decision makers load and a recruited homie boards the van.
 - **Frame-rate related:** no.
 
+### The lock-on marker is missing, and heat-seekers never lock
+
+- **Symptom:** when the player locks on to a ped (with a pad, or with the lock-on aim), no triangles are drawn around
+  the target. The heat-seeking rocket launcher's and the Hydra's lock-on box are also missing, and their missiles never
+  lock on. This happens on every renderer; it was first reported on Vulkan. Builds of main from #5494 to this fix have
+  it. v0.2.0 doesn't.
+- **Cause:** #5494 (wrapA, game timers past 2^31/2^32 ms of game clock) made `CWeaponEffects::Render`'s clear test a
+  signed difference, `(Int32)(now - clearTargetTimer) > 0`, and left out 0, which means "none". `MarkTarget` sets
+  the timer to -1, meaning "held". PC's unsigned `clearTargetTimer < now` never passes for that value, but the signed
+  difference counts it as just past. So every mark was cleared in the same frame, before it was drawn. `m_bLockedOn`
+  is only set while the marker is drawn, so `IsLockedOn` stayed false too.
+- **Fix:** the clear test leaves out -1 as well as 0.
+- **Where:** `CWeaponEffects::Render`, `src/Game/Weapons/WeaponEffects.cpp`.
+- **PR / issue:** [#5540](https://github.com/Almamu/sa_modern/pull/5540) /
+  [#4427](https://github.com/Almamu/sa_modern/issues/4427).
+- **Verified:** the x86-64 port on Xvfb, GL ES 2 (llvmpipe) on the left and Vulkan (lavapipe) on the right. A scene
+  hook marks a target on CJ every frame, as `CPlayerPed`'s lock-on does. Before: no marker on either renderer. After:
+  the pad's triangles are drawn by both, with the black outline under the health colour. The heat-seeker's box is
+  drawn by both, at night with the street coronas.
+
+  ![before](images/lock-on-marker-before.png)
+  ![after](images/lock-on-marker-after.png)
+  ![heat-seeker box, after](images/lock-on-flight-after.png)
+- **Frame-rate related:** no.
+
 ### A new ped's first bone matrices are NaN
 
 - **Symptom:** cops (and other peds) aiming with their whole body could get NaN head and hand positions before they
