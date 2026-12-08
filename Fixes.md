@@ -1492,8 +1492,28 @@ at any frame rate.
 - **Where:** `CRunningScript::ProcessCommands800To899`, `src/Game/Control/script4.cpp`.
 - **PR / issue:** [#5208](https://github.com/Almamu/sa_modern/pull/5208) /
   [#4956](https://github.com/Almamu/sa_modern/issues/4956).
-- **Verified:** from the handler's arithmetic (a fixed step a call, one call a frame in every script), not from a run
-  of the mission. 25 fps is unchanged.
+- **Verified:** from the handler's arithmetic (a fixed step a call, one call a frame in every script); 25 fps is
+  unchanged. In a run (fps12, #4956 row 25): CASINO1 ("Fender Ketchup") drives the Feltzer out of the Four Dragons'
+  garage while the door slides down. With the old per-frame slide the door was shut 0.5-1 s into the drive at 140 fps
+  and uncapped, the car still inside, and the scene never ended (the "car stuck in the garage" report); with the fix
+  the car is out in 2.5 s and the player has control at 30, 140 and uncapped.
+- **Frame-rate related:** yes.
+
+### The parachute comes down slower at high frame rates
+
+- **Symptom:** under the canopy CJ comes down at 5.79 m/s at 25 fps, 5.33 at 60, 5.14 at 140 and 5.03 uncapped (the
+  free fall 30.6 m/s against 30.0).
+- **Cause:** the parachute script (PLCHUTE) sets CJ's speed with `SET_CHAR_VELOCITY` every frame. The scripts run
+  before the world, so `CPhysical::ApplyGravity` then takes a frame's time step of gravity off that speed before he
+  moves: 0.8 m/s at 25 fps, 0.14 at 140.
+- **Fix:** a frame shorter than 25 fps's adds the rest of 25 fps's frame of gravity to the speed
+  `SET_CHAR_VELOCITY` sets (`SCRIPT_CHAR_VELOCITY_GRAVITY_TIME_STEP`), so a set speed comes out as at 25 fps at every
+  rate. As for planes' lift, but with 25 fps's frame, which the user asked for. 25 fps is unchanged.
+- **Where:** `CRunningScript::ProcessCommands2100To2199`, `src/Game/Control/script11.cpp`.
+- **PR / issue:** [#5551](https://github.com/Almamu/sa_modern/pull/5551) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956) (row 6).
+- **Verified:** headless port, CJ dropped with a parachute from 700 m: the canopy's descent 5.79-5.80 m/s at 25, 30,
+  60, 140, 300 fps and uncapped; the free fall 30.58-30.82 (the rest is the ped's air resistance, once a frame).
 - **Frame-rate related:** yes.
 
 ### Loose bumpers and bonnets swing far too much at high frame rates
@@ -2681,6 +2701,39 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Verified:** headless port, SYND4 started from a save under gdb: `CBirds::CreateNumberOfBirds` got
   `from 2682.42 1420.24 28` with the base, `from -2682.42 1420.24 28` (3 seagulls) with the fix.
 - **Frame-rate related:** no.
+
+### "Catalyst"'s crates always fly at full power at high frame rates (script fix)
+
+- **Symptom:** on the train in "Catalyst", every crate throw goes at full power above about 40 fps, so the crates fly
+  past Ryder instead of to him.
+- **Cause:** RYDER3 builds the throw's power bar by 5 once a frame while the button is held: full after 0.8 s at
+  25 fps, 0.34 s at 60 and 0.14 s at 140.
+- **Fix:** the bar builds in 40 ms steps of game time (a 25 fps frame), counted with `+=@`; a press's first frame makes
+  a step.
+- **Where:** `ryder3.sc` (mission 25). Saves: unaffected (mission code only; main.scm's main part is the same bytes).
+- **PR / issue:** [sa_scm_sources#16](https://github.com/Almamu/sa_scm_sources/pull/16) /
+  [#5055](https://github.com/Almamu/sa_modern/issues/5055) (#4956 row 23).
+- **Verified:** headless port, RYDER3 played from a save to the train, the button held 200/400/600/1000 ms: before
+  25/50/75/100 at 25 fps, 60/100/100/100 at 60 and 100 from 140 fps; after 25/50/75/100 at 25 fps and 30/55/80/100 at
+  60, 140, 300 and uncapped (25 fps sees a press a frame later).
+- **Frame-rate related:** yes.
+
+### "Home Invasion"'s noise meter empties too fast at high frame rates (script fix)
+
+- **Symptom:** in the Colonel's house in "Home Invasion", the noise meter hardly rises at high frame rates, so the
+  stealth part gets much easier.
+- **Cause:** GUNS1 decays the meter by 0.99 once a frame, PC's 25 fps tuning (22% a second there): 76% a second at
+  140 fps, nearly everything uncapped.
+- **Fix:** the decay runs in 40 ms steps of game time (a 25 fps frame), counted with `+=@`. The noise is still added
+  once a frame: each sound is an event the script hears in one frame only, at any rate.
+- **Where:** `ryder1.sc` (GUNS1, mission 24). Saves: unaffected (mission code only; main.scm's main part is the same
+  bytes).
+- **PR / issue:** [sa_scm_sources#17](https://github.com/Almamu/sa_scm_sources/pull/17) /
+  [#5055](https://github.com/Almamu/sa_modern/issues/5055) (#4956 row 24).
+- **Verified:** headless port, GUNS1 from a save with CJ in the house, a quiet sound every 500 ms for 5 s: the meter
+  peaked at 71.9 at 25 fps, 38.3 at 60, 16.9 at 140, 11.3 at 300 and stayed at 0 uncapped before; 71.5-72.2 at every
+  rate after (25 fps unchanged).
+- **Frame-rate related:** yes.
 
 ## Menus and files
 
