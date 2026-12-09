@@ -1,0 +1,205 @@
+[← Back to Port fixes](Port-fixes)
+
+## Rendering
+
+**Contents (12 entries)**
+
+- [Peds and CJ invisible on 64-bit Windows](#peds-and-cj-invisible-on-64-bit-windows)
+- [Coronas cut off or hidden](#coronas-cut-off-or-hidden)
+- [The HUD's weapon icon disappears on the jet pack](#the-huds-weapon-icon-disappears-on-the-jet-pack)
+- [CJ's real-time shadow is upside down](#cjs-real-time-shadow-is-upside-down)
+- [CJ's real-time shadow is offset and unblurred](#cjs-real-time-shadow-is-offset-and-unblurred)
+- [Fog clamped per vertex instead of per pixel](#fog-clamped-per-vertex-instead-of-per-pixel)
+- [GL draws could read overwritten vertices](#gl-draws-could-read-overwritten-vertices)
+- [Skin reinstance with four bone weights](#skin-reinstance-with-four-bone-weights)
+- [A resolution change in play overruns the heap](#a-resolution-change-in-play-overruns-the-heap)
+- [Only part of the frame is colour-filtered after a resolution change (clang Windows exe)](#only-part-of-the-frame-is-colour-filtered-after-a-resolution-change-clang-windows-exe)
+- [The intro movies have red and blue swapped](#the-intro-movies-have-red-and-blue-swapped)
+- [Periodic hitches on the Mac (Metal shader compiles)](#periodic-hitches-on-the-mac-metal-shader-compiles)
+
+---
+
+### Peds and CJ invisible on 64-bit Windows
+
+- **Symptom:** on the IDE projects' Normal x64 and the clang x64 exe (D3D9 renderer), no ped, CJ or CJ's real-time
+  shadow is drawn; buildings and cars are.
+- **Cause:** RenderWare's D3D9 driver assembles its vertex shaders with DirectX 9.0b's `D3DXSHADER_SKIPVALIDATION`
+  (`1 << 2`). The x64 builds link `d3dx9_43.dll`, where that bit is `D3DXSHADER_SKIPOPTIMIZATION`, and the assembler
+  refuses it (`D3DERR_INVALIDCALL`). With no vertex shader, the skin pipeline draws nothing.
+- **Fix:** the flag takes `d3dx9_43.dll`'s value (`1 << 1`) on 64-bit Windows.
+- **Where:** `src/RenderWare/driver/d3d9/d3d9vertexshader.c` (`GTA_PORT && _WIN64`). Not the Linux port (no D3DX).
+- **PR / issue:** [#4985](https://github.com/Almamu/sa_modern/pull/4985) /
+  [#4982](https://github.com/Almamu/sa_modern/issues/4982).
+- **Verified:** Grove Street with peds on a GTX 1050: none drawn before (MSVC 3 of 3 runs, clang 3 of 4), all drawn
+  after (2 of 2 each).
+- **Frame-rate related:** no.
+
+### Coronas cut off or hidden
+
+- **Symptom:** light coronas (bollard lights, street lamps) are cut off by a straight line across the ground, hidden
+  inside their lamp, or missing, depending on the camera angle.
+- **Cause:** PC's RenderWare hands Im2D's screen z to Direct3D 9 as the depth value. The ports' Im2D passed it as GL's
+  clip z (-1..1), so it reached the depth buffer at about twice the corona's distance and nearer geometry hid it.
+- **Fix:** Im2D's projection maps z to 2z - 1, so the 2D depth reaches the depth buffer as itself.
+- **Where:** `port/linux/renderer/RWMBR/SDK/driver/mbr/baim2dgl.cpp` (GL ES 2 and Vulkan share it).
+- **PR / issue:** [#4934](https://github.com/Almamu/sa_modern/pull/4934) /
+  [#4931](https://github.com/Almamu/sa_modern/issues/4931).
+- **Verified:** frames at the reported place and angles: the Windows build under wine draws the full glow; the port
+  didn't before and does after.
+- **Frame-rate related:** no.
+
+### The HUD's weapon icon disappears on the jet pack
+
+- **Symptom:** the weapon icon (top right) disappears when flying the jet pack, and sometimes in aircraft.
+- **Cause:** the icon is drawn at a screen z of 1 unit's depth, which goes below 0 once the camera's near clip is
+  further than 1 (2 on the jet pack, up to 5 in aircraft). Direct3D 9 doesn't clip pretransformed vertices in z; GL
+  clipped the icon at the near plane.
+- **Fix:** the ports' Im2D holds screen z to 0..1, Direct3D 9's depth range.
+- **Where:** `port/linux/renderer/RWMBR/SDK/driver/mbr/baim2dgl.cpp`.
+- **PR / issue:** [#4940](https://github.com/Almamu/sa_modern/pull/4940) /
+  [#4938](https://github.com/Almamu/sa_modern/issues/4938).
+- **Verified:** a test scene with the near clip forced to 2: the Windows build on real Direct3D 9 and under wine draws
+  the icon; the port didn't before and does after.
+- **Frame-rate related:** no.
+
+### CJ's real-time shadow is upside down
+
+- **Symptom:** CJ's real-time shadow is faint and points head first away from his feet.
+- **Cause:** GL framebuffers start at the bottom row and Direct3D 9's at the top, and PC's code samples camera
+  textures with Direct3D 9's coordinates. The ports' 2D passes already drew upside down; the 3D view didn't.
+- **Fix:** the 3D view is turned upside down (with clockwise front faces) when drawing into a camera texture, as Im2D
+  does.
+- **Where:** `_rwOpenGLCameraBeginUpdate`, `port/linux/renderer/RWMBR/SDK/driver/mbr/baintogl.cpp`.
+- **PR / issue:** [#4646](https://github.com/Almamu/sa_modern/pull/4646) /
+  [#4636](https://github.com/Almamu/sa_modern/issues/4636).
+- **Verified:** frames with the shadow on and off: before, a head-first silhouette; after, one that starts at CJ's
+  feet, with PC's strength.
+- **Frame-rate related:** no.
+
+### CJ's real-time shadow is offset and unblurred
+
+- **Symptom:** CJ's real-time shadow sits about 20 cm off in each direction and has hard edges.
+- **Cause:** Direct3D 9's pixel centres are at whole coordinates, GL's and Vulkan's half way. PC's shadow passes carry
+  Direct3D 9's half-texel offset to blur by sampling between texels; in the port each pass sampled a texel centre
+  instead, a copy one texel over with no blur.
+- **Fix:** Im2D draws half a pixel right and down, and the 3D view is shifted the same half pixel, as Direct3D 9 draws.
+- **Where:** `port/linux/renderer/RWMBR/SDK/driver/mbr/baim2dgl.cpp`, `baintogl.cpp`.
+- **PR / issue:** [#4754](https://github.com/Almamu/sa_modern/pull/4754) /
+  [#4744](https://github.com/Almamu/sa_modern/issues/4744).
+- **Verified:** the shadow texture's centre in three scenes: about 5 texels off the Windows build's before, within 0.2
+  after, on GL and Vulkan.
+- **Frame-rate related:** no.
+
+### Fog clamped per vertex instead of per pixel
+
+- **Symptom:** fog differed slightly from PC's (measured most clearly under water).
+- **Cause:** PC asks Direct3D 9 for table fog, computed and clamped per pixel. The port clamped the fog factor per
+  vertex.
+- **Fix:** the unclamped factor is interpolated and clamped per pixel.
+- **Where:** `port/linux/renderer/RWMBR/SDK/rq/es2/RQES2ShaderBuilder.cpp`.
+- **PR / issue:** [#4711](https://github.com/Almamu/sa_modern/pull/4711) /
+  [#4580](https://github.com/Almamu/sa_modern/issues/4580).
+- **Verified:** side-by-side against the Windows build under wine: the underwater scene's difference went from 1.5 to
+  0.8 (8x8-block means).
+- **Frame-rate related:** no.
+
+### GL draws could read overwritten vertices
+
+- **Symptom:** none tied to it for certain; on the GL renderer, a draw could use vertices that had already been
+  written over, when the render queue flushed between setting up the draw and drawing it.
+- **Cause:** a flush copied the vertices out of the queue but left GL's vertex attributes pointing into the queue,
+  which is then written over.
+- **Fix:** the copy re-points the enabled attributes at the copied vertices.
+- **Where:** `SetSafe`, `port/linux/renderer/RWMBR/SDK/rq/es2/RQES2Buffer.cpp` (GL ES 2 only; Vulkan copies at the
+  draw and wasn't affected).
+- **PR / issue:** [#4801](https://github.com/Almamu/sa_modern/pull/4801) /
+  [#4741](https://github.com/Almamu/sa_modern/issues/4741).
+- **Verified:** with a per-draw check and the queue's thread slowed after each flush: 97 draws read overwritten
+  vertices before, 0 after.
+- **Frame-rate related:** no.
+
+### Skin reinstance with four bone weights
+
+- **Symptom:** none seen in play (a latent bug).
+- **Cause:** the renderer's skinned-geometry reinstance path, taken from the Android version, writes skin data in the
+  3-weight layout, overwriting a 4-weight geometry's weights, and would have crashed reading a buffer already uploaded
+  to the GPU.
+- **Fix:** for a GPU-skinned geometry, the reinstance deletes the array and goes down the full instance path.
+- **Where:** `port/linux/renderer/RWMBR/SDK/plugin/skin2/mbr/skinmbr.cpp`.
+- **PR / issue:** [#4878](https://github.com/Almamu/sa_modern/pull/4878) /
+  [#4848](https://github.com/Almamu/sa_modern/issues/4848).
+- **Verified:** a unit test (`port/linux/tests/skin_reinstance.cpp`).
+- **Frame-rate related:** no.
+
+### A resolution change in play overruns the heap
+
+- **Symptom:** changing the resolution during play crashed the Linux port (heap corruption, or a crash in the GL
+  driver).
+- **Cause:** the game resizes the camera raster without changing its stride, and the port's camera lock and raster
+  copy trusted the old size. On PC the window's synchronous `WM_SIZE` also resizes the camera before the post effects'
+  buffer is sized; in the port that message came later.
+- **Fix:** the mode change sends the camera size before the post effects' buffer is set up, the camera lock takes its
+  stride from the width, and the raster copy is clipped to its destination.
+- **Where:** `CSettings__SetCurrentVideoMode` (`port/linux/platform/osw_linux.cpp`),
+  `port/linux/renderer/RWMBR/SDK/driver/mbr/baintogl.cpp`, `basprigl.cpp`.
+- **PR / issue:** [#4640](https://github.com/Almamu/sa_modern/pull/4640) /
+  [#4637](https://github.com/Almamu/sa_modern/issues/4637).
+- **Verified:** mode changes up and down at 2560x1440, windowed and full screen: a crash at the first change before,
+  none after.
+- **Frame-rate related:** no.
+
+### Only part of the frame is colour-filtered after a resolution change (clang Windows exe)
+
+- **Symptom:** in the clang Windows exe, after a resolution change in the menu, only a rectangle of the frame has the
+  colour filter and the rest is darker or stretched.
+- **Cause:** the same ordering as above: the window layer covered the monitor without a mode change, so no `WM_SIZE`
+  of the new mode came and the post effects' buffer kept the old size.
+- **Fix:** the window layer sends the mode's own `WM_SIZE` last, as Direct3D 9's window would.
+- **Where:** `PortWindowSetVideoMode`, `port/windows/renderer/window_win32.cpp` (clang Windows exe only).
+- **PR / issue:** [#4784](https://github.com/Almamu/sa_modern/pull/4784) /
+  [#4780](https://github.com/Almamu/sa_modern/issues/4780).
+- **Verified:** under wine with Vulkan and OpenGL: a lit 1024x1024 rectangle before; evenly filtered frames at every
+  change after.
+- **Frame-rate related:** no.
+
+### The intro movies have red and blue swapped
+
+- **Symptom:** in the intro movie, Rockstar Games' logo is blue instead of yellow and Rockstar North's is red instead
+  of blue, on every port renderer (GL ES, Vulkan, Metal).
+- **Cause:** the ports' movie player had FFmpeg write each frame into an 8888 raster as R, G, B, A. The ports' raster
+  unlock reads a locked 8888 raster as D3D9's A8R8G8B8, which is B, G, R, A in memory, as PC's is, so it swapped red
+  and blue.
+- **Fix:** FFmpeg writes the frames as BGRA.
+- **Where:** `port/linux/movie/dshow_ffmpeg.cpp` (the Linux and macOS ports; the Windows exes play the movies through
+  PC's own DirectShow player).
+- **PR / issue:** [#5160](https://github.com/Almamu/sa_modern/pull/5160) /
+  [#5159](https://github.com/Almamu/sa_modern/issues/5159).
+- **Verified:** the logo's colour in back buffer shots against the movie's own frame (215, 139, 2): (2, 139, 214)
+  before and (214, 139, 2) after, on Linux GL ES and Vulkan and on the Mac's Metal.
+- **Frame-rate related:** no.
+
+### Periodic hitches on the Mac (Metal shader compiles)
+
+- **Symptom:** on the macOS port (Metal), the game hitches from time to time while playing: a frame of 75 ms up to
+  over half a second, often when the camera turns onto something new or the lighting changes.
+- **Cause:** the Metal backend compiled each shader the first time a draw met it, on the render thread while the frame
+  waited: 30-45 ms of Metal's compiler of the MSL for each of a shader's two stages. The game has 2,846 different
+  shader stages (the pipelines, texture, alpha test, fog, the colour terms and 0-7 lights) and meets new ones all
+  through play. Metal caches what it compiles, so only the first meeting of each hitched. The Linux port's Vulkan
+  renderer hardly has the cost (shaderc takes about 1 ms a shader).
+- **Fix:** as the renderer starts, background threads compile every shader the renderer can ask for (the same 2,288
+  flag sets the Windows exe's Vulkan table is made of), the most common first; the draws find them ready. The first
+  start of a new install fills Metal's cache in the background for a couple of minutes; later starts take about a
+  second. `GTASA_PORT_METAL_PRECOMPILE=0` turns it off.
+- **Where:** `port/linux/renderer/RWMBR/SDK/rq/metal/RQMTLShader.mm` (the macOS port only).
+- **PR / issue:** [#5182](https://github.com/Almamu/sa_modern/pull/5182) /
+  [#5171](https://github.com/Almamu/sa_modern/issues/5171).
+- **Verified:** a headless 131 s fly-through of Los Santos on an M4 Pro, frame limit 120: before, 9.4 frames of 25 ms
+  or more a minute and a worst frame of 610 ms (first start), 0.9 a minute and 252 ms (second start); after, 4.1 a
+  minute and 100 ms on the first start (new pipeline states, which Metal also caches), and none on the second (worst
+  18.9 ms).
+- **Frame-rate related:** no.
+
+---
+
+[← Back to Port fixes](Port-fixes)

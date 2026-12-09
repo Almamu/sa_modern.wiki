@@ -1,0 +1,633 @@
+[← Back to Fixes](Fixes)
+
+## Visuals
+
+**Contents (40 entries)**
+
+- [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
+- [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
+- [Shooting stars are black](#shooting-stars-are-black)
+- [Race checkpoint arrows have the wrong colours until an entry marker is shown](#race-checkpoint-arrows-have-the-wrong-colours-until-an-entry-marker-is-shown)
+- [The weapon icon vanishes on the jet pack (and in aircraft) while a crosshair shows](#the-weapon-icon-vanishes-on-the-jet-pack-and-in-aircraft-while-a-crosshair-shows)
+- [Peds and vehicles get no directional light; the rainy countryside evening is red](#peds-and-vehicles-get-no-directional-light-the-rainy-countryside-evening-is-red)
+- [Lights on vehicles come and go with their materials](#lights-on-vehicles-come-and-go-with-their-materials)
+- [Wet roads don't reflect lights](#wet-roads-dont-reflect-lights)
+- [The Hunter's interior vanishes through its glass door](#the-hunters-interior-vanishes-through-its-glass-door)
+- [The "streaming memory bug": ped animation artefacts with high memory use](#the-streaming-memory-bug-ped-animation-artefacts-with-high-memory-use)
+- [Car windows vanish from inside when the lights are on](#car-windows-vanish-from-inside-when-the-lights-are-on)
+- [Vehicle lights go dark after they were first lit](#vehicle-lights-go-dark-after-they-were-first-lit)
+- [Weapons are invisible through a car window, and a held weapon lights other objects](#weapons-are-invisible-through-a-car-window-and-a-held-weapon-lights-other-objects)
+- [Parts that fly off a car are black, unlit and one-sided](#parts-that-fly-off-a-car-are-black-unlit-and-one-sided)
+- [Blown-up cars keep their colour and shine](#blown-up-cars-keep-their-colour-and-shine)
+- [Car paint glows at night once the sunlight is fixed](#car-paint-glows-at-night-once-the-sunlight-is-fixed)
+- [A fence hides its own model's floor and walls behind the mesh](#a-fence-hides-its-own-models-floor-and-walls-behind-the-mesh)
+- [A clip's last bullet has no muzzle flash](#a-clips-last-bullet-has-no-muzzle-flash)
+- [The health triangle over a recruitable ped points the wrong way](#the-health-triangle-over-a-recruitable-ped-points-the-wrong-way)
+- [Dirty cars never get clean](#dirty-cars-never-get-clean)
+- [Every car of a model has the same number plate; bikes have none](#every-car-of-a-model-has-the-same-number-plate-bikes-have-none)
+- [extra6 is never picked; asked-for extras carry over (lightless taxis, bikes without engines)](#extra6-is-never-picked-asked-for-extras-carry-over-lightless-taxis-bikes-without-engines)
+- [LODs show far too early with an RC vehicle (Supply Lines)](#lods-show-far-too-early-with-an-rc-vehicle-supply-lines)
+- [The world flickers looking down at a high draw distance](#the-world-flickers-looking-down-at-a-high-draw-distance)
+- [Shadows and lights on objects rotated about X land on them](#shadows-and-lights-on-objects-rotated-about-x-land-on-them)
+- [The glow under fires and pickups shows](#the-glow-under-fires-and-pickups-shows)
+- [The parachute keeps its skin pipeline (its animations show)](#the-parachute-keeps-its-skin-pipeline-its-animations-show)
+- [Model frames named with a typo aren't found (DFT-30 wheel, Dumper suspension, Uranus tail lights, boat radars)](#model-frames-named-with-a-typo-arent-found-dft-30-wheel-dumper-suspension-uranus-tail-lights-boat-radars)
+- [Moving parts never move (Phoenix scoop, Sweeper brushes, Newsvan dish, plane flaps); engine parts turn with the engine off](#moving-parts-never-move-phoenix-scoop-sweeper-brushes-newsvan-dish-plane-flaps-engine-parts-turn-with-the-engine-off)
+- [Weapons and the jetpack cast shadows](#weapons-and-the-jetpack-cast-shadows)
+- [The Rhino has no lights](#the-rhino-has-no-lights)
+- [The credits scale to the resolution](#the-credits-scale-to-the-resolution)
+- [The heat haze and the underwater ripple scale to the resolution](#the-heat-haze-and-the-underwater-ripple-scale-to-the-resolution)
+- [Dual rear wheels don't show](#dual-rear-wheels-dont-show)
+- [The HUD's sprites and texts scale to the resolution](#the-huds-sprites-and-texts-scale-to-the-resolution)
+- [The Quadbike: no wind on CJ's clothes, handlebars turning on their own](#the-quadbike-no-wind-on-cjs-clothes-handlebars-turning-on-their-own)
+- [The radio change moves CJ's whole body, and plays in the Kart](#the-radio-change-moves-cjs-whole-body-and-plays-in-the-kart)
+- [A ped jumps at a van's rear doors; CJ sinks into a bike jumped on from the front](#a-ped-jumps-at-a-vans-rear-doors-cj-sinks-into-a-bike-jumped-on-from-the-front)
+- [A car's rear left light ignores its own damage](#a-cars-rear-left-light-ignores-its-own-damage)
+- [The moon has no phases](#the-moon-has-no-phases)
+
+---
+
+### The Hydra's jet thrusters are sometimes missing
+
+- **Symptom:** the Hydra's jet exhaust flames don't show, now and then.
+- **Cause:** `CPlane::PreRender` gives each nozzle's effect the product of the plane's and the nozzle's matrices.
+  `CMatrix`'s `operator*` fills the rotation and position but leaves the RenderWare flags word as the stack had it, and
+  the effect copies that with the matrix. Where it held `rwMATRIXINTERNALIDENTITY`, `RwMatrixMultiply` took the
+  nozzle's matrix for the identity and the thrust was drawn by the map's origin.
+- **Fix (from SilentPatch, MIT, by Silent; by B1ack_Wh1te):** the product's flags are cleared before the effect gets it.
+- **Where:** `CPlane::PreRender`, `src/Game/Vehicles/Planes.cpp`.
+- **PR / issue:** [#5049](https://github.com/Almamu/sa_modern/pull/5049) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** under wine, a Hydra with its engine on in the non-matching exe: the product's flags word was stack
+  garbage (3f800000, then 08f56b94) in both builds, with the identity bit clear in those runs, so the missing thrust
+  itself wasn't seen; the identity shortcut is read from `RwMatrixMultiply`.
+- **Frame-rate related:** no.
+
+### A gang member's photo with the sniper rifle out shows the sniper scope
+
+- **Symptom:** when a gang member takes a photo during a mission while the player holds the sniper rifle, the camera's
+  frame is drawn wrong (the sniper scope's texture).
+- **Cause:** with the script's camera effect on, `CHud::DrawCrossHairs` uses the camera's frame sizes but takes the
+  texture from the player's weapon's info.
+- **Fix (from SilentPatch, MIT, by Silent; by Wesser):** with the camera effect on, the camera's weapon info is used.
+- **Where:** `CHud::DrawCrossHairs`, `src/Game/FrontEnd/hud.cpp`.
+- **PR / issue:** [#5063](https://github.com/Almamu/sa_modern/pull/5063) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** by reading only; not drawn.
+- **Frame-rate related:** no.
+
+### Shooting stars are black
+
+- **Symptom:** the shooting stars of clear early-morning skies are black streaks.
+- **Cause:** `CClouds::Render` draws the star as an untextured line but leaves the texture the sprites before it set,
+  so the line samples it and comes out black.
+- **Fix (from SilentPatch, MIT, by Silent):** the texture is unset before the star is drawn.
+- **Where:** `CClouds::Render`, `src/Game/Renderer/clouds.cpp`.
+- **PR / issue:** [#5070](https://github.com/Almamu/sa_modern/pull/5070) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** by reading only; a headless probe didn't reach the star.
+- **Frame-rate related:** no.
+
+### Race checkpoint arrows have the wrong colours until an entry marker is shown
+
+- **Symptom:** the arrows over race checkpoints aren't coloured right if no entry/exit marker has been seen yet.
+- **Cause:** `C3dMarkers::DirectionArrowsDraw` sets the arrows' material colours, but the geometry only uses them once
+  `rpGEOMETRYMODULATEMATERIALCOLOR` is set, which only `C3dMarker::AddMarker` does (an entry/exit marker).
+- **Fix (from SilentPatch, MIT, by Silent):** the arrows' geometry gets the flag before they're drawn.
+- **Where:** `C3dMarkers::DirectionArrowsDraw`, `src/Game/Renderer/specialfx.cpp`.
+- **PR / issue:** [#5079](https://github.com/Almamu/sa_modern/pull/5079) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** by reading; a headless probe found the flag already set by Grove Street's entry markers in both builds.
+- **Frame-rate related:** no.
+
+### The weapon icon vanishes on the jet pack (and in aircraft) while a crosshair shows
+
+- **Symptom:** the HUD's weapon icon disappears while flying the jet pack or aiming from an aircraft, whenever a
+  crosshair is drawn.
+- **Cause:** `CHud::DrawCrossHairs` turned the depth writes off at its start and back on at its end, so the rest of
+  the HUD drew with them on. With the depth test off and writes on, RenderWare's D3D9 driver turns the depth buffer on
+  (compare ALWAYS), and the weapon icon, a sprite at the depth of a point 1 unit away, is clipped once the camera's near
+  clip is past 1 (2 on the jet pack, up to 5 in aircraft). The Linux port's own clip of the same sprite was
+  [#4940](https://github.com/Almamu/sa_modern/pull/4940).
+- **Fix (from SilentPatch, MIT, by Silent):** the crosshairs leave the depth writes as the HUD set them (off).
+- **Where:** `CHud::DrawCrossHairs`, `src/Game/FrontEnd/hud.cpp`.
+- **PR / issue:** [#5092](https://github.com/Almamu/sa_modern/pull/5092) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** under wine, the scene hook with an M4, the script's crosshair on and the icon's near clip at 2: the
+  depth writes were on at the icon and the icon missing in PC's build; off and drawn with `--fixes`.
+- **Frame-rate related:** no.
+
+### Peds and vehicles get no directional light; the rainy countryside evening is red
+
+- **Symptom:** cars and peds look flat (no sunlight on them; a white car looks cream), and the rainy countryside
+  weather at 8PM has a red tint.
+- **Cause:** `CTimeCycle::Initialise` reads 52 values a line from timecyc.dat, the last the directional light
+  multiplier, but PC's file has 51 on every line, so the multiplier kept whatever was on the stack (0 in our build).
+  It was also stored in a byte before being scaled by 100, dropping any fraction. And the RAINY_COUNTRYSIDE 8PM line
+  has one value where the ambient colour's three belong, so every value after it was read two places early.
+- **Fix (from SilentPatch, MIT, by Silent):** the multiplier is scaled before it's stored. The file's own two bugs, the
+  missing multiplier and the short 8PM line, are now [data fixes](Fixes-Data#timecycdat-has-no-light-multiplier-and-a-broken-rainy-countryside-evening-data-fix)
+  in the shipped timecyc.dat. Until then (#5094) the code defaulted the multiplier to 1.0 and read a line three or more
+  values short again without its first value, with the previous line's ambient colour; that goes with
+  [#5545](https://github.com/Almamu/sa_modern/pull/5545).
+- **Where:** `CTimeCycle::Initialise`, `src/Game/Core/Init_overlay.cpp`.
+- **PR / issue:** [#5094](https://github.com/Almamu/sa_modern/pull/5094) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** under wine, a probe logging the loaded table: every multiplier 0 and the 8PM line shifted in PC's
+  build, every multiplier 100 and the line right with `--fixes`; grove-hud's car and CJ lit by the sun with `--fixes`.
+- **Frame-rate related:** no.
+
+### Lights on vehicles come and go with their materials
+
+- **Symptom:** a nearby light (headlights, a fire) lights some of a car's parts and not others, or flickers on it.
+- **Cause:** for each mesh with a specular map, `CCustomCarEnvMapPipeline::CustomPipeRenderCB` set its specular light
+  as D3D9 device light 1, which RenderWare had given one of the atomic's own lights (the first extra directional, the
+  game's stand-in for a nearby point light), and switched light 1 off after the mesh, so it stayed off for the rest of
+  the atomic's meshes. The Linux port's copy of the pipeline does the same on purpose.
+- **Fix (from SilentPatch, MIT, by Silent):** the specular light is device light 8, past every light RenderWare
+  numbers; the port keeps RenderWare's light 1 on.
+- **Where:** `CCustomCarEnvMapPipeline::CustomPipeRenderCB`, `src/Game/Pipes/MBR/CustomCarEnvMapPipeline.cpp`;
+  `PortPipeSetSpecular`, `port/linux/renderer/glue/rwmbr_custompipes.cpp`.
+- **PR / issue:** [#5097](https://github.com/Almamu/sa_modern/pull/5097) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** by reading only (RenderWare's light numbering and caches, and the pipeline's calls); not drawn.
+- **Frame-rate related:** no.
+
+### Wet roads don't reflect lights
+
+- **Symptom:** in the rain, the roads never show the reflections of street lights and car lights.
+- **Cause:** `CCoronas::RenderReflections` passes `RwIm2DGetNearScreenZ()` (0 on D3D9) as each reflection sprite's
+  distance, and `CSprite::RenderBufferedOneXLUSprite` divides by it, so the sprites got an infinite screen z.
+- **Fix (from SilentPatch, MIT, by Silent):** the reflections are drawn at a distance of 1, as the HUD's sprites are.
+- **Where:** `CCoronas::RenderReflections`, `src/Game/Renderer/Coronas.cpp`.
+- **PR / issue:** [#5099](https://github.com/Almamu/sa_modern/pull/5099) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** under wine, rain at night with the roads forced wet and a probe working out each reflection
+  sprite's screen z: -inf for every one in PC's build, 0.70-0.90 with `--fixes` (the reflections were off the frame,
+  so the frames don't show them).
+- **Frame-rate related:** no.
+
+### The Hunter's interior vanishes through its glass door
+
+- **Symptom:** looking at a Hunter from its right side, the cockpit's interior disappears behind the glass door.
+- **Cause:** the Hunter's left front door opens upwards like the Rustler's, but the helicopters' frame table marks
+  door_lf a left-side part, so `CVisibilityPlugins` sorts it as if it were on the far side of the body when seen from
+  the right.
+- **Fix (from SilentPatch, MIT, by Silent):** for vehicles with the Rustler's animations, door_lf's atomics lose the
+  left-side flag when the model is set up.
+- **Where:** `CVehicleModelInfo::SetClump`, `src/Game/ModelInfo/VehicleModelInfo.cpp`.
+- **PR / issue:** [#5100](https://github.com/Almamu/sa_modern/pull/5100) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** under wine, a Hunter seen from its right side: the cockpit glass is flat grey in PC's build, and the seats
+  and instruments show through it with `--fixes`.
+- **Frame-rate related:** no.
+
+### The "streaming memory bug": ped animation artefacts with high memory use
+
+- **Symptom:** with a large streaming memory setting or a long session, new peds and objects can appear with skewed
+  bones for a moment.
+- **Cause:** `CClumpModelInfo::CreateInstance` sets up a skinned clump's dummy animation with
+  `RtAnimInterpolatorSetCurrentAnim`, which writes two key frame pointers at each interpolated frame's start; the
+  animation blending's frames have no room for them, so the pointers land on the rotation's x and y. Low heap addresses
+  read as tiny floats; higher ones skew the rotation.
+- **Fix (from SilentPatch, MIT, by Silent):** each frame is interpolated again after `SetCurrentAnim`, so the frames
+  keep the identity rotation (what SilentPatch's link-less copy of `SetCurrentAnim` leaves).
+- **Where:** `CClumpModelInfo::CreateInstance`, `src/Game/ModelInfo/ClumpModelInfo.cpp`.
+- **PR / issue:** [#5101](https://github.com/Almamu/sa_modern/pull/5101) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** headless probe (Linux port, fixes on and off, the ports' own `GTA_PORT` reset from #4843 taken out):
+  a new ped clump's rotations are up to 4.9e19 off the identity without the fix (the heap's addresses as floats), the
+  identity with it.
+- **Frame-rate related:** no.
+
+### Car windows vanish from inside when the lights are on
+
+- **Symptom:** with a car's headlights on, its windows can't be seen from inside the car.
+- **Cause:** `CVehicle::DoHeadLightBeam`, drawn from the car's `Render` before its windows (`RenderAlphaAtomics`),
+  ended by setting fixed render states, the cull mode back to cull-back among them, where the car is drawn with culling
+  off: the windows lost their back faces.
+- **Fix (from SilentPatch, MIT, by Silent):** the beam puts back the states it changed as they were.
+- **Where:** `CVehicle::DoHeadLightBeam`, `src/Game/Vehicles/Vehicle.cpp`.
+- **PR / issue:** [#5113](https://github.com/Almamu/sa_modern/pull/5113) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** under wine, a car with its lights forced on at night: the cull mode at its windows was cull-back in
+  PC's build and cull-none with `--fixes`. The inside view wasn't drawn.
+- **Frame-rate related:** no.
+
+### Vehicle lights go dark after they were first lit
+
+- **Symptom:** once a car's lights have been on, its light glass looks dark when they're off.
+- **Cause:** `CVehicleModelInfo::SetEditableMaterialsCB` saved only the first of a lit light material's three surface
+  properties (ambient) before replacing all three, so the reset after the draw left its diffuse at 0.
+- **Fix (from SilentPatch, MIT, by Silent):** the specular and diffuse are saved and restored too.
+- **Where:** `CVehicleModelInfo::SetEditableMaterialsCB`, `src/Game/ModelInfo/VehicleModelInfo.cpp`.
+- **PR / issue:** [#5114](https://github.com/Almamu/sa_modern/pull/5114) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** under wine, a car with its lights forced on: the light material's diffuse before each draw was 0.00
+  in PC's build and 1.00 with `--fixes`.
+- **Frame-rate related:** no.
+
+### Weapons are invisible through a car window, and a held weapon lights other objects
+
+- **Symptom:** a ped's weapon can't be seen through a vehicle's window; some objects drawn after a ped holding a weapon
+  are lit wrongly.
+- **Cause:** `CPed::Render` only queued the ped; `CVisibilityPlugins::RenderWeaponPedsForPC` drew every weapon after
+  the whole scene, behind the windows' depth, and set up each ped's lighting without removing it.
+- **Fix (from SilentPatch, MIT, by Silent):** the weapon is drawn with the ped, under its lighting; the late pass draws
+  only muzzle flashes and removes each ped's lighting after its own.
+- **Where:** `CPed::Render`, `src/Game/Peds/Ped.cpp`; `CVisibilityPlugins::RenderWeaponPedsForPC`,
+  `src/Game/RwStuff/VisibilityPlugins.cpp`.
+- **PR / issue:** [#5115](https://github.com/Almamu/sa_modern/pull/5115) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** under wine, CJ with an M4 at night: the directional light was left on after the weapon pass in PC's
+  build and off with `--fixes`; the M4 is drawn in both. A weapon behind a window wasn't drawn.
+- **Frame-rate related:** no.
+
+### Parts that fly off a car are black, unlit and one-sided
+
+- **Symptom:** a bonnet, boot or door knocked off a car is black (or dark green) instead of the car's colour, and
+  vanishes from behind.
+- **Cause:** `CObject::Render` set the car's colours on the model info but never applied them to the part's
+  materials, drew it with back faces culled, and the part had no `bLightObject`, so no lights were set up for it.
+- **Fix (from SilentPatch, MIT, by Silent):** the part's materials get the car's colours for the draw, culling is off
+  around it, and `SpawnFlyingComponent` makes it a lit object.
+- **Where:** `CObject::Render`, `src/Game/Objects/Object.cpp`; `CAutomobile::SpawnFlyingComponent`,
+  `src/Game/Vehicles/Automobile.cpp`.
+- **PR / issue:** [#5116](https://github.com/Almamu/sa_modern/pull/5116) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** under wine, a red car's bonnet spawned as a flying part: placeholder green-black and culled in PC's
+  build, red, unculled and lit with `--fixes` (frames and probe).
+- **Frame-rate related:** no.
+
+### Blown-up cars keep their colour and shine
+
+- **Symptom:** at Visual FX quality High and up, a burnt-out wreck still shows its paint colour and shines.
+- **Cause:** the car pipeline skips a wreck's environment maps but not its specular pass at High and up, and the
+  specular light (ambient 0.75) lit the wreck far above its scorched darkness.
+- **Fix (from SilentPatch, MIT, by Silent):** a scorched wreck gets no specular pass.
+- **Where:** `CCustomCarEnvMapPipeline::CustomPipeRenderCB`, `src/Game/Pipes/MBR/CustomCarEnvMapPipeline.cpp`, and
+  the Linux port's copy.
+- **PR / issue:** [#5118](https://github.com/Almamu/sa_modern/pull/5118) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** under wine, a car blown up at FX quality High: its meshes got the specular pass in PC's build and
+  none with `--fixes`; the wreck is darker in the frame.
+- **Frame-rate related:** no.
+
+### Car paint glows at night once the sunlight is fixed
+
+**Symptom (with the fixes on):** a white car at 23:00 glows bright white. **Cause:** PC's vehicle specular light (`CClouds::RenderHorizon`'s `specularLight`) carries 0.75 ambient and 0.25 diffuse on top of its highlight, which stood in for the directional sunlight cars never got on PC (the timecycle's multiplier was 0, fixed in #5094); with that fixed, the paint is lit twice. **Fix (from SilentPatch, by aap; `GTA_FIXES`, #5123):** the specular light adds only its highlight, in PC's pipeline and the port's copy. **Checked:** under wine, the night scene's white Infernus goes from glowing white to grey.
+
+### A fence hides its own model's floor and walls behind the mesh
+
+- **Symptom:** looking through a chain-link fence, parts of the same building behind it (a footbridge's floor, ramp
+  and frames, a house's walls) are missing behind the strands, and the tracks, ground or sky that were drawn earlier
+  show through instead. It's worst up close, where the strands are magnified and their soft edges wide. Seen on the
+  caged footbridge over the tracks near Unity Station, Los Santos (`lasbrid1_LAS`), and at fences in front of houses.
+- **Cause:** a model's meshes are drawn in the order of its DFF's mesh list. The footbridge's has the fence
+  (`lasjmfence1`, a soft-edged alpha mask) second of six, before the walkway's concrete, floor and ramps. The fence's
+  texels between the alpha test's reference and opaque write depth, so the meshes drawn after them fail the depth test
+  behind every strand. RenderWare's own mesh builder puts translucent materials last (`SortPolygons`), but a streamed
+  DFF keeps the exporter's order. The original exe draws it the same.
+- **Fix:** each atomic model's meshes are put in the builder's order once, as the model is set up: solid materials
+  first, translucent ones (a raster format with alpha, or material alpha below 255) after, each group keeping its
+  order.
+- **Where:** `CAtomicModelInfo::SetAtomic` and its helper, `src/Game/ModelInfo/AtomicModelInfo.cpp`.
+- **PR / issue:** [#5422](https://github.com/Almamu/sa_modern/pull/5422) /
+  [#5421](https://github.com/Almamu/sa_modern/issues/5421).
+- **Verified:** with the scene hook on the footbridge, D3D9 (the non-matching exe under wine) and the Linux port's
+  Vulkan drew the same cut-away frames before the fix; after it, the frames and parapet behind the mesh are whole, in
+  D3D9, Vulkan and Metal (3456x2234, the user's settings). Top: Vulkan at noon; bottom: Metal at night.
+
+  ![before](images/fence-mesh-order-before.png) ![after](images/fence-mesh-order-after.png)
+- **Frame-rate related:** no.
+
+### A clip's last bullet has no muzzle flash
+
+- **Symptom:** every shot of a gun shows a muzzle flash except the one that empties the clip.
+- **Cause:** `CTaskSimpleUseGun::FireGun` shows the flash only when the weapon's state after `CWeapon::Fire` is
+  "firing", and the shot that empties a clip leaves it "reloading".
+- **Fix (from SilentPatch, MIT, by Silent):** the flash follows `Fire`'s result: whether the gun fired.
+- **Where:** `CTaskSimpleUseGun::FireGun`, `src/Game/Task/TaskAttack.cpp`.
+- **PR / issue:** [#5047](https://github.com/Almamu/sa_modern/pull/5047) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### The health triangle over a recruitable ped points the wrong way
+
+- **Symptom:** aiming at a Grove Street member CJ can recruit shows the health triangle pointing up, like any ped,
+  while aiming at a Ballas member shows it upside down, the recruitable peds' marker.
+- **Cause:** `CPlayerPed::DrawTriangleForMouseRecruitPed` turns the triangle over for ped type `PEDTYPE_GANG1` (the
+  Ballas), where every other recruiting test takes `PEDTYPE_GANG2` (Grove Street).
+- **Fix (from SilentPatch, MIT, by Silent):** the triangle is turned over for `PEDTYPE_GANG2`.
+- **Where:** `CPlayerPed::DrawTriangleForMouseRecruitPed`, `src/Game/Peds/PlayerPed.cpp`.
+- **PR / issue:** [#5056](https://github.com/Almamu/sa_modern/pull/5056) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### Dirty cars never get clean
+
+- **Symptom:** a car's dirt never changed: washing (rain, water) or a respray left it as dirty as its model's texture.
+- **Cause:** `CCarFXRenderer::RemapDirt` gives a model's dirt materials (`CVehicleModelInfo::m_aDirtMaterials`) the
+  texture of the vehicle's dirt level before each render, but PC's `FindEditableMaterialList` never fills that list.
+- **Fix (from SilentPatch, MIT, by Silent):** `FindEditableMaterialList` collects the model's and its extras'
+  "vehiclegrunge256" materials, as Android's does (32 slots; the stock models have 27 at most), and `RemapDirt` goes
+  through all of them.
+- **Where:** `CVehicleModelInfo::FindEditableMaterialList`, `CCarFXRenderer::RemapDirt`,
+  `src/Game/ModelInfo/VehicleModelInfo.cpp`, `src/Game/Pipes/CarFXRenderer.cpp`.
+- **PR / issue:** [#5074](https://github.com/Almamu/sa_modern/pull/5074) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### Every car of a model has the same number plate; bikes have none
+
+- **Symptom:** all the cars of a model showed the same plate text; a script's or car generator's custom plate was
+  dropped when the model wasn't loaded yet, and showed on only one of a model's plate materials; bikes never showed a
+  plate of their own.
+- **Cause:** `CVehicleModelInfo::SetCarCustomPlate` puts one random plate on the model's "carplate" material when it
+  loads and keeps only the last such material, which `CVehicle::CustomCarPlate_TextureCreate` hands every vehicle
+  without a custom plate; `CustomCarPlatingAvailable` (needed to take a custom plate) is false until the model is
+  loaded; `SetupRender`/`ResetAfterRender` swap the plate on cars only.
+- **Fix (from SilentPatch, MIT, by Silent):** each vehicle makes its own plate (the custom text, or a random one), and
+  while it renders, any vehicle's every "carplate" material shows it and every "carpback" its design.
+- **Where:** `CVehicleModelInfo::SetCarCustomPlate`, `CVehicle::CustomCarPlate_TextureCreate`,
+  `SetupRender`/`ResetAfterRender`, `src/Game/ModelInfo/VehicleModelInfo.cpp`, `src/Game/Vehicles/Vehicle.cpp`.
+- **PR / issue:** [#5084](https://github.com/Almamu/sa_modern/pull/5084) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### extra6 is never picked; asked-for extras carry over (lightless taxis, bikes without engines)
+
+- **Symptom:** a model whose extras rule is "any" never showed its sixth extra; after a stored car or a script asked
+  for extras for a model without any, the next taxi could come without its roof light, or a bike without its engine.
+- **Cause:** `COMPRULE_ANY` picks with `GetRandomNumberInRange(0, 5)`, which is 0 to 4; and
+  `CVehicleModelInfo::CreateInstance` uses up `SetComponentsToUse`'s request only for a model with extras, so it
+  stayed for the next vehicle that has some.
+- **Fix (from SilentPatch, MIT, by Silent):** the pick covers all six extras, and a model without extras clears the
+  request too.
+- **Where:** `CVehicleModelInfo::ChooseComponent`, `CreateInstance`, `src/Game/ModelInfo/VehicleModelInfo.cpp`.
+- **PR / issue:** [#5085](https://github.com/Almamu/sa_modern/pull/5085) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### LODs show far too early with an RC vehicle (Supply Lines)
+
+- **Symptom:** driving an RC vehicle (as in "Supply Lines...") with CJ outside the main map, the world shows its
+  low-detail models up close.
+- **Cause:** `CRenderer::ConstructRenderList` scales the LOD distances by the camera's height and decides whether the
+  player is in the sky only when the player is in the main map, and takes CJ for the player even when the camera
+  follows his RC vehicle.
+- **Fix (from SilentPatch, MIT, by Silent):** a remote-controlled vehicle is taken in CJ's place for those tests.
+- **Where:** `CRenderer::ConstructRenderList`, `src/Game/Core/Renderer.cpp`.
+- **PR / issue:** [#5088](https://github.com/Almamu/sa_modern/pull/5088) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### The world flickers looking down at a high draw distance
+
+- **Symptom:** looking down from high up at a high draw distance, buildings and objects flicker.
+- **Cause:** `CStreaming`'s list of the buildings and objects that have their RenderWare object held 1000; with more
+  in view, making one's object deleted another's still in view, which came back a frame later.
+- **Fix (from SilentPatch, MIT, by Silent):** the list holds 1250.
+- **Where:** `NUM_RW_OBJECT_INSTANCES`, `CStreaming::Init2`, `src/Game/Renderer/Streaming.h`.
+- **PR / issue:** [#5089](https://github.com/Almamu/sa_modern/pull/5089) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13); not checked in game.
+- **Frame-rate related:** no.
+
+### Shadows and lights on objects rotated about X land on them
+
+- **Symptom:** on a map object tilted about its X or Y axis (a ramp, a slanted roof or deck), shadows and the light
+  patches drawn like them land beside the surface or float above or under it.
+- **Cause:** `CShadows::CastShadowEntityXY` takes the shadow's cut polygon back to the world with only the object's
+  right and forward vectors' x and y, and adds its height unturned, which is the inverse only for an object turned
+  about Z.
+- **Fix (from SilentPatch, MIT, by Silent):** the points go back through the object's whole matrix.
+- **Where:** `CShadows::CastShadowEntityXY`, `src/Game/Renderer/Shadows.cpp`.
+- **PR / issue:** [#5112](https://github.com/Almamu/sa_modern/pull/5112) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### The glow under fires and pickups shows
+
+- **Symptom:** the coloured light on the ground under a fire and under a pickup never shows on PC.
+- **Cause:** those are additive shadows stored with a brightness, the vertices' alpha, of 0, and `RenderScene` draws
+  the static and stored shadows with the alpha test on (`CShadows` sets its reference to 0), so every pixel of them is
+  thrown away.
+- **Fix (from SilentPatch, MIT, by Silent):** `RenderScene` draws the static and stored shadows with the alpha test
+  off, and puts it back after them.
+- **Where:** `RenderScene`, `src/Game/Core/Main.cpp`.
+- **PR / issue:** [#5117](https://github.com/Almamu/sa_modern/pull/5117) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### The parachute keeps its skin pipeline (its animations show)
+
+- **Symptom:** the parachute doesn't animate: it's drawn rigid, in its bind pose.
+- **Cause:** at load `CCustomBuildingRenderer::AtomicSetup` gives any atomic whose geometry has the day-night extra
+  vertex colours the day-night building pipeline, replacing a skinned atomic's skin pipeline.
+- **Fix (from SilentPatch, MIT, by Silent):** an atomic with the skin plugin's pipeline keeps it.
+- **Where:** `CCustomBuildingRenderer::AtomicSetup`, `src/Game/Pipes/CustomBuildingRenderer.cpp`.
+- **PR / issue:** [#5119](https://github.com/Almamu/sa_modern/pull/5119) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### Model frames named with a typo aren't found (DFT-30 wheel, Dumper suspension, Uranus tail lights, boat radars)
+
+- **Symptom:** the DFT-30 had no middle left wheel, the Dumper's suspension didn't move, the Uranus's tail light
+  coronas lit up inside the car, the Predator's and Tropic's radars didn't turn, the Dodo's elevator didn't move (and
+  the Sweeper's brushes couldn't be animated).
+- **Cause:** the vehicle frame tables name `wheel_lm_dummy`, `transmission_f`/`_r`, `taillights`/`taillights2`,
+  `misc_a`/`misc_b`, `boat_moving_hi` and `elevator_r`, but those models' frames are `wheel_lm`, `transmision_f`/`_r`,
+  `tailights`/`tailights2`, `misca`/`miscb`, `boat_moving` and `elevator`, and
+  `CClumpModelInfo::FindFrameFromNameWithoutIdCB` compares the names exactly (case aside).
+- **Fix (from SilentPatch, MIT, by Silent):** the compare also accepts those model names for the table's.
+- **Where:** `CClumpModelInfo::FindFrameFromNameWithoutIdCB`, `src/Game/ModelInfo/ClumpModelInfo.cpp`.
+- **PR / issue:** [#5120](https://github.com/Almamu/sa_modern/pull/5120) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; frame names read from the install's `gta3.img`;
+  not tried in game.
+- **Frame-rate related:** no.
+
+### Moving parts never move (Phoenix scoop, Sweeper brushes, Newsvan dish, plane flaps); engine parts turn with the engine off
+
+- **Symptom:** the Phoenix's hood scoop, the Sweeper's brushes, the Newsvan's dish, the Beagle's second elevator half
+  and the Stuntplane's upper ailerons never moved; BF Injection's, Bandito's and Hotknife's engine parts kept turning
+  with the engine off.
+- **Cause:** `CAutomobile::PreRender` and `CPlane::PreRender` have no code for those frames, and the engine parts'
+  rotation is the time step whether the engine runs or not.
+- **Fix (from SilentPatch, MIT, by Silent):** the scoop opens with the throttle and flutters, the brushes turn (engine
+  on) and the dish turns round; the Beagle's `gear_l` frame and the Stuntplane's `misc_a`/`misc_b` copy the rotation
+  of `elevator_r` and the ailerons; the engine parts' step is 0 with the engine off.
+- **Where:** `CAutomobile::PreRender`, `CPlane::PreRender`, `src/Game/Vehicles/Automobile.cpp`,
+  `src/Game/Vehicles/Planes.cpp`.
+- **PR / issue:** [#5121](https://github.com/Almamu/sa_modern/pull/5121) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### Weapons and the jetpack cast shadows
+
+- **Symptom:** a ped's shadow has empty hands, and CJ's has no jetpack.
+- **Cause:** `CRealTimeShadow::Update` renders only the ped's own clump into the shadow camera; the weapon and the
+  jetpack are clumps of their own, drawn later.
+- **Fix (from SilentPatch, MIT, by Silent):** `CShadowCamera::Update` takes the ped and also draws its weapon (where
+  `CPed::Render` would draw it, placed on its bone as `RenderWeaponPedsForPC` does, both guns of a pair) and its
+  jetpack.
+- **Where:** `CShadowCamera::Update`, `CRealTimeShadow::Update`, `src/Game/Renderer/RealTimeShadow.cpp`.
+- **PR / issue:** [#5122](https://github.com/Almamu/sa_modern/pull/5122) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### The Rhino has no lights
+
+- **Symptom:** the Rhino never showed its headlights, tail lights, coronas or beams.
+- **Cause:** `CAutomobile::PreRender` (`DoVehicleLights`) and `CAutomobile::Render` (`DoHeadLightBeam`) leave out
+  `MODEL_RHINO`, a III/Vice City leftover, though SA's Rhino model has its light positions.
+- **Fix (from SilentPatch, MIT, by Silent; contributed by rx):** the Rhino isn't left out.
+- **Where:** `CAutomobile::PreRender`, `CAutomobile::Render`, `src/Game/Vehicles/Automobile.cpp`.
+- **PR / issue:** [#5124](https://github.com/Almamu/sa_modern/pull/5124) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### The credits scale to the resolution
+
+- **Symptom:** at a higher resolution the credits are small and packed together, the roll takes longer, and
+  lines appear and vanish 20 pixels inside the screen's edges.
+- **Cause:** `CCredits::PrintCreditText` places and sizes the lines in pixels with numbers made for 640 x 448, and
+  draws a line only between 20 pixels from the top and 20 above the bottom.
+- **Fix (from SilentPatch, MIT, by Silent):** the lines are laid out on the 640 x 448 screen and scaled when printed
+  (font scale, position, the shadow's offset), and a line shows from 20 under the bottom edge to 1 from the top.
+- **Where:** `CCredits::PrintCreditText`, `CCredits::RenderCredits`, `src/Game/Renderer/credits_overlay.cpp`.
+- **PR / issue:** [#5125](https://github.com/Almamu/sa_modern/pull/5125) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### The heat haze and the underwater ripple scale to the resolution
+
+- **Symptom:** after a change of resolution in the menu the heat haze keeps the old resolution's size; under water,
+  the ripple has more, finer waves the higher the resolution.
+- **Cause:** `CSettings__SetCurrentVideoMode` sets the post effects up before the new size is in `RsGlobal`, and
+  `CPostEffects::HeatHazeFXInit` does nothing while the haze's type is unchanged; `UnderWaterRipple`'s sine runs over
+  the screen's rows in pixels.
+- **Fix (from SilentPatch, MIT, by Silent):** the size is set first and the haze's type forgotten, so it's set up again
+  for the new size; the ripple's frequency is scaled by 480 over the screen's height.
+- **Where:** `CSettings__SetCurrentVideoMode` (`src/Game/win/osw.cpp`, and the Linux port's
+  `port/linux/platform/osw_linux.cpp`), `CPostEffects::Render` (`src/Game/Renderer/PostEffects.cpp`).
+- **PR / issue:** [#5127](https://github.com/Almamu/sa_modern/pull/5127) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### Dual rear wheels don't show
+
+- **Symptom:** vehicles with dual rear wheels in their handling (the Yosemite, the Tanker and others) showed single
+  ones.
+- **Cause:** `CVehicleModelInfo::PreprocessHierarchy` sets the extra wheel's matrix to the identity and then moves it,
+  but leaves it marked as the identity (`rwMATRIXINTERNALIDENTITY`), so RenderWare skips the move and draws it inside
+  the other wheel; trailers also got only their rear wheels doubled.
+- **Fix (from SilentPatch, MIT, by Silent):** the mark is cleared after the move (`RwMatrixUpdate`), and a trailer
+  with the flag has all its wheels doubled.
+- **Where:** `CVehicleModelInfo::PreprocessHierarchy`, `src/Game/ModelInfo/VehicleModelInfo.cpp`.
+- **PR / issue:** [#5130](https://github.com/Almamu/sa_modern/pull/5130) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### The HUD's sprites and texts scale to the resolution
+
+- **Symptom:** at a higher resolution the lens flares, the heat-seeker's lock-on, the gamepad's aiming triangles and
+  the co-op crosshairs are small; the mission title and Mission Passed stay longer on wider screens (4.3 s more at
+  1920 wide); a text box's background hugs its text; after a script drew text, the radio station's name could wrap.
+- **Cause:** `CCoronas::Render` and `CWeaponEffects::Render` size those sprites in pixels; `CHud`'s big messages
+  wait for a cut slide-in to cross the screen in pixels; `CFont::GetTextRect` pads by 4 pixels;
+  `CAERadioTrackManager::DisplayRadioStationName` sets no centre size.
+- **Fix (from SilentPatch, MIT, by Silent; the text padding contributed there by Wesser):** the sizes and the padding
+  are scaled by the HUD's scale (the gamepad's triangles by the height), the slide-in crosses the 640-wide screen,
+  and the radio name is centred on the screen's width.
+- **Where:** `CCoronas::Render` (`src/Game/Renderer/Coronas.cpp`), `CWeaponEffects::Render`
+  (`src/Game/Weapons/WeaponEffects.cpp`), `CHud::DrawMissionTitle`, `CHud::DrawSuccessFailedMessage`
+  (`src/Game/FrontEnd/hud.cpp`), `CFont::GetTextRect` (`src/Game/Renderer/font.cpp`),
+  `CAERadioTrackManager::DisplayRadioStationName` (`src/Game/Audio/AERadioTrackManager.cpp`).
+- **PR / issue:** [#5131](https://github.com/Almamu/sa_modern/pull/5131) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
+- **Frame-rate related:** no.
+
+### The Quadbike: no wind on CJ's clothes, handlebars turning on their own
+
+- **Symptom:** riding a Quadbike, the wind didn't move CJ's clothes, and at low speed its handlebars turned when CJ's
+  hands didn't.
+- **Cause:** `CPed::PreRenderAfterTest` flaps the clothes on bikes and open-top cars only, and the Quadbike is
+  neither; `CBike::ProcessRiderAnims` eases the steering lean (which turns the Quadbike's handlebars) towards full
+  steer while the walk-back, drive-by or standstill animations have blended the steering ones out.
+- **Fix (from SilentPatch, MIT, by Silent; contributed by Wesser):** the Quadbike counts for the wind, and the
+  steering lean is 0 while those animations are on or under the foot-down speed.
+- **Where:** `CPed::PreRenderAfterTest`, `CBike::ProcessRiderAnims`, `src/Game/Peds/Ped.cpp`,
+  `src/Game/Vehicles/Bike.cpp`.
+- **PR / issue:** [#5132](https://github.com/Almamu/sa_modern/pull/5132) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### The radio change moves CJ's whole body, and plays in the Kart
+
+- **Symptom:** changing the radio station, CJ's whole body snapped to an ordinary car seat's pose in low cars, trucks,
+  standing boats and with the pro driving animations, and in the Kart he reached for a radio it doesn't have.
+- **Cause:** `CVehicle::ProcessDrivingAnims` blends in `ANIM_STD_CAR_RADIO`, a whole body animation, for every
+  vehicle.
+- **Fix (from SilentPatch, MIT, by Silent; contributed by Wesser, improved by B1ack_Wh1te):** no radio animation in
+  the Kart; elsewhere it moves only the head and the right arm and hand, and on a standing boat it isn't added to the
+  standing pose.
+- **Where:** `CVehicle::ProcessDrivingAnims`, `src/Game/Vehicles/Vehicle.cpp`.
+- **PR / issue:** [#5134](https://github.com/Almamu/sa_modern/pull/5134) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### A ped jumps at a van's rear doors; CJ sinks into a bike jumped on from the front
+
+- **Symptom:** a ped getting into a van's back moved sideways as the door animation started; CJ getting on a bike from
+  the front sank into it.
+- **Cause:** `CCarEnterExit::GetPositionToOpenCarDoor` tests the van's animation group against 101, `ANIM_VEH_VAN`'s
+  own number, where the handling's group counts from `ANIM_VEH_STD` (the van's is 13), so it kept the seat offset the
+  line-up during the animation leaves out; `CTaskUtilityLineUpPedWithCar::GetLocalPositionToOpenCarDoor` adds the
+  front animation's height offset where the walk-up position takes it off.
+- **Fix (from SilentPatch, MIT, by Silent; contributed by B1ack_Wh1te):** the van test compares `ANIM_VEH_STD` + the
+  group with `ANIM_VEH_VAN`, and the front line-up takes the height offset off.
+- **Where:** `CCarEnterExit::GetPositionToOpenCarDoor`, `CTaskUtilityLineUpPedWithCar::GetLocalPositionToOpenCarDoor`,
+  `src/Game/Task/TaskCarUtils.cpp`.
+- **PR / issue:** [#5135](https://github.com/Almamu/sa_modern/pull/5135) /
+  [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
+- **Frame-rate related:** no.
+
+### A car's rear left light ignores its own damage
+
+- **Symptom:** smashing a car's rear left corner leaves its left tail and brake light working; smashing the rear
+  right corner puts out both tail lights.
+- **Cause:** `CVehicle::DoVehicleLights` tests the right tail light's damage status for the rear left light too.
+- **Fix (from SilentPatch, MIT, by Silent):** the rear left light tests `LEFT_TAIL_LIGHT`.
+- **Where:** `CVehicle::DoVehicleLights`, `src/Game/Vehicles/Vehicle.cpp`.
+- **PR / issue:** [#5291](https://github.com/Almamu/sa_modern/pull/5291) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** compiled with the fixes (cl 13, and clang 21 for the Linux port); in the headless Linux port with the
+  scene hook, a probe smashing one tail light of a lit car at night: PC keeps both lit for the left and puts out both
+  for the right, the fix puts out only the smashed side's. The panel-to-light mapping was read in
+  `CDamageManager::ApplyDamage`. Not seen on screen.
+- **Frame-rate related:** no.
+
+### The moon has no phases
+
+- **Symptom:** the moon is always full, every night of the month.
+- **Cause:** `CClouds::Render` draws the moon in three steps: it marks the moon's square in the frame's alpha, takes away the alpha where the Earth's shadow is with a moving mask (particle.txd's `lunar`), and draws the moon only where alpha is left. The mask was blended additively, so it took nothing away.
+- **Fix (from SilentPatch, MIT, by Silent; by aap):** the mask replaces the frame's alpha and writes no colour (D3D9's colour write mask), with no alpha test. Needs 32-bit colour. The Linux, macOS and clang-built ports' renderer (RWMBR) gained a colour write mask (`rqColorWriteMask`) for it.
+- **Where:** `CClouds::Render`, `src/Game/Renderer/clouds.cpp`; RWMBR's `barstate.cpp` and its GL ES 2, Vulkan and Metal state; `port/linux/stubs/render_null.cpp`.
+- **PR / issue:** [#5300](https://github.com/Almamu/sa_modern/pull/5300) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
+- **Verified:** in the Linux port (Vulkan, lavapipe): a crescent on day 10 and the other phase on day 20, against a full moon without `GTA_FIXES`. The D3D9 exe was built with the fix but not run.
+- **Frame-rate related:** no.
+
+---
+
+[← Back to Fixes](Fixes)

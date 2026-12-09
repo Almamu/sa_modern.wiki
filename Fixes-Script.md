@@ -1,0 +1,211 @@
+[← Back to Fixes](Fixes)
+
+## Script fixes (main.scm and script.img)
+
+These are bugs in the game's own scripts. They aren't game code, so they aren't under `GTA_FIXES`. They're fixed in
+the scripts' source, [Almamu/sa_scm_sources](https://github.com/Almamu/sa_scm_sources), one commit per fix on top of
+the PC 1.0 base. `tools/build-scm.py` compiles them, and the release archives ship the fixed `data/script/main.scm`
+and `script.img`. The original game files are never patched at run time. Each entry is marked **script fix** and
+says whether old saves still load: a save stores the running scripts' positions in main.scm's main part.
+
+**Contents (16 entries)**
+
+- ["Sweet's Girl" locks up in the phone-call scene at high frame rates (script fix)](#sweets-girl-locks-up-in-the-phone-call-scene-at-high-frame-rates-script-fix)
+- [The pool game's shot is weak at high frame rates (script fix)](#the-pool-games-shot-is-weak-at-high-frame-rates-script-fix)
+- [The gym's level menu quits as soon as it opens at high frame rates (script fix)](#the-gyms-level-menu-quits-as-soon-as-it-opens-at-high-frame-rates-script-fix)
+- [The weights rep faster at high frame rates (script fix)](#the-weights-rep-faster-at-high-frame-rates-script-fix)
+- [The gym says "You have worked out enough for today" for good (script fix)](#the-gym-says-you-have-worked-out-enough-for-today-for-good-script-fix)
+- [A gym menu stays on screen after CJ dies on a machine (script fix)](#a-gym-menu-stays-on-screen-after-cj-dies-on-a-machine-script-fix)
+- [The Quadruple Insane Stunt Bonus can't be earned (script fix)](#the-quadruple-insane-stunt-bonus-cant-be-earned-script-fix)
+- ["Mountain Cloud Boys" freezes CJ on arriving at the meeting (script fix)](#mountain-cloud-boys-freezes-cj-on-arriving-at-the-meeting-script-fix)
+- [The driving and bike schools delete random objects of the map (script fix)](#the-driving-and-bike-schools-delete-random-objects-of-the-map-script-fix)
+- ["Air Raid" takes the player's heavy weapon (script fix)](#air-raid-takes-the-players-heavy-weapon-script-fix)
+- [Saving in Madd Dogg's mansion loses the basketball (script fix)](#saving-in-madd-doggs-mansion-loses-the-basketball-script-fix)
+- [Weapons given by scripts with 0 rounds are swapped by any pickup (script fix)](#weapons-given-by-scripts-with-0-rounds-are-swapped-by-any-pickup-script-fix)
+- [The strip clubs use up the ambient task sequences (script fix)](#the-strip-clubs-use-up-the-ambient-task-sequences-script-fix)
+- ["Ice Cold Killa"'s seagulls are made in Las Venturas (script fix)](#ice-cold-killas-seagulls-are-made-in-las-venturas-script-fix)
+- ["Catalyst"'s crates always fly at full power at high frame rates (script fix)](#catalysts-crates-always-fly-at-full-power-at-high-frame-rates-script-fix)
+- ["Home Invasion"'s noise meter empties too fast at high frame rates (script fix)](#home-invasions-noise-meter-empties-too-fast-at-high-frame-rates-script-fix)
+
+---
+
+### "Sweet's Girl" locks up in the phone-call scene at high frame rates (script fix)
+
+- **Symptom:** from about 55 fps, the camera never turns to Sweet after the SWEET5A cutscene. The widescreen bars stay and the player has no control.
+- **Cause:** the scene moves its camera only while the dialogue's line index is exactly 3, and later exactly 7. The dialogue spends a few frames on each line, so at high frame rates it's already past 3 when the scene's 2 s timer runs out.
+- **Fix (from SilentPatch, MIT, by Silent):** the tests are `>= 3` and `>= 7`, the same two opcodes SilentPatch patches.
+- **Where:** `sweet5.sc` (mission 18). Saves: unaffected (2 bytes changed, same size).
+- **PR / issue:** [sa_scm_sources#2](https://github.com/Almamu/sa_scm_sources/pull/2) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (cut1's analysis on #4956).
+- **Verified:** headless port, the mission launched from a save. At 140 fps the scene stayed stuck before the fix; after it, the scene reaches all its cameras at 140, 300 and uncapped. 25 fps is the same frame for frame.
+- **Frame-rate related:** yes.
+
+### The pool game's shot is weak at high frame rates (script fix)
+
+- **Symptom:** playing above 30 fps, CJ's shots barely move the balls: 0.11 m/s at 140 fps and 0.005 m/s uncapped, against 1.5 m/s at 25 fps for the same push.
+- **Cause:** POOL2 takes the shot's power from how far the drawn cue lags behind the player's push. The cue catches up a third of the gap once a frame, so the lag is a single frame's movement.
+- **Fix:** the cue's follow and the shot's test run in 40 ms steps of game time (a 25 fps frame), counted with `+=@`.
+- **Where:** `pool.sc`. Saves: unaffected (mission code only).
+- **PR / issue:** [sa_scm_sources#9](https://github.com/Almamu/sa_scm_sources/pull/9) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (pool1, #4956).
+- **Verified:** pool1's headless kit, a real game of pool: 1.45 m/s at 140 fps, 1.50 at 300, 1.51 uncapped. The 25 fps follow is the same frame for frame.
+- **Frame-rate related:** yes. At high rates the cue is drawn in 25 Hz steps.
+
+### The gym's level menu quits as soon as it opens at high frame rates (script fix)
+
+- **Symptom:** at high frame rates, pressing RETURN at a gym machine opens the menu and gets CJ straight off again.
+- **Cause:** RETURN quits once 20 frames have passed since CJ got on, and a normal key press lasts longer than 20 frames at those rates (67 ms at 300 fps).
+- **Fix:** the quit waits 800 ms of `TIMERB` instead, which is 20 frames at 25 fps.
+- **Where:** `gymbench.sc`, `gymbike.sc`, `gymdumb.sc`, `gymtread.sc`. Saves: unaffected (streamed scripts aren't saved).
+- **PR / issue:** [sa_scm_sources#3](https://github.com/Almamu/sa_scm_sources/pull/3) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (gym1, #4956).
+- **Verified:** gym1's headless kit on the treadmill. CJ now gets on with 400 ms at 60 fps, 120 ms at 300 and 40 ms uncapped; before the fix he didn't. 25 fps is unchanged.
+- **Frame-rate related:** yes.
+
+### The weights rep faster at high frame rates (script fix)
+
+- **Symptom:** at high frame rates the bench press and dumbbells give their muscle faster, reaching the day's limit up to 13% sooner.
+- **Cause:** the drawn lift catches up half its gap to the power bar once a frame, and each rep waits for it.
+- **Fix:** the catch-up runs in 40 ms steps of game time. A 5% difference is left at 300 fps: the machines' state tests still poll once a frame.
+- **Where:** `gymbench.sc`, `gymdumb.sc`. Saves: unaffected.
+- **PR / issue:** [sa_scm_sources#4](https://github.com/Almamu/sa_scm_sources/pull/4) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (gym1, #4956).
+- **Verified:** gym1's kit at 300 fps. Time to the day's limit: bench 58.9 → 63.4 s and dumbbells 54.1 → 58.7 s, against 67.0 and 62.0 s at 25 fps, where nothing changed.
+- **Frame-rate related:** yes.
+
+### The gym says "You have worked out enough for today" for good (script fix)
+
+- **Symptom:** after hitting the gym's daily limit on 30 December, the machines never let CJ on again. A limit hit on 5 December blocks 1-5 January.
+- **Cause:** the machines compare the date (day after OR month after the limit's day). The clock never reaches a month's 31st, so December ends on the 30th.
+- **Fix (from SilentPatch, MIT, by Silent):** the limit stores and compares the days passed (`GET_INT_STAT DAYS_PASSED`).
+- **Where:** the four gym scripts. Saves: load fine. A limit saved as a date usually lets CJ on at once.
+- **PR / issue:** [sa_scm_sources#10](https://github.com/Almamu/sa_scm_sources/pull/10) / [#5055](https://github.com/Almamu/sa_modern/issues/5055).
+- **Verified:** disassembly, checked against `CClock::Update`. Not played.
+- **Frame-rate related:** no.
+
+### A gym menu stays on screen after CJ dies on a machine (script fix)
+
+- **Symptom:** dying with a gym machine's level menu open leaves the menu on screen until a load, and uses up one of the menu system's two slots.
+- **Cause:** the menu loop's death exit has no `DELETE_MENU`.
+- **Fix:** the menu is deleted on that exit.
+- **Where:** the four gym scripts. Saves: unaffected.
+- **PR / issue:** [sa_scm_sources#13](https://github.com/Almamu/sa_scm_sources/pull/13) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (hairB; game side #5349).
+- **Verified:** disassembly. Not played.
+- **Frame-rate related:** no.
+
+### The Quadruple Insane Stunt Bonus can't be earned (script fix)
+
+- **Symptom:** a stunt jump is never more than a Triple Insane Stunt Bonus.
+- **Cause:** the height test (`> 4.0` m) runs after the height variable has been reused for the stats line's decimals, so it never passes.
+- **Fix (the bug from SilentPatch, MIT, by Silent):** the test runs while the variable is still the height. SilentPatch instead tests whole metres (> 4).
+- **Where:** `hj.sc` (main.scm's main part). Saves: unaffected (same size; nothing after it moves).
+- **PR / issue:** [sa_scm_sources#7](https://github.com/Almamu/sa_scm_sources/pull/7) / [#5055](https://github.com/Almamu/sa_modern/issues/5055).
+- **Verified:** headless port with an Infernus launched off the airport runway (11 m high, 219 m long, 2 rolls, 917° of spin). The same jump got 3 flags before the fix and 4 after.
+- **Frame-rate related:** no.
+
+### "Mountain Cloud Boys" freezes CJ on arriving at the meeting (script fix)
+
+- **Symptom:** arriving at the meeting by car, CJ sometimes stays frozen in place.
+- **Cause:** the meeting scene could start before the stage that gives back CJ's control had run, and starting the scene ends that stage.
+- **Fix (from SilentPatch, MIT, by Silent):** the scene also waits for that stage (`journey_audio_flag = 11`), the same condition SilentPatch adds.
+- **Where:** `wuzi1.sc`. Saves: unaffected.
+- **PR / issue:** [sa_scm_sources#5](https://github.com/Almamu/sa_scm_sources/pull/5) / [#5055](https://github.com/Almamu/sa_modern/issues/5055).
+- **Verified:** disassembly against SilentPatch's patch. Not played.
+- **Frame-rate related:** no.
+
+### The driving and bike schools delete random objects of the map (script fix)
+
+- **Symptom:** after a school lesson, objects of the map can vanish (the "blackboard glitch").
+- **Cause:** the cone cleanup deletes all 46 handles of a shared array, most of them stale handles from earlier lessons.
+- **Fix (from SilentPatch, MIT, by Silent; contributed by Wesser):** each school counts the cones it made and deletes only those.
+- **Where:** `farlie1.sc`, `bikesch.sc`. Saves: unaffected.
+- **PR / issue:** [sa_scm_sources#8](https://github.com/Almamu/sa_scm_sources/pull/8) / [#5055](https://github.com/Almamu/sa_modern/issues/5055).
+- **Verified:** disassembly. Not played.
+- **Frame-rate related:** no.
+
+### "Air Raid" takes the player's heavy weapon (script fix)
+
+- **Symptom:** after "Air Raid", the player's rocket launcher (or other heavy weapon) is gone.
+- **Cause:** the turret's minigun takes the heavy weapon slot, and detaching from the turret empties it.
+- **Fix (from SilentPatch, MIT, by Silent):** the weapon is kept at the mission's start and given back in the cleanup (after the detach, with its model loaded), unless CJ was wasted or busted.
+- **Where:** `zero1.sc`. Saves: unaffected.
+- **PR / issue:** [sa_scm_sources#15](https://github.com/Almamu/sa_scm_sources/pull/15) / [#5055](https://github.com/Almamu/sa_modern/issues/5055).
+- **Verified:** headless port, mission failed on the turret. Before the fix the slot held the minigun with 0 rounds; after it, the rocket launcher with 20.
+- **Frame-rate related:** no.
+
+### Saving in Madd Dogg's mansion loses the basketball (script fix)
+
+- **Symptom:** saving at the mansion makes the court's basketball disappear.
+- **Cause:** the save pickup and the place a save leaves CJ are on the court.
+- **Fix (from SilentPatch, MIT, by Silent):** both move beside the court, to SilentPatch's coordinates.
+- **Where:** `initial.sc`. Saves: they load, but **new games only** get the fix: a started game keeps the old place in its saved globals.
+- **PR / issue:** [sa_scm_sources#11](https://github.com/Almamu/sa_scm_sources/pull/11) / [#5055](https://github.com/Almamu/sa_modern/issues/5055).
+- **Verified:** byte-identical to SilentPatch's patch applied to the base.
+- **Frame-rate related:** no.
+
+### Weapons given by scripts with 0 rounds are swapped by any pickup (script fix)
+
+- **Symptom:** walking over a weapon pickup silently replaces, for example, the knife "Madd Dogg" gives CJ.
+- **Cause:** six `GIVE_WEAPON_TO_CHAR` calls give 0 rounds, and a slot with no rounds counts as empty to a pickup.
+- **Fix (from SilentPatch, MIT, by Silent):** those calls give 1 round.
+- **Where:** `mansion2.sc`, `casino6.sc`, `heist3.sc`, `GF_Date.sc`, `burg_brains.sc`. Saves: unaffected.
+- **PR / issue:** [sa_scm_sources#14](https://github.com/Almamu/sa_scm_sources/pull/14) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (spJ, #5007).
+- **Verified:** byte comparison: six 0 → 1.
+- **Frame-rate related:** no.
+
+### The strip clubs use up the ambient task sequences (script fix)
+
+- **Symptom:** after about 30 strip club visits, ambient scripts can no longer make task sequences.
+- **Cause:** the club's script opens three task sequences and clears only two.
+- **Fix:** it clears the third (the bouncer's).
+- **Where:** `Strip_ambience.sc`. Saves: unaffected.
+- **PR / issue:** [sa_scm_sources#12](https://github.com/Almamu/sa_scm_sources/pull/12) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (soakA; game side #5367, #5368).
+- **Verified:** disassembly.
+- **Frame-rate related:** no.
+
+### "Ice Cold Killa"'s seagulls are made in Las Venturas (script fix)
+
+- **Symptom:** no seagulls over the skylight in the "Ice Cold Killa" cutscene.
+- **Cause:** the first of SYND4's two `CREATE_BIRDS` calls gives X as 2682.42, where it means -2682.42, so the birds
+  are made in Las Venturas, far from the player. (The command's handler also read its floats as integers: game code,
+  fixed in [#5048](https://github.com/Almamu/sa_modern/pull/5048), under Gameplay and AI.)
+- **Fix (from SilentPatch, MIT, by Silent):** the X is -2682.42.
+- **Where:** `synd4.sc`. Saves: unaffected (one byte of `main.scm`, the float's sign).
+- **PR / issue:** [sa_scm_sources#1](https://github.com/Almamu/sa_scm_sources/pull/1) /
+  [#5055](https://github.com/Almamu/sa_modern/issues/5055).
+- **Verified:** headless port, SYND4 started from a save under gdb: `CBirds::CreateNumberOfBirds` got
+  `from 2682.42 1420.24 28` with the base, `from -2682.42 1420.24 28` (3 seagulls) with the fix.
+- **Frame-rate related:** no.
+
+### "Catalyst"'s crates always fly at full power at high frame rates (script fix)
+
+- **Symptom:** on the train in "Catalyst", every crate throw goes at full power above about 40 fps, so the crates fly
+  past Ryder instead of to him.
+- **Cause:** RYDER3 builds the throw's power bar by 5 once a frame while the button is held: full after 0.8 s at
+  25 fps, 0.34 s at 60 and 0.14 s at 140.
+- **Fix:** the bar builds in 40 ms steps of game time (a 25 fps frame), counted with `+=@`; a press's first frame makes
+  a step.
+- **Where:** `ryder3.sc` (mission 25). Saves: unaffected (mission code only; main.scm's main part is the same bytes).
+- **PR / issue:** [sa_scm_sources#16](https://github.com/Almamu/sa_scm_sources/pull/16) /
+  [#5055](https://github.com/Almamu/sa_modern/issues/5055) (#4956 row 23).
+- **Verified:** headless port, RYDER3 played from a save to the train, the button held 200/400/600/1000 ms: before
+  25/50/75/100 at 25 fps, 60/100/100/100 at 60 and 100 from 140 fps; after 25/50/75/100 at 25 fps and 30/55/80/100 at
+  60, 140, 300 and uncapped (25 fps sees a press a frame later).
+- **Frame-rate related:** yes.
+
+### "Home Invasion"'s noise meter empties too fast at high frame rates (script fix)
+
+- **Symptom:** in the Colonel's house in "Home Invasion", the noise meter hardly rises at high frame rates, so the
+  stealth part gets much easier.
+- **Cause:** GUNS1 decays the meter by 0.99 once a frame, PC's 25 fps tuning (22% a second there): 76% a second at
+  140 fps, nearly everything uncapped.
+- **Fix:** the decay runs in 40 ms steps of game time (a 25 fps frame), counted with `+=@`. The noise is still added
+  once a frame: each sound is an event the script hears in one frame only, at any rate.
+- **Where:** `ryder1.sc` (GUNS1, mission 24). Saves: unaffected (mission code only; main.scm's main part is the same
+  bytes).
+- **PR / issue:** [sa_scm_sources#17](https://github.com/Almamu/sa_scm_sources/pull/17) /
+  [#5055](https://github.com/Almamu/sa_modern/issues/5055) (#4956 row 24).
+- **Verified:** headless port, GUNS1 from a save with CJ in the house, a quiet sound every 500 ms for 5 s: the meter
+  peaked at 71.9 at 25 fps, 38.3 at 60, 16.9 at 140, 11.3 at 300 and stayed at 0 uncapped before; 71.5-72.2 at every
+  rate after (25 fps unchanged).
+- **Frame-rate related:** yes.
+
+---
+
+[← Back to Fixes](Fixes)

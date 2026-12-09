@@ -42,9 +42,11 @@ information. Apart from the fixed scripts and text data files, an archive has no
 
 ## On this wiki
 
-- **[[Fixes]]**: PC's own bugs and how they're fixed: crashes and hangs, gameplay and AI, camera, frame-rate
-  dependence, visuals, audio, menus. Also the script fixes and the data fixes.
-- **[[Port fixes|Port-fixes]]**: what makes the ports and the new renderers behave like PC.
+- **[[Fixes]]**: PC's own bugs and how they're fixed, one page per section:
+  [crashes and hangs](Fixes-Crashes-and-hangs), [gameplay and AI](Fixes-Gameplay-and-AI), [camera](Fixes-Camera),
+  frame-rate dependence (five pages, listed on [[Fixes]]), [visuals](Fixes-Visuals), [audio](Fixes-Audio),
+  [menus and files](Fixes-Menus-and-files), [script fixes](Fixes-Script) and [data fixes](Fixes-Data).
+- **[[Port fixes|Port-fixes]]**: what makes the ports and the new renderers behave like PC, one page per section.
 - **[Known issues kept as the original](Known-issues)**: original behaviour we know about but haven't changed yet.
 
 ## In the repository
