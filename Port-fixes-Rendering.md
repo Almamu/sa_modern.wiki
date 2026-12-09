@@ -2,8 +2,9 @@
 
 ## Rendering
 
-**Contents (12 entries)**
+**Contents (13 entries)**
 
+- [Widescreen: the world stretched on wide screens (Hor+ field of view)](#widescreen-the-world-stretched-on-wide-screens-hor-field-of-view)
 - [Peds and CJ invisible on 64-bit Windows](#peds-and-cj-invisible-on-64-bit-windows)
 - [Coronas cut off or hidden](#coronas-cut-off-or-hidden)
 - [The HUD's weapon icon disappears on the jet pack](#the-huds-weapon-icon-disappears-on-the-jet-pack)
@@ -18,6 +19,37 @@
 - [Periodic hitches on the Mac (Metal shader compiles)](#periodic-hitches-on-the-mac-metal-shader-compiles)
 
 ---
+
+### Widescreen: the world stretched on wide screens (Hor+ field of view)
+
+- **Symptom:** on a 16:9, 21:9 or 32:9 screen the world was 4:3's view stretched (PC's Widescreen row off), or a
+  fixed 16:9 that cut height (the row on). CJ and the cars looked wide, coronas oval.
+- **Cause:** `CameraSize` sets the view window from a 4:3 (or the row's 16:9) aspect, not the screen's; the frustum,
+  the 3rd-person aim, the sprites' screen size and the sky assume the same 4:3 width.
+- **Fix:** Display Setup's Widescreen row (off by default) now gives Hor+: 4:3's vertical field of view, the horizontal
+  one widened by the screen's aspect over 4:3's in the view window, the frustum, the aim, the camera collision, the
+  sprites and the sky. The cutscene borders are drawn either way.
+- **Where:** `src/Game/Renderer/Draw.cpp`, `src/Game/RwStuff/RwCam.cpp`, `src/Game/Core/Camera.cpp`, `player.cpp`,
+  `Sprite.cpp`, `occlusion.cpp`, `clouds.cpp`.
+- **PR / issue:** [#5557](https://github.com/Almamu/sa_modern/pull/5557) /
+  [#5554](https://github.com/Almamu/sa_modern/issues/5554).
+- **Verified:** the port at 1024x768, 1280x720, 2560x1080 and 3840x1080: off unchanged; on, 4:3 unchanged and wider
+  screens show more at the sides; the aim ray lands on the crosshair. In each grid, before is on the left (red
+  "BEFORE: widescreen off" caption) and after on the right (green "AFTER: widescreen on" caption), one row per
+  resolution:
+
+  On foot (before left, after right):
+
+  ![on foot](images/widescreen/step2-hor-plus/onfoot.jpg)
+
+  In a car (before left, after right):
+
+  ![car](images/widescreen/step2-hor-plus/car.jpg)
+
+  The intro cutscene (before left, after right):
+
+  ![cutscene](images/widescreen/step2-hor-plus/cutscene.jpg)
+- **Frame-rate related:** no.
 
 ### Peds and CJ invisible on 64-bit Windows
 
