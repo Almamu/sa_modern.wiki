@@ -429,6 +429,8 @@ For how the ports are built and what else they change, see
 - **Verified:** the x86 exe on a GTX 1050 laptop with a 1920x1080 desktop, first start (no `gta_sa.set`): before, 800x600
   chosen and no 16:9 size listed; after, 1920x1080 chosen, every size once.
 
+  Before (left, red BEFORE caption) and after (right, green AFTER caption):
+
   ![before and after](images/widescreen/pr5555/windows-dialog-before-after.png)
 - **Frame-rate related:** no.
 
