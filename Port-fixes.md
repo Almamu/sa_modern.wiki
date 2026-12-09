@@ -412,6 +412,26 @@ For how the ports are built and what else they change, see
 
 ## Settings and input
 
+### 16:9 and 21:9 resolutions missing on Windows; first start at 800x600 and 60 Hz
+
+- **Symptom:** the Windows exes' start-up dialog and Display Setup offered only 4:3, 5:4, 5:3 and 16:10 modes, so a
+  16:9 display (1280x720, 1366x768, 1600x900, 1920x1080, 2560x1440, 3840x2160) or a 21:9 one had none of its own
+  sizes. The menu also hid modes over a video-memory test. A first start picked 800x600, and every full-screen mode
+  ran at its lowest refresh rate of 60 Hz and up (a 144 Hz display at 60).
+- **Cause:** PC's `Resolutions` and `GetVideoModeStringArray_` test the height:width ratio against four fixed values
+  and the front buffer against 45 MB of DirectDraw's video-memory total; `DialogInitDialog` looks for 800x600x32;
+  `GetRefreshRate` takes the lowest rate.
+- **Fix:** every full-screen mode of 640x480 and up, each size and depth once; a first start takes the desktop's size
+  (the ports too); the refresh rate is the desktop's when the mode has it.
+- **Where:** `src/Game/win/osw.cpp`; `port/linux/platform/osw_linux.cpp`, `window_sdl2.cpp`.
+- **PR / issue:** [#5555](https://github.com/Almamu/sa_modern/pull/5555) /
+  [#5554](https://github.com/Almamu/sa_modern/issues/5554).
+- **Verified:** the x86 exe on a GTX 1050 laptop with a 1920x1080 desktop, first start (no `gta_sa.set`): before, 800x600
+  chosen and no 16:9 size listed; after, 1920x1080 chosen, every size once.
+
+  ![before and after](images/widescreen/pr5555/windows-dialog-before-after.png)
+- **Frame-rate related:** no.
+
 ### A pad's stick held itself down on 64-bit builds
 
 - **Symptom:** on x86-64 and arm64 with any pad attached, CJ ran off by himself, movies were skipped, and a teleported
