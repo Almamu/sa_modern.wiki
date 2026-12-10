@@ -2,11 +2,12 @@
 
 ## Crashes
 
-**Contents (3 entries)**
+**Contents (4 entries)**
 
 - [File calls on an invalid handle crash](#file-calls-on-an-invalid-handle-crash)
 - [Taking a photo crashes 64-bit builds](#taking-a-photo-crashes-64-bit-builds)
 - [Stack overflow in the gamma ramp's lock](#stack-overflow-in-the-gamma-ramps-lock)
+- [A renderer that crashed while starting locked out the device selection (Windows)](#a-renderer-that-crashed-while-starting-locked-out-the-device-selection-windows)
 
 ---
 
@@ -50,3 +51,25 @@
 ---
 
 [← Back to Port fixes](Port-fixes)
+
+### A renderer that crashed while starting locked out the device selection (Windows)
+
+- **Symptom:** on the Windows exes, if the saved renderer (OpenGL or Vulkan, say) crashed while it opened, the game
+  ended on every start before any window appeared. The device selection dialog, where another renderer can be chosen,
+  was never reached.
+- **Cause:** the dialog runs on the saved renderer's RenderWare driver, which is opened before it. The
+  "stopped the game while starting" note (from the registry's `RendererStarting`) was only shown inside that dialog.
+- **Fix:** when `RendererStarting` is still set at start, a message box says which renderer stopped the game, and that
+  start opens with Direct3D 9: the dialog appears with Direct3D 9 chosen and the note, so OK starts the game and the
+  other renderer can still be picked. If Direct3D 9 itself stopped, it is tried again and the message points to the
+  README's troubleshooting. `$GTASA_RENDERER` (d3d9, opengl, vulkan) picks the renderer for one start, as on Linux.
+  Manual reset: `reg delete "HKCU\Software\Rockstar North Ltd\GTA:San Andreas" /v Renderer /f`.
+- **Where:** `SelectSavedRenderer`, `CheckRendererCrash`, `src/Game/win/osw.cpp`; README.md and the Windows release
+  notes.
+- **PR / issue:** [#5601](https://github.com/Almamu/sa_modern/pull/5601) /
+  [#5600](https://github.com/Almamu/sa_modern/issues/5600).
+- **Verified:** on a Windows 11 laptop (GTX 1050), a crash simulated in the registry: before, no window; after, the
+  message, the dialog on Direct3D 9 with the note, and the game.
+
+  ![before/after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5600/rfix-before-after.png)
+- **Frame-rate related:** no.

@@ -21,7 +21,7 @@ The port fixes are listed on one page per section:
 | [Gameplay](Port-fixes-Gameplay) | Game behaviour that broke on the ports or 64-bit builds | 7 |
 | [Rendering](Port-fixes-Rendering) | The new renderers, 64-bit drawing, shadows, fog, coronas, resolution changes, widescreen | 15 |
 | [Audio](Port-fixes-Audio) | OpenAL and EAX reverb | 1 |
-| [Crashes](Port-fixes-Crashes) | Crashes found only on the ports or 64-bit builds | 3 |
+| [Crashes](Port-fixes-Crashes) | Crashes found only on the ports or 64-bit builds | 4 |
 | [Settings and input](Port-fixes-Settings-and-input) | Resolutions, pads, key bindings, languages and vertical sync | 5 |
 | [Building](Port-fixes-Building) | Building without the original SDKs | 2 |
 | **Total** | | **32** |
