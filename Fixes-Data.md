@@ -14,11 +14,18 @@ SilentPatch's fixes that are data bugs, timecyc.dat's and peds.ide's, moved here
 (#5544): the code that worked around them goes with [#5545](https://github.com/Almamu/sa_modern/pull/5545), so a
 player's own unfixed files behave as PC's.
 
-**Contents (3 entries)**
+**The texts** (`text/american.gxt`, `text/spanish.gxt`) are in sa_data_files as sources too: one UTF-8 file per GXT
+table under `text/<language>/` (base tag `pc-1.0-text`), which sa_modern's `tools/gxt.py` compiles into the release's
+`.gxt` files. The base compiles to PC 1.0's files byte for byte. French, German and Italian (not in the US release)
+keep their new texts in `text/<language>/additions.txt` until their base exists. Tracked in
+[#5562](https://github.com/Almamu/sa_modern/issues/5562).
+
+**Contents (4 entries)**
 
 - [The club's light beams cut away the dance marker (data fix)](#the-clubs-light-beams-cut-away-the-dance-marker-data-fix)
 - [timecyc.dat has no light multiplier and a broken rainy countryside evening (data fix)](#timecycdat-has-no-light-multiplier-and-a-broken-rainy-countryside-evening-data-fix)
 - [peds.ide gives four models wrong or no voices (data fix)](#pedside-gives-four-models-wrong-or-no-voices-data-fix)
+- [The Good Citizen Bonus has no text (data fix, text)](#the-good-citizen-bonus-has-no-text-data-fix-text)
 
 ---
 
@@ -74,6 +81,27 @@ player's own unfixed files behave as PC's.
 - **Verified:** headless Linux port, a scratch dump of every ped model's voices: the same 276 voice pairs with main's
   code fix and the 1.0 file as with no code fix and this file (WMYSGRD 203, BMYPIMP 33, SBFYSTR 94, SWFYSTR 126); no
   code fix with the 1.0 file gives -1, -1, 93, 125.
+- **Frame-rate related:** no.
+
+### The Good Citizen Bonus has no text (data fix, text)
+
+- **Symptom:** the Good Citizen Bonus's big message (re-enabled in [#5111](https://github.com/Almamu/sa_modern/pull/5111))
+  has no text of its own: the code's English fallback shows in every language.
+- **Cause:** `CCrime::ReportCrime` shows `TheText.Get("GOODBOY")`, and PC 1.0's `american.gxt` and `spanish.gxt` have no
+  `GOODBOY` key (as SilentPatch notes).
+- **Fix (text from SilentPatch, MIT, by Silent, for English):** a new key `GOODBOY` (`0xC5AC3009`) at the end of MAIN.
+  English is `$50 Good Citizen Bonus!`; Spanish is `^Bonificación de buen ciudadano: 50 $!` (`^` is the game's own ¡).
+  French (`Prime de bon citoyen : 50 $ !`), German (`Bonus für vorbildliche Bürger: 50 $!`) and Italian
+  (`Bonus buon cittadino: 50 $!`) wait in `additions.txt`.
+- **Where:** `text/american/MAIN.txt`, `text/spanish/MAIN.txt`, `text/{french,german,italian}/additions.txt`.
+- **PR / issue:** [sa_data_files#5](https://github.com/Almamu/sa_data_files/pull/5) (the sources:
+  [sa_data_files#4](https://github.com/Almamu/sa_data_files/pull/4); the tool and release:
+  [#5563](https://github.com/Almamu/sa_modern/pull/5563)) / [#5562](https://github.com/Almamu/sa_modern/issues/5562).
+- **Verified:** headless Linux port (x86-64), with game folder overlays that differ only in `text/`. A scratch hook has
+  the player hit a civilian fleeing a cop through `ReportCrime`'s own case. In Spanish the message changes from the
+  English fallback to the Spanish text; in English it's the same words, now from the GXT.
+
+  ![GOODBOY before and after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/text-fixes/goodboy-before-after.png)
 - **Frame-rate related:** no.
 
 ---
