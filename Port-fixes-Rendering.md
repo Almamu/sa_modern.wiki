@@ -2,7 +2,7 @@
 
 ## Rendering
 
-**Contents (16 entries)**
+**Contents (17 entries)**
 
 - [Widescreen: the HUD far out at the sides of wide screens](#widescreen-the-hud-far-out-at-the-sides-of-wide-screens)
 - [Widescreen: the menus and the map screen stretched on wide screens](#widescreen-the-menus-and-the-map-screen-stretched-on-wide-screens)
@@ -20,6 +20,7 @@
 - [Only part of the frame is colour-filtered after a resolution change (clang Windows exe)](#only-part-of-the-frame-is-colour-filtered-after-a-resolution-change-clang-windows-exe)
 - [The intro movies have red and blue swapped](#the-intro-movies-have-red-and-blue-swapped)
 - [Periodic hitches on the Mac (Metal shader compiles)](#periodic-hitches-on-the-mac-metal-shader-compiles)
+- [Smooth Gradients: colour banding in skies, fog and skin (a setting)](#smooth-gradients-colour-banding-in-skies-fog-and-skin-a-setting)
 
 ---
 
@@ -335,6 +336,55 @@
   minute and 100 ms on the first start (new pipeline states, which Metal also caches), and none on the second (worst
   18.9 ms).
 - **Frame-rate related:** no.
+
+---
+
+### Smooth Gradients: colour banding in skies, fog and skin (a setting)
+
+![BEFORE / AFTER: the night sky, Linux OpenGL](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/linux-gl-sky-night.png)
+
+- **Symptom:** visible bands in the sky's gradients, fog, dark scenes and on characters close up, on every renderer
+  (the user's report, #5614).
+- **Cause:** PC's own, not a port bug (#5614's measurements): the frame is 8 bits a channel, and
+  `CPostEffects::ColourFilter` adds the front buffer's copy to it twice, a gain of 1.5 to 2.1, which leaves 40-60% of
+  the levels empty; the brightness ramp then re-quantises it at 8 bits. The ports match PC's D3D9 to a quarter of a
+  level.
+- **Fix (a setting, off by default):** Display Setup > Advanced's **Smooth Gradients** row (`FED_SMG`, all five
+  languages). On, the back buffer and the camera textures the post effects copy it into are 16 bits a channel (unorm,
+  clamped as PC's 8-bit ones: the same maths at more precision), and the swap dithers the 8-bit output by up to one
+  level (the ports also read the gamma ramp at its 16 bits). Direct3D 9 draws into a 16-bit target standing in for
+  its back buffer and dithers it with a pixel shader at the flip. A device without 16-bit targets gets the dither
+  alone (GL, Vulkan) or PC's frame (D3D9), said by the trace and the diagnostics line. It applies at the next frame
+  on every renderer, with no restart, and is kept as `SmoothGradients` in settings.ini (the Windows registry). Off,
+  the picture is PC's, unchanged.
+- **Where:** `port/linux/renderer/glue/smooth_glsl.h`, `rwmbr_gl.cpp`, `rwmbr_os.cpp`, `rq/es2/RQES2Texture.cpp`,
+  `rq/vulkan/` (Device, State, Texture, GLSL), `rq/metal/`; `src/RenderWare/driver/d3d9/d3d9device.c`,
+  `src/Game/RwStuff/d3d9raster.c`; the row in `src/Game/FrontEnd/` (Frontend_PC.cpp's `GetSmoothGradients`).
+- **PR / issue:** the draft PR from [#5614](https://github.com/Almamu/sa_modern/issues/5614) (sa_data_files#11 for
+  the text).
+- **Verified:** Linux x86-64 GL and Vulkan (RX 5700 XT) and the Windows x86 exe's D3D9, GL and Vulkan (GTX 1050):
+  with the row on, the sky boxes' empty levels go from 8-39% to 0% and the steps of 2 or more from 24-79% to 0.1-0.6%,
+  CJ's vest at 23:30 from 38-54% empty to 0%; the look is otherwise unchanged (8x8 block means within 0.2-0.6 of a level).
+  Off, the main menu is identical to main's pixel for pixel, and the scenes' still parts too. The menu's toggle switched
+  each Windows renderer at once. Not yet run on a Mac (Metal builds in CI).
+
+  Crops are contrast-stretched alike (the bands show), and point-scaled:
+
+  ![BEFORE / AFTER: the sunset sky, Linux OpenGL](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/linux-gl-sky-sunset.png)
+  ![BEFORE / AFTER: CJ at night, Linux OpenGL](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/linux-gl-cj-night.png)
+  ![BEFORE / AFTER: CJ at night, real contrast](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/linux-gl-cj-night-plain.png)
+  ![BEFORE / AFTER: CJ close up, Linux OpenGL](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/linux-gl-cj-close.png)
+  ![BEFORE / AFTER: the sunset sky, Windows Direct3D 9](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/win-d3d9-sky-sunset.png)
+  ![BEFORE / AFTER: CJ at night, Windows Direct3D 9](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/win-d3d9-cj-night.png)
+  ![BEFORE / AFTER: the night sky, Windows Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/win-vulkan-sky-night.png)
+  ![BEFORE / AFTER: the night sky, Linux Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/linux-vulkan-sky-night.png)
+  ![BEFORE / AFTER: CJ at night, Linux Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/linux-vulkan-cj-night.png)
+  ![BEFORE / AFTER: the night sky, Windows Direct3D 9](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/win-d3d9-sky-night.png)
+  ![BEFORE / AFTER: CJ close up, Windows Direct3D 9](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/win-d3d9-cj-close.png)
+  ![BEFORE / AFTER: CJ at night, Windows OpenGL](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/win-opengl-cj-night.png)
+  ![BEFORE / AFTER: the menu row](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/menu-before-after.png)
+- **Frame-rate related:** a little: the 16-bit targets cost bandwidth (Windows Vulkan on the GTX 1050 at 1920x1080:
+  200-246 fps off, 173-237 on; see the PR).
 
 ---
 
