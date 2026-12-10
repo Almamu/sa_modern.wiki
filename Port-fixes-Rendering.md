@@ -2,8 +2,9 @@
 
 ## Rendering
 
-**Contents (15 entries)**
+**Contents (16 entries)**
 
+- [Widescreen: the HUD far out at the sides of wide screens](#widescreen-the-hud-far-out-at-the-sides-of-wide-screens)
 - [Widescreen: the menus and the map screen stretched on wide screens](#widescreen-the-menus-and-the-map-screen-stretched-on-wide-screens)
 - [Widescreen: the HUD, loading screens and movies stretched on wide screens](#widescreen-the-hud-loading-screens-and-movies-stretched-on-wide-screens)
 - [Widescreen: the world stretched on wide screens (Hor+ field of view)](#widescreen-the-world-stretched-on-wide-screens-hor-field-of-view)
@@ -21,6 +22,48 @@
 - [Periodic hitches on the Mac (Metal shader compiles)](#periodic-hitches-on-the-mac-metal-shader-compiles)
 
 ---
+
+### Widescreen: the HUD far out at the sides of wide screens
+
+- **Symptom:** after the HUD stopped stretching (below), it was anchored to the screen's edges: on 21:9 or 32:9 the
+  radar, the money, the weapon and the wanted stars sat far out at the sides, out of view. The text-only loading
+  screens (`MessageScreen`, TxdLoad's progress screen) still stretched.
+- **Cause:** each element kept its place measured from the left or right edge of the whole screen (`HUD_X`,
+  `HUD_RIGHT_X` on a 4:3-shaped scale).
+- **Fix:** always on: the HUD and every in-game 2D element (radar, player info, stars, vehicle and area names, timers,
+  help box, subtitles, mission text, crosshairs and scopes, the scripts' text, rectangles, sprites and menus), the
+  loading screens, `MessageScreen` and TxdLoad's screen are laid out as on PC and drawn as a 4:3 screen in the middle,
+  through the same 2D transform as the menus (`CSprite2d::BeginCentred43`). The 3D world still fills the screen. The
+  cutscene borders, the scopes' black surround, the fades, a script's full-screen rectangle, the video cameras'
+  overlays and the loading screens' black sides still cover the whole screen. The 3rd-person aim follows the crosshair
+  into the box. At 4:3 nothing changes.
+- **Where:** `src/Game/Renderer/sprite2d.cpp`, `Sprite.cpp`, `specialfx.cpp`, `src/Game/Core/Main.cpp`
+  (`Render2dStuff`), `Camera.cpp` (the aim), `dma.h`, `src/Game/FrontEnd/hud.cpp`, `loadingscreen.cpp`,
+  `Frontend.cpp` (`MessageScreen`), `src/Game/RwStuff/TxdLoad.cpp`, the scripts' commands.
+- **PR / issue:** [#5573](https://github.com/Almamu/sa_modern/pull/5573) /
+  [#5554](https://github.com/Almamu/sa_modern/issues/5554).
+- **Verified:** the port at 1280x720, 2560x1080 and 3840x1080 (1024x768 unchanged); the aim's ray lands on the
+  crosshair at every size. Before is on the left (red "BEFORE" caption: edge-anchored HUD), after on the right (green
+  "AFTER" caption: centred 4:3), one row per resolution.
+
+  On foot (before left, after right):
+
+  ![on foot](images/widescreen/step5-hud-centred/onfoot.jpg)
+
+  In a car (before left, after right):
+
+  ![car](images/widescreen/step5-hud-centred/car.jpg)
+
+  Sniper scope (before left, after right):
+
+  ![sniper](images/widescreen/step5-hud-centred/sniper.jpg)
+
+  Message screen (before left, after right):
+
+  ![message screen](images/widescreen/step5-hud-centred/msgscreen.jpg)
+
+  Videos (after): [16:9](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/widescreen/step5-hud-centred/after-16x9-1280x720.mp4), [21:9](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/widescreen/step5-hud-centred/after-21x9-2560x1080.mp4).
+- **Frame-rate related:** no.
 
 ### Widescreen: the menus and the map screen stretched on wide screens
 
