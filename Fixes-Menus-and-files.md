@@ -2,7 +2,7 @@
 
 ## Menus and files
 
-**Contents (6 entries)**
+**Contents (7 entries)**
 
 - ["New game" leaves the working directory in the user's folder](#new-game-leaves-the-working-directory-in-the-users-folder)
 - [A language without its .gxt crashes at start](#a-language-without-its-gxt-crashes-at-start)
@@ -10,6 +10,7 @@
 - [A save with another number of gang tags fails to load](#a-save-with-another-number-of-gang-tags-fails-to-load)
 - [The stats' units: feet too long, the weight in kg wrong, stats.html's headings swapped](#the-stats-units-feet-too-long-the-weight-in-kg-wrong-statshtmls-headings-swapped)
 - [The map screen's cursor and the menus' line wraps scale to the resolution](#the-map-screens-cursor-and-the-menus-line-wraps-scale-to-the-resolution)
+- [The title shown through a game's load instead of the loading screens](#the-title-shown-through-a-games-load-instead-of-the-loading-screens)
 
 ---
 
@@ -99,6 +100,31 @@
 - **PR / issue:** [#5129](https://github.com/Almamu/sa_modern/pull/5129) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** compiled with the fixes (cl 13, and clang 21 in the Linux port); not checked in game.
 - **Frame-rate related:** no.
+
+### The title shown through a game's load instead of the loading screens
+
+- **Symptom:** after a fast start-up (the movies and the title skipped, or a high refresh rate), starting a new game
+  or loading a save showed the title splash (the "GTA San Andreas" logo with the legal text) through the whole load,
+  with no loading screen or bar. It stayed on screen until the game's first frame.
+- **Cause:** `CLoadingScreen::NewChunkLoaded` moves from the title to the first loading screen only once 5.5 s have
+  passed since `CLoadingScreen::Init`, which runs before the start-up's load. On PC at 60 Hz, the title's frame-counted
+  fades and hold (about 5 s) and the menu always used that time up. The skip ([#5539](https://github.com/Almamu/sa_modern/issues/5539)),
+  or a refresh fast enough to run those frames sooner, reaches the game's load within the 5.5 s. The load's last
+  change then faded the title in again, not out, because `m_bFadeInNextSplashFromBlack` was still set from the
+  title's fade out.
+- **Fix:** the title's time counts as passed once it has faded out, so a game's load starts on a loading screen. The
+  rest is PC's.
+- **Where:** `CLoadingScreen::DoPCTitleFadeOut`, `src/Game/FrontEnd/loadingscreen.cpp`.
+- **PR / issue:** [#5618](https://github.com/Almamu/sa_modern/pull/5618) / [#5617](https://github.com/Almamu/sa_modern/issues/5617).
+- **Verified:** headless x86-64 Linux port (Vulkan, lavapipe, 800x600), with keys pressed through the start-up. New
+  Game and Load Game were each run with the frame limiter off and on. Before the fix all four runs showed the title
+  through the load; after it, all four showed a loading screen. v0.2.1 and v0.2.2 show the title too.
+- **Frame-rate related:** yes: the title's hold and fades are counted in frames.
+
+![Load Game, before and after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5617/load-grid.png)
+![New Game, before and after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5617/newgame-grid.png)
+
+Videos: [Load Game](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5617/load-before-after.mp4), [New Game](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5617/new-before-after.mp4).
 
 ---
 
