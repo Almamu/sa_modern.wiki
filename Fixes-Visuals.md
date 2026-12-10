@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (40 entries)**
+**Contents (41 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -44,6 +44,7 @@
 - [A ped jumps at a van's rear doors; CJ sinks into a bike jumped on from the front](#a-ped-jumps-at-a-vans-rear-doors-cj-sinks-into-a-bike-jumped-on-from-the-front)
 - [A car's rear left light ignores its own damage](#a-cars-rear-left-light-ignores-its-own-damage)
 - [The moon has no phases](#the-moon-has-no-phases)
+- [A loaded replay's bikes, helicopters, planes and trains pop in late](#a-loaded-replays-bikes-helicopters-planes-and-trains-pop-in-late)
 
 ---
 
@@ -626,6 +627,19 @@
 - **Where:** `CClouds::Render`, `src/Game/Renderer/clouds.cpp`; RWMBR's `barstate.cpp` and its GL ES 2, Vulkan and Metal state; `port/linux/stubs/render_null.cpp`.
 - **PR / issue:** [#5300](https://github.com/Almamu/sa_modern/pull/5300) / [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** in the Linux port (Vulkan, lavapipe): a crescent on day 10 and the other phase on day 20, against a full moon without `GTA_FIXES`. The D3D9 exe was built with the fix but not run.
+- **Frame-rate related:** no.
+
+### A loaded replay's bikes, helicopters, planes and trains pop in late
+
+- **Symptom:** when a replay is played from the file (or as an instant replay once their models have streamed out), its BMXs, helicopters, planes and trains are missing for the first half-second to two seconds, then pop in. Ambient police helicopters, planes and BMX riders are in most recordings.
+- **Cause:** before playback, `CReplay::StreamAllNecessaryCarsAndPeds` loads the models of the car, motorbike and new-ped packets, but not those of the BMX, heli, plane and train packets. Playback skips a vehicle whose model isn't loaded, and only then asks for it.
+- **Fix:** the BMX, heli, plane and train packets' models are loaded before playback too.
+- **Where:** `CReplay::StreamAllNecessaryCarsAndPeds`, `src/Game/Control/replay.cpp`.
+- **PR / issue:** [#5626](https://github.com/Almamu/sa_modern/pull/5626) / [#4427](https://github.com/Almamu/sa_modern/issues/4427).
+- **Verified:** in the Linux port (GL, llvmpipe, 30 fps steps), replays were recorded at Grove Street (a BMX, a Maverick and a Dodo) and at Unity Station (a train), then loaded in a new game with those models flushed. Before the fix the vehicles first appeared at playback frames 11-68; after it, at frame 0. A car/ped-only replay requests the same models and plays back the same before and after.
+
+  ![BEFORE / AFTER: Grove Street, playback frames 5-60](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/4427/fixf-grove-before-after.png)
+  ![BEFORE / AFTER: Unity Station's train, playback frames 10-60](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/4427/fixf-train-before-after.png)
 - **Frame-rate related:** no.
 
 ---

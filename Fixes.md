@@ -34,9 +34,9 @@ The fixes are listed on one page per section:
 | [&nbsp;&nbsp;Camera and cutscenes](Fixes-Timing-Camera-and-cutscenes) | The pad, mouse, cinematic and idle cameras; cutscene timing | 7 |
 | [&nbsp;&nbsp;Effects and sound](Fixes-Timing-Effects-and-sound) | Rain, smoke, splashes, the lock-on marker; sound pitch and silence | 9 |
 | [&nbsp;&nbsp;Game clock, scripts and minigames](Fixes-Timing-Clock-and-minigames) | The frame limiter, the game clock, countdowns, scripted doors, pool and dance | 6 |
-| [Visuals](Fixes-Visuals) | Rendering, lighting, shadows, models and their moving parts, animations, the HUD and resolution scaling | 40 |
+| [Visuals](Fixes-Visuals) | Rendering, lighting, shadows, models and their moving parts, animations, the HUD and resolution scaling | 41 |
 | [Audio](Fixes-Audio) | User tracks, speech and voices, the police scanner, the beat minigames | 15 |
 | [Menus and files](Fixes-Menus-and-files) | New game, languages, saves, the stats and the menus' scaling, the loading screens | 7 |
 | [Script fixes (main.scm and script.img)](Fixes-Script) | Bugs in the game's own scripts, fixed in sa_scm_sources | 16 |
 | [Data fixes (the text data files)](Fixes-Data) | Bugs in the .dat, .ide, .ipl and other text files, and the texts (GXT), fixed in sa_data_files | 4 |
-| **Total** | | **177** |
+| **Total** | | **178** |
