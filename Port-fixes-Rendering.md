@@ -2,8 +2,9 @@
 
 ## Rendering
 
-**Contents (18 entries)**
+**Contents (19 entries)**
 
+- [Widescreen: the minigames' full-screen screens show the world at the sides](#widescreen-the-minigames-full-screen-screens-show-the-world-at-the-sides)
 - [Widescreen: the HUD far out at the sides of wide screens](#widescreen-the-hud-far-out-at-the-sides-of-wide-screens)
 - [Widescreen: the menus and the map screen stretched on wide screens](#widescreen-the-menus-and-the-map-screen-stretched-on-wide-screens)
 - [Widescreen: the HUD, loading screens and movies stretched on wide screens](#widescreen-the-hud-loading-screens-and-movies-stretched-on-wide-screens)
@@ -24,6 +25,46 @@
 - [A property's price over its pickup drawn dark and outlined](#a-propertys-price-over-its-pickup-drawn-dark-and-outlined)
 
 ---
+
+### Widescreen: the minigames' full-screen screens show the world at the sides
+
+- **Symptom:** on a wide screen, a minigame's own full-screen picture sat in the 4:3 box in the middle with the 3D
+  world at its sides, and what it draws past PC's screen (the bee game's sky, Duality's and Go Go Space Monkey's tiles,
+  enemies flying in) showed there too: the arcade games, video poker (blue sides), the Inside Track betting screen, the
+  bike, boat, driving and flight schools' menus and the airport's ticket machine.
+- **Cause:** the HUD's 4:3 box (below) takes the scripts' sprites and rectangles in; only a rectangle across the whole
+  screen still covered it.
+- **Fix:** always on: when a script's opaque sprites and rectangles cover the 640 x 448 screen between them (tiles
+  included), the sides outside the box are black for that frame, drawn over them as the menus' are. Normal play, the
+  table games (blackjack, roulette, slots, pool) and the lowrider and dance contests keep the world at the sides. At
+  4:3 nothing changes.
+- **Where:** `src/Game/Control/script.cpp` (`CTheScripts::DrawScriptSpritesAndRectangles`).
+- **PR / issue:** [#5633](https://github.com/Almamu/sa_modern/pull/5633) /
+  [#5632](https://github.com/Almamu/sa_modern/issues/5632).
+- **Verified:** the Linux port at 1280x720 and 2560x1080, each screen reached with a test script; 1024x768 unchanged
+  (0 pixels apart). Before is on the left (red "BEFORE"), after on the right (green "AFTER"), 16:9 on top, 21:9 below.
+
+  Let's Get Ready to Bumble:
+
+  ![Let's Get Ready to Bumble](images/5632/bee-play.jpg)
+
+  Go Go Space Monkey:
+
+  ![Go Go Space Monkey](images/5632/monkey-play.jpg)
+
+  Video poker:
+
+  ![Video poker](images/5632/videopoker.jpg)
+
+  Bike school's menu:
+
+  ![Bike school's menu](images/5632/bikeschool.jpg)
+
+  Normal play (unchanged):
+
+  ![Normal play (unchanged)](images/5632/normal-play-unchanged.jpg)
+
+- **Frame-rate related:** no.
 
 ### Widescreen: the HUD far out at the sides of wide screens
 
