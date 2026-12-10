@@ -116,20 +116,29 @@ Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-
   second go up with the frame rate too.
 - **Cause:** `CWeapon::Fire` gives these three no firing timer, so they fire every frame they're held, each frame a
   shot (`CShotInfo`, which does the damage, paint and extinguishing) and a round of ammo.
-- **Fix:** `CWeapon::FireAreaEffect` makes its shot, and `CWeapon::Fire` takes the round, only on a frame that starts
-  a new 40 ms of game time: 25 a second at every rate, as at 25 fps. The spray's particles still follow the aim every
-  frame. Each extinguisher shot puts out the water for the whole 40 ms it stands for (`CShotInfo::Update`, #5604).
+- **Fix:** `CWeapon::FireAreaEffect` makes its shot, and `CWeapon::Fire` takes the round, only when one is due: the
+  game clock in another 40 ms than the last shot's (`CWeapon::IsAreaEffectShotDue`, the last shot's time in
+  `m_nTimer`): 25 a second at every rate, as at 25 fps. The spray's particles still follow the aim every frame. (#5000
+  made the shot on a frame that starts a new 40 ms, but the player's use-gun task fires these weapons on its anim's
+  loop, every frame at 25-30 fps but about 63 frames a second at 300 fps, so a player got 10-13 shots a second at
+  140 fps and 4-5 uncapped: #5615.) Each extinguisher shot puts out the water for the whole 40 ms it stands for (`CShotInfo::Update`, #5604).
   PC's extinguishing was already the same at every rate, 2 of a fire's strength a second. Without this part (#5000
   alone) the extinguisher put out only `50 / fps` a second, so above about 500 fps fires never went out and Burning
   Desire couldn't be finished (#5603).
 - **Where:** `CWeapon::FireAreaEffect`, `CWeapon::Fire`, `src/Game/Weapons/Weapon.cpp`; `CShotInfo::Update`,
   `src/Game/Weapons/ShotInfo.cpp`.
-- **PR / issue:** [#5000](https://github.com/Almamu/sa_modern/pull/5000), [#5604](https://github.com/Almamu/sa_modern/pull/5604) /
+- **PR / issue:** [#5000](https://github.com/Almamu/sa_modern/pull/5000), [#5604](https://github.com/Almamu/sa_modern/pull/5604),
+  [#5615](https://github.com/Almamu/sa_modern/pull/5615) /
   [#4956](https://github.com/Almamu/sa_modern/issues/4956), [#5603](https://github.com/Almamu/sa_modern/issues/5603).
 - **Verified:** the scene hook, CJ spraying at Grove Street, headless Linux port. Rounds a second: PC 24.3 / 29.3 /
   120 / 234 / 500 at 25 / 30 / 140 / 300 fps / uncapped; with the fix 24.3-25.0 at every rate. A strength-3 script
   fire sprayed on the x86-64 port (Vulkan) goes out after about 2.1 s of spraying at both 30 fps and uncapped (~480 fps).
-  With #5000 alone, at ~480 fps it was still burning after 30 s.
+  With #5000 alone, at ~480 fps it was still burning after 30 s. Against the 1.0 exe (#5615): a test main.scm's
+  script fires on the spray's line, CJ holding the fire key, the 1.0 exe under wine with its frame limiter (25 fps)
+  and the x86-64 port: strength 3 / 2 / 1 went out in 1.3-1.6 / 0.9-1.0 / 0.4-0.5 s on 1.0, the same at 25-30 fps
+  before, 2.7-3.5 / 2.0-2.7 / 0.9-1.4 s at 140 fps and 9-11.5 / 6 / 1.8-3.3 s uncapped before #5615, and
+  1.4-1.5 / 0.9-1.0 / 0.3-0.5 s at every rate after.
+  ![1.0 / BEFORE / AFTER](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5603/extinguisher-1.0-before-after.jpg)
 - **Frame-rate related:** yes.
 
 ### The parachute comes down slower at high frame rates
