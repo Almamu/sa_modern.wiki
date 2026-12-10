@@ -2,7 +2,7 @@
 
 ## Rendering
 
-**Contents (17 entries)**
+**Contents (18 entries)**
 
 - [Widescreen: the HUD far out at the sides of wide screens](#widescreen-the-hud-far-out-at-the-sides-of-wide-screens)
 - [Widescreen: the menus and the map screen stretched on wide screens](#widescreen-the-menus-and-the-map-screen-stretched-on-wide-screens)
@@ -21,6 +21,7 @@
 - [The intro movies have red and blue swapped](#the-intro-movies-have-red-and-blue-swapped)
 - [Periodic hitches on the Mac (Metal shader compiles)](#periodic-hitches-on-the-mac-metal-shader-compiles)
 - [Smooth Gradients: colour banding in skies, fog and skin (a setting)](#smooth-gradients-colour-banding-in-skies-fog-and-skin-a-setting)
+- [A property's price over its pickup drawn dark and outlined](#a-propertys-price-over-its-pickup-drawn-dark-and-outlined)
 
 ---
 
@@ -386,6 +387,29 @@
   ![AFTER: a fresh user folder, on by default](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/menu-fresh-default-on.png)
 - **Frame-rate related:** a little: the 16-bit targets cost bandwidth (Windows Vulkan on the GTX 1050 at 1920x1080:
   200-246 fps off, 173-237 on; see the PR).
+
+### A property's price over its pickup drawn dark and outlined
+
+- **Symptom:** the price over a property for sale (the "$30000" over the Santa Maria Beach house's pickup) was drawn,
+  from time to time, dark, opaque and with a black outline, where 1.0 draws a translucent pink that fades with
+  distance. The number itself was right. From v0.2.2.
+- **Cause:** `CPickups::RenderPickUpText` sets the colour, scale, style and alignment but not the outline, drop shadow
+  or the font's other settings: it prints with whatever the last text left. PC printed it at the top of
+  `Render2dStuff`, ahead of the HUD; the widescreen HUD box (#5573) moved it after the HUD, so it took the HUD's last
+  text's settings, the outline among them.
+- **Fix:** it is still printed after the HUD (outside the 4:3 box), but with the font settings as they stood where PC
+  printed it (a copy of `CFont::Details` taken there); the HUD's settings are put back after it.
+- **Where:** `src/Game/Core/Main.cpp` (`Render2dStuff`), `src/Game/Renderer/font.cpp` / `font.h`
+  (`CFont::GetDetails`, `SetDetails`).
+- **PR / issue:** [#5625](https://github.com/Almamu/sa_modern/pull/5625) /
+  [#5624](https://github.com/Almamu/sa_modern/issues/5624).
+- **Verified:** a test script putting CJ at three Los Santos properties for sale, on the US 1.0 exe under wine and on
+  the x86-64 Linux port (Vulkan, 1024x768), main and the fix: the fix draws the price as 1.0 at every frame sampled.
+
+  ![PC 1.0 / BEFORE / AFTER: the price zoomed](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5624/price-before-after.png)
+  ![PC 1.0 / BEFORE / AFTER: the Verona Beach apartment](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5624/full-ven.png)
+
+  Clips: [BEFORE](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5624/beach-before.mp4), [AFTER](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5624/beach-after.mp4).
 
 ---
 
