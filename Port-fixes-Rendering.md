@@ -360,7 +360,7 @@
 - **Where:** `port/linux/renderer/glue/smooth_glsl.h`, `rwmbr_gl.cpp`, `rwmbr_os.cpp`, `rq/es2/RQES2Texture.cpp`,
   `rq/vulkan/` (Device, State, Texture, GLSL), `rq/metal/`; `src/RenderWare/driver/d3d9/d3d9device.c`,
   `src/Game/RwStuff/d3d9raster.c`; the row in `src/Game/FrontEnd/` (Frontend_PC.cpp's `GetSmoothGradients`).
-- **PR / issue:** the draft PR from [#5614](https://github.com/Almamu/sa_modern/issues/5614) (sa_data_files#11 for
+- **PR / issue:** [#5616](https://github.com/Almamu/sa_modern/pull/5616) (draft) / [#5614](https://github.com/Almamu/sa_modern/issues/5614) (sa_data_files#11 for
   the text).
 - **Verified:** Linux x86-64 GL and Vulkan (RX 5700 XT) and the Windows x86 exe's D3D9, GL and Vulkan (GTX 1050):
   with the row on, the sky boxes' empty levels go from 8-39% to 0% and the steps of 2 or more from 24-79% to 0.1-0.6%,
