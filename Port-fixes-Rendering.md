@@ -349,14 +349,14 @@
   `CPostEffects::ColourFilter` adds the front buffer's copy to it twice, a gain of 1.5 to 2.1, which leaves 40-60% of
   the levels empty; the brightness ramp then re-quantises it at 8 bits. The ports match PC's D3D9 to a quarter of a
   level.
-- **Fix (a setting, off by default):** Display Setup > Advanced's **Smooth Gradients** row (`FED_SMG`, all five
+- **Fix (a setting, on by default):** Display Setup > Advanced's **Smooth Gradients** row (`FED_SMG`, all five
   languages). On, the back buffer and the camera textures the post effects copy it into are 16 bits a channel (unorm,
   clamped as PC's 8-bit ones: the same maths at more precision), and the swap dithers the 8-bit output by up to one
   level (the ports also read the gamma ramp at its 16 bits). Direct3D 9 draws into a 16-bit target standing in for
   its back buffer and dithers it with a pixel shader at the flip. A device without 16-bit targets gets the dither
   alone (GL, Vulkan) or PC's frame (D3D9), said by the trace and the diagnostics line. It applies at the next frame
-  on every renderer, with no restart, and is kept as `SmoothGradients` in settings.ini (the Windows registry). Off,
-  the picture is PC's, unchanged.
+  on every renderer, with no restart, and is kept as `SmoothGradients` in settings.ini (the Windows registry); it's
+  on by default (the user's choice after testing it), `SmoothGradients=0` is off, and off is PC's picture, unchanged.
 - **Where:** `port/linux/renderer/glue/smooth_glsl.h`, `rwmbr_gl.cpp`, `rwmbr_os.cpp`, `rq/es2/RQES2Texture.cpp`,
   `rq/vulkan/` (Device, State, Texture, GLSL), `rq/metal/`; `src/RenderWare/driver/d3d9/d3d9device.c`,
   `src/Game/RwStuff/d3d9raster.c`; the row in `src/Game/FrontEnd/` (Frontend_PC.cpp's `GetSmoothGradients`).
@@ -383,6 +383,7 @@
   ![BEFORE / AFTER: CJ close up, Windows Direct3D 9](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/win-d3d9-cj-close.png)
   ![BEFORE / AFTER: CJ at night, Windows OpenGL](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/win-opengl-cj-night.png)
   ![BEFORE / AFTER: the menu row](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/menu-before-after.png)
+  ![AFTER: a fresh user folder, on by default](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5614/menu-fresh-default-on.png)
 - **Frame-rate related:** a little: the 16-bit targets cost bandwidth (Windows Vulkan on the GTX 1050 at 1920x1080:
   200-246 fps off, 173-237 on; see the PR).
 
