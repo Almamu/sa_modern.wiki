@@ -2,8 +2,9 @@
 
 ## Rendering
 
-**Contents (13 entries)**
+**Contents (14 entries)**
 
+- [Widescreen: the HUD, loading screens and movies stretched on wide screens](#widescreen-the-hud-loading-screens-and-movies-stretched-on-wide-screens)
 - [Widescreen: the world stretched on wide screens (Hor+ field of view)](#widescreen-the-world-stretched-on-wide-screens-hor-field-of-view)
 - [Peds and CJ invisible on 64-bit Windows](#peds-and-cj-invisible-on-64-bit-windows)
 - [Coronas cut off or hidden](#coronas-cut-off-or-hidden)
@@ -19,6 +20,41 @@
 - [Periodic hitches on the Mac (Metal shader compiles)](#periodic-hitches-on-the-mac-metal-shader-compiles)
 
 ---
+
+### Widescreen: the HUD, loading screens and movies stretched on wide screens
+
+- **Symptom:** with the Widescreen row on (the Hor+ world, above), the HUD still stretched with the screen: an oval
+  radar and scopes, wide text and icons. The loading screens' art and the intro movies were stretched too.
+- **Cause:** the HUD is laid out on a 640 x 448 screen scaled by the screen's width (`HUD_MULT_X`); the splashes and
+  the movies are drawn over the whole screen.
+- **Fix:** with the row on and a screen wider than 4:3, the HUD's horizontal scale is a 4:3 screen's as high as this
+  one, so every element keeps its shape and its left or right anchor. Subtitles and the scripts' text, menus and panels
+  are placed about the middle. The splashes and the movies keep their shape with black at the sides.
+- **Where:** `src/Game/Core/dma.h`, `src/Game/FrontEnd/hud.cpp`, `Radar.cpp`, `loadingscreen.cpp`, the scripts'
+  commands (`script4.cpp`, `script10.cpp`, `script12.cpp`), `src/Game/win/osw.cpp` (movies),
+  `port/linux/movie/dshow_ffmpeg.cpp`.
+- **PR / issue:** [#5558](https://github.com/Almamu/sa_modern/pull/5558) /
+  [#5554](https://github.com/Almamu/sa_modern/issues/5554).
+- **Verified:** the port at 1280x720, 2560x1080 and 3840x1080 (and 1024x768 unchanged), and the Windows exe's movie at
+  1920x1080. In each grid, before is on the left (red "BEFORE" caption: the HUD stretched) and after on the right
+  (green "AFTER" caption), one row per resolution:
+
+  On foot (before left, after right):
+
+  ![on foot](images/widescreen/step3-hud/onfoot.jpg)
+
+  Sniper scope (before left, after right):
+
+  ![sniper](images/widescreen/step3-hud/sniper.jpg)
+
+  Loading screen (before left, after right):
+
+  ![loading](images/widescreen/step3-hud/loading.jpg)
+
+  Intro movie, Windows exe (before left, after right):
+
+  ![movie](images/widescreen/step3-hud/movie-windows.jpg)
+- **Frame-rate related:** no.
 
 ### Widescreen: the world stretched on wide screens (Hor+ field of view)
 
