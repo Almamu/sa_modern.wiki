@@ -2,8 +2,9 @@
 
 ## Rendering
 
-**Contents (14 entries)**
+**Contents (15 entries)**
 
+- [Widescreen: the menus and the map screen stretched on wide screens](#widescreen-the-menus-and-the-map-screen-stretched-on-wide-screens)
 - [Widescreen: the HUD, loading screens and movies stretched on wide screens](#widescreen-the-hud-loading-screens-and-movies-stretched-on-wide-screens)
 - [Widescreen: the world stretched on wide screens (Hor+ field of view)](#widescreen-the-world-stretched-on-wide-screens-hor-field-of-view)
 - [Peds and CJ invisible on 64-bit Windows](#peds-and-cj-invisible-on-64-bit-windows)
@@ -21,13 +22,36 @@
 
 ---
 
+### Widescreen: the menus and the map screen stretched on wide screens
+
+- **Symptom:** on a wide screen the menus, the map screen and the mouse pointer were stretched over the whole width.
+- **Cause:** the front end is laid out on a 640-wide screen scaled by the screen's width (`CMenuManager::StretchX`).
+- **Fix:** the front end is laid out as on PC and drawn as a 4:3 screen in the middle with black at the sides: a 2D
+  transform on every vertex `CSprite2d` makes (`CSprite2d::ScreenX`), set around `DrawFrontEnd`. The mouse is taken
+  back through it, so hovering, clicks, sliders and the map's drag line up. Always on, as the rest of widescreen.
+- **Where:** `src/Game/Renderer/sprite2d.cpp`, `src/Game/Core/Main.cpp` (`drawMenu`),
+  `src/Game/FrontEnd/Frontend_PC.cpp`.
+- **PR / issue:** [#5559](https://github.com/Almamu/sa_modern/pull/5559) /
+  [#5554](https://github.com/Almamu/sa_modern/issues/5554).
+- **Verified:** the port at 1280x720 and 2560x1080 (and 1024x768 unchanged); the pointer drawn where the real one is.
+  Before (left, red "BEFORE" caption: menus stretched) and after (right, green "AFTER" caption):
+
+  Pause menu (before left, after right):
+
+  ![pause](images/widescreen/step3b-frontend/pause.jpg)
+
+  Map screen (before left, after right):
+
+  ![map](images/widescreen/step3b-frontend/map.jpg)
+- **Frame-rate related:** no.
+
 ### Widescreen: the HUD, loading screens and movies stretched on wide screens
 
-- **Symptom:** with the Widescreen row on (the Hor+ world, above), the HUD still stretched with the screen: an oval
+- **Symptom:** with the Hor+ world (below), the HUD still stretched with the screen: an oval
   radar and scopes, wide text and icons. The loading screens' art and the intro movies were stretched too.
 - **Cause:** the HUD is laid out on a 640 x 448 screen scaled by the screen's width (`HUD_MULT_X`); the splashes and
   the movies are drawn over the whole screen.
-- **Fix:** with the row on and a screen wider than 4:3, the HUD's horizontal scale is a 4:3 screen's as high as this
+- **Fix:** always on: on a screen wider than 4:3, the HUD's horizontal scale is a 4:3 screen's as high as this
   one, so every element keeps its shape and its left or right anchor. Subtitles and the scripts' text, menus and panels
   are placed about the middle. The splashes and the movies keep their shape with black at the sides.
 - **Where:** `src/Game/Core/dma.h`, `src/Game/FrontEnd/hud.cpp`, `Radar.cpp`, `loadingscreen.cpp`, the scripts'
@@ -62,17 +86,18 @@
   fixed 16:9 that cut height (the row on). CJ and the cars looked wide, coronas oval.
 - **Cause:** `CameraSize` sets the view window from a 4:3 (or the row's 16:9) aspect, not the screen's; the frustum,
   the 3rd-person aim, the sprites' screen size and the sky assume the same 4:3 width.
-- **Fix:** Display Setup's Widescreen row (off by default) now gives Hor+: 4:3's vertical field of view, the horizontal
-  one widened by the screen's aspect over 4:3's in the view window, the frustum, the aim, the camera collision, the
-  sprites and the sky. The cutscene borders are drawn either way.
+- **Fix:** always on (the user's choice; Display Setup's Widescreen row is gone since
+  [#5559](https://github.com/Almamu/sa_modern/pull/5559)): Hor+, 4:3's vertical field of view with the horizontal one
+  widened by the screen's aspect over 4:3's in the view window, the frustum, the aim, the camera collision, the sprites
+  and the sky. At 4:3 that's PC's picture, but cutscenes lose PC's 5:4 squash. The cutscene borders are always drawn.
 - **Where:** `src/Game/Renderer/Draw.cpp`, `src/Game/RwStuff/RwCam.cpp`, `src/Game/Core/Camera.cpp`, `player.cpp`,
   `Sprite.cpp`, `occlusion.cpp`, `clouds.cpp`.
 - **PR / issue:** [#5557](https://github.com/Almamu/sa_modern/pull/5557) /
   [#5554](https://github.com/Almamu/sa_modern/issues/5554).
 - **Verified:** the port at 1024x768, 1280x720, 2560x1080 and 3840x1080: off unchanged; on, 4:3 unchanged and wider
   screens show more at the sides; the aim ray lands on the crosshair. In each grid, before is on the left (red
-  "BEFORE: widescreen off" caption) and after on the right (green "AFTER: widescreen on" caption), one row per
-  resolution:
+  "BEFORE: widescreen off" caption: PC's picture) and after on the right (green "AFTER: widescreen on" caption: the
+  picture now, with no setting), one row per resolution:
 
   On foot (before left, after right):
 
