@@ -2,7 +2,7 @@
 
 ## Settings and input
 
-**Contents (6 entries)**
+**Contents (7 entries)**
 
 - [16:9 and 21:9 resolutions missing on Windows; first start at 800x600 and 60 Hz](#169-and-219-resolutions-missing-on-windows-first-start-at-800x600-and-60-hz)
 - [A pad's stick held itself down on 64-bit builds](#a-pads-stick-held-itself-down-on-64-bit-builds)
@@ -10,6 +10,7 @@
 - [The European release's languages (French, German, Italian)](#the-european-releases-languages-french-german-italian)
 - [Vertical Sync in the menu](#vertical-sync-in-the-menu)
 - [Discord Rich Presence](#discord-rich-presence)
+- [Pads through SDL2 on Windows: triggers, right stick, Start, hot-plug, rumble](#pads-through-sdl2-on-windows-triggers-right-stick-start-hot-plug-rumble)
 
 ---
 
@@ -142,3 +143,46 @@
 - **Verified:** the x86-64 Linux port headless against a fake Discord IPC server (the main menu, free roam, the zone
   changing, Big Smoke's real trigger, the pause menu, the rate limit, the switch, the game's end, no Discord at all),
   and the Windows x64 and x86 exes on real Windows against a fake named-pipe server. Not yet with a real Discord client.
+
+### Pads through SDL2 on Windows: triggers, right stick, Start, hot-plug, rumble
+
+- **Symptom:** on the Windows exes an Xbox pad's triggers and right stick did nothing, the pad's Start didn't pause, a
+  pad plugged in after the start was never seen, and no pad ever shook.
+- **Cause:** PC reads pads through DirectInput by the driver's numbers. An Xbox pad there has both triggers on one Z axis
+  and its right stick on Rx/Ry (SDL_GameControllerDB: `lefttrigger:+a2,righttrigger:-a2,rightx:a3,righty:a4`), and
+  `CapturePad` reads triggers only as buttons and the right stick only from Z and Rz. Start isn't PC's JOY12. WinMain
+  finds the pads once, and `CPad::StartShake`'s `ShakeDur`/`ShakeFreq` are never played.
+- **Fix:** the Windows exes take the Linux and macOS ports' SDL2 pad layer (`pads_sdl2.cpp`, `dinput_pads.cpp`,
+  `PadDevices.cpp`), giving SDL's game controllers to PC's pad code as DirectInput devices in PC's PlayStation 2
+  adapter layout:
+  - every pad SDL knows (XInput, PlayStation, Switch, the database's), or one in a `gamecontrollerdb.txt` in the user
+    folder;
+  - each trigger a button of its own, and the right stick read;
+  - Start pauses;
+  - hot-plug, and two pads;
+  - the shake on the pad's motors (`SDL_GameControllerRumble`; on the ports too).
+
+  The window, keyboard and mouse stay Win32/DirectInput. `SDL2.dll` (2.32.10, zlib) ships next to the exe and is
+  delay-loaded: without it the exe reads PC's DirectInput pads.
+- **Where:** `port/linux/platform/pads_sdl2.cpp`, `pads.h`, `dinput_pads.cpp`; `src/Game/win/PadDevices.cpp`,
+  `osw.cpp` (`diPadEnum`, `initPads`, the loop's `PortPadsPump`); `src/Game/FrontEnd/Frontend.cpp`
+  (`PadStartJustDown`); `ide/vs2025/windows-libs.targets`, `gtasa.vcxproj`.
+- **PR / issue:** [#5639](https://github.com/Almamu/sa_modern/pull/5639) /
+  [#5638](https://github.com/Almamu/sa_modern/issues/5638).
+- **Verified:** the x86 exe on a GTX 1050 laptop with SDL's virtual game controller (a test-only hook):
+  - the menus and play by the pad alone;
+  - R2, R2, L2 step the weapon forward, forward, back (the triggers apart);
+  - R1 aims, and the right stick turns;
+  - Start opens and closes the pause menu;
+  - firing a pistol starts the motors (32896 each, 240 ms);
+  - hot-plug and a second pad;
+  - without `SDL2.dll` it runs on DirectInput.
+
+  x64 builds and loads `SDL2.dll`. Not yet checked with a physical pad on Windows.
+
+  Before (top, red BEFORE caption) and after (below, green AFTER caption):
+
+  ![triggers before and after](images/5638/triggers-before-after.png)
+  ![menus and play before and after](images/5638/play-before-after.png)
+  ![rumble and hot-plug log](images/5638/rumble-hotplug-log.png)
+- **Frame-rate related:** no (the shake counts down in real time).
