@@ -2,13 +2,14 @@
 
 ## Settings and input
 
-**Contents (5 entries)**
+**Contents (6 entries)**
 
 - [16:9 and 21:9 resolutions missing on Windows; first start at 800x600 and 60 Hz](#169-and-219-resolutions-missing-on-windows-first-start-at-800x600-and-60-hz)
 - [A pad's stick held itself down on 64-bit builds](#a-pads-stick-held-itself-down-on-64-bit-builds)
 - [Key bindings reset on the first start with a Windows `gta_sa.set`](#key-bindings-reset-on-the-first-start-with-a-windows-gta_saset)
 - [The European release's languages (French, German, Italian)](#the-european-releases-languages-french-german-italian)
 - [Vertical Sync in the menu](#vertical-sync-in-the-menu)
+- [Discord Rich Presence](#discord-rich-presence)
 
 ---
 
@@ -119,3 +120,25 @@
 ---
 
 [← Back to Port fixes](Port-fixes)
+
+
+### Discord Rich Presence
+
+![BEFORE / AFTER (on) / AFTER (toggled off): Display Setup > Advanced](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5599/discord-menu-before-after.png)
+
+- **Symptom:** the player's Discord profile showed nothing of the game (#5599 asked for Rich Presence).
+- **Cause:** not a bug: PC's game has no Discord support.
+- **Fix:** with the Discord app running, the profile shows the mission's name in the game's language ("Big Smoke"),
+  or "On a mission" before its title is shown, "Free roam", "In the main menu" or "Paused"; the zone and its city
+  from the GXT ("Ganton, Los Santos"); and the time played. On Linux, macOS and the Windows exes, through our own
+  client of Discord's local IPC (no library): a thread of its own, retrying every 20 s, sending only on a change and
+  at most every 15 s, silent without Discord. On by default; Display Setup > Advanced's **Discord Presence** row
+  (`FED_DRP`, all five languages) turns it off at once, kept as `DiscordPresence` in settings.ini (the Windows
+  registry), 1 or 0. Restore Defaults sets it on.
+- **Where:** `port/linux/platform/discord_presence.cpp`; hooks in `src/Game/Core/Main.cpp` (`AppEventHandler`),
+  `src/Game/Control/script.cpp` (`PRINT_BIG`), `Frontend.cpp`, `Frontend_PC.cpp`, `Menus.cpp`.
+- **PR / issue:** [#5602](https://github.com/Almamu/sa_modern/pull/5602) /
+  [#5599](https://github.com/Almamu/sa_modern/issues/5599).
+- **Verified:** the x86-64 Linux port headless against a fake Discord IPC server (the main menu, free roam, the zone
+  changing, Big Smoke's real trigger, the pause menu, the rate limit, the switch, the game's end, no Discord at all),
+  and the Windows x64 and x86 exes on real Windows against a fake named-pipe server. Not yet with a real Discord client.
