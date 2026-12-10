@@ -2,12 +2,13 @@
 
 ## Settings and input
 
-**Contents (4 entries)**
+**Contents (5 entries)**
 
 - [16:9 and 21:9 resolutions missing on Windows; first start at 800x600 and 60 Hz](#169-and-219-resolutions-missing-on-windows-first-start-at-800x600-and-60-hz)
 - [A pad's stick held itself down on 64-bit builds](#a-pads-stick-held-itself-down-on-64-bit-builds)
 - [Key bindings reset on the first start with a Windows `gta_sa.set`](#key-bindings-reset-on-the-first-start-with-a-windows-gta_saset)
 - [The European release's languages (French, German, Italian)](#the-european-releases-languages-french-german-italian)
+- [Vertical Sync in the menu](#vertical-sync-in-the-menu)
 
 ---
 
@@ -85,6 +86,35 @@
   (with `GTA_PORT` since [#5465](https://github.com/Almamu/sa_modern/pull/5465)) on Windows 11 with a test
   `german.gxt`: the screen lists English, German and Spanish, and German can be chosen.
 - **Frame-rate related:** no.
+
+
+### Vertical Sync in the menu
+
+- **Symptom:** the flip in play never tears (#5322), and a player who wanted the least input latency could turn vsync
+  off only by hand, with settings.ini's (the registry's) `AllowTearing=1` (#5524) or `$GTASA_PORT_VSYNC=0`, read
+  at start. #5486 asked for it as an in-game setting.
+- **Cause:** not a bug: PC's menu has no such entry, and Display Setup > Advanced's Widescreen row had just gone
+  (widescreen is always on, #5559).
+- **Fix:** Display Setup > Advanced has a **Vertical Sync** row in the Widescreen row's old place, On by default
+  (#5322's flip: vsync, or MAILBOX above the refresh). Off shows each frame as soon as it's drawn and may tear: Vulkan
+  IMMEDIATE (else MAILBOX, FIFO_RELAXED, FIFO), GL swap interval 0, Metal `displaySyncEnabled` off, D3D9
+  `D3DPRESENT_INTERVAL_IMMEDIATE`. It applies at once on every renderer (no restart). It's kept as `AllowTearing` in
+  settings.ini (the Windows registry), 1 for Off, so older settings carry over. Display Setup's Restore Defaults sets
+  it On. Its label is the new text `FED_VSY` in all five languages (sa_data_files, in each release's `text/`).
+  `$GTASA_PORT_VSYNC=1` is left as a test override.
+- **Where:** `src/Game/FrontEnd/Frontend_PC.cpp` (`GetVerticalSync`), `Frontend.cpp`, `Menus.cpp`; `PlayFlipFlags` in
+  `port/linux/platform/osw_linux.cpp` and `src/Game/win/osw.cpp`.
+- **PR / issue:** [#5590](https://github.com/Almamu/sa_modern/pull/5590) /
+  [#5486](https://github.com/Almamu/sa_modern/issues/5486) (#4427).
+- **Verified:** the x86-64 Linux port headless (Vulkan on lavapipe, GL on llvmpipe). Turning the row off and on in the
+  pause menu switched the present mode between FIFO_RELAXED and IMMEDIATE (GL's swap interval between 1 and 0) on the
+  next frame. The choice persisted across a restart, and Restore Defaults turned it back on.
+
+  Before (left), after (middle) and after with the row toggled off (right):
+
+  ![before and after](images/5486/vsync-menu-before-after.png)
+- **Frame-rate related:** yes: Off takes away the wait for the display's refresh; the frame limiter still sets the
+  rate.
 
 ---
 
