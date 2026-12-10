@@ -14,10 +14,10 @@ SilentPatch's fixes that are data bugs, timecyc.dat's and peds.ide's, moved here
 (#5544): the code that worked around them goes with [#5545](https://github.com/Almamu/sa_modern/pull/5545), so a
 player's own unfixed files behave as PC's.
 
-**The texts** (`text/american.gxt`, `text/spanish.gxt`) are in sa_data_files as sources too: one UTF-8 file per GXT
-table under `text/<language>/` (base tag `pc-1.0-text`), which sa_modern's `tools/gxt.py` compiles into the release's
-`.gxt` files. The base compiles to PC 1.0's files byte for byte. French, German and Italian (not in the US release)
-keep their new texts in `text/<language>/additions.txt` until their base exists. Tracked in
+**The texts** (all five of PC's: american, french, german, italian and spanish `.gxt`) are in sa_data_files as sources
+too: one UTF-8 file per GXT table under `text/<language>/`, which sa_modern's `tools/gxt.py` compiles into the
+release's `.gxt` files. Their bases are tagged `pc-1.0-text` (american, spanish) and `pc-1.0-text-eu` (french, german,
+italian, from the European 1.0 release), and each compiles to PC 1.0's files byte for byte. Tracked in
 [#5562](https://github.com/Almamu/sa_modern/issues/5562).
 
 **Contents (4 entries)**
@@ -91,17 +91,21 @@ keep their new texts in `text/<language>/additions.txt` until their base exists.
   `GOODBOY` key (as SilentPatch notes).
 - **Fix (text from SilentPatch, MIT, by Silent, for English):** a new key `GOODBOY` (`0xC5AC3009`) at the end of MAIN.
   English is `$50 Good Citizen Bonus!`; Spanish is `^Bonificación de buen ciudadano: 50 $!` (`^` is the game's own ¡).
-  French (`Prime de bon citoyen : 50 $ !`), German (`Bonus für vorbildliche Bürger: 50 $!`) and Italian
-  (`Bonus buon cittadino: 50 $!`) wait in `additions.txt`.
-- **Where:** `text/american/MAIN.txt`, `text/spanish/MAIN.txt`, `text/{french,german,italian}/additions.txt`.
-- **PR / issue:** [sa_data_files#5](https://github.com/Almamu/sa_data_files/pull/5) (the sources:
-  [sa_data_files#4](https://github.com/Almamu/sa_data_files/pull/4); the tool and release:
+  French is `Prime de bon citoyen_: 50$_!` (its `_` is the space before `:` and `!`), German is
+  `Bonus für vorbildliche Bürger: $50!`, and Italian is `Bonus buon cittadino: 50 $!`, each in its language's own style.
+- **Where:** `text/<language>/MAIN.txt` for all five languages.
+- **PR / issue:** [sa_data_files#5](https://github.com/Almamu/sa_data_files/pull/5) and
+  [#7](https://github.com/Almamu/sa_data_files/pull/7) (the sources:
+  [sa_data_files#4](https://github.com/Almamu/sa_data_files/pull/4) and [#6](https://github.com/Almamu/sa_data_files/pull/6); the tool and release:
   [#5563](https://github.com/Almamu/sa_modern/pull/5563)) / [#5562](https://github.com/Almamu/sa_modern/issues/5562).
 - **Verified:** headless Linux port (x86-64), with game folder overlays that differ only in `text/`. A scratch hook has
   the player hit a civilian fleeing a cop through `ReportCrime`'s own case. In Spanish the message changes from the
-  English fallback to the Spanish text; in English it's the same words, now from the GXT.
+  English fallback to the Spanish text. In English it's the same words, now from the GXT. In French, German and
+  Italian (`LANG` set to each) the language loads and its own text replaces the fallback.
 
   ![GOODBOY before and after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/text-fixes/goodboy-before-after.png)
+
+  ![GOODBOY in French, German and Italian, before and after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/text-fixes/goodboy-eu-before-after.png)
 - **Frame-rate related:** no.
 
 ---
