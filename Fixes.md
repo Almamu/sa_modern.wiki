@@ -33,7 +33,7 @@ The fixes are listed on one page per section:
 | [&nbsp;&nbsp;CJ and peds](Fixes-Timing-CJ-and-peds) | Swimming, sprinting, aiming, the parachute, spray weapons, pushing cars | 7 |
 | [&nbsp;&nbsp;Camera and cutscenes](Fixes-Timing-Camera-and-cutscenes) | The pad, mouse, cinematic and idle cameras; cutscene timing | 7 |
 | [&nbsp;&nbsp;Effects and sound](Fixes-Timing-Effects-and-sound) | Rain, smoke, splashes, the lock-on marker; sound pitch and silence | 9 |
-| [&nbsp;&nbsp;Game clock, scripts and minigames](Fixes-Timing-Clock-and-minigames) | The frame limiter, the game clock, countdowns, scripted doors, pool and dance | 6 |
+| [&nbsp;&nbsp;Game clock, scripts and minigames](Fixes-Timing-Clock-and-minigames) | The frame limiter, the game clock, countdowns, scripted doors, pool and dance | 7 |
 | [Visuals](Fixes-Visuals) | Rendering, lighting, shadows, models and their moving parts, animations, the HUD and resolution scaling | 41 |
 | [Audio](Fixes-Audio) | User tracks, speech and voices, the police scanner, the beat minigames | 15 |
 | [Menus and files](Fixes-Menus-and-files) | New game, languages, saves, the stats and the menus' scaling, the loading screens | 7 |

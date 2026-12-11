@@ -8,12 +8,13 @@ at any frame rate.
 
 Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-Timing-Vehicles), [CJ and peds](Fixes-Timing-CJ-and-peds), [camera and cutscenes](Fixes-Timing-Camera-and-cutscenes), [effects and sound](Fixes-Timing-Effects-and-sound).
 
-**Contents (6 entries)**
+**Contents (7 entries)**
 
 - [The frame limiter: uneven frames and a jittering camera](#the-frame-limiter-uneven-frames-and-a-jittering-camera)
 - [The game clock runs slow at high frame rates](#the-game-clock-runs-slow-at-high-frame-rates)
 - [Per-frame countdowns run slow at high frame rates](#per-frame-countdowns-run-slow-at-high-frame-rates)
 - [The pool game's cue ball spin and english fade at high frame rates](#the-pool-games-cue-ball-spin-and-english-fade-at-high-frame-rates)
+- [Pool balls stay stuck in the rack at high frame rates](#pool-balls-stay-stuck-in-the-rack-at-high-frame-rates)
 - [Scripted doors and gates slide faster at high frame rates](#scripted-doors-and-gates-slide-faster-at-high-frame-rates)
 - [The dance minigame's timing gets coarse with the PC's uptime](#the-dance-minigames-timing-gets-coarse-with-the-pcs-uptime)
 
@@ -98,6 +99,27 @@ Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-
 - **Not fixed here:** the shot itself. Above about 30 fps the cue barely hits the ball ("balls do not move"), but that's
   the pool mission script's own arithmetic, not the game's: see [Known issues](Known-issues).
 - **Frame-rate related:** yes.
+
+### Pool balls stay stuck in the rack at high frame rates
+
+- **Symptom:** at high frame rates the cue ball hits the rack and the other balls hardly move: uncapped, the break
+  sends no ball to a cushion and the game calls "Foul! No balls hit the rail". 1.0 at 25 fps and the port at 30 fps
+  send three.
+- **Cause:** `CPhysical::ProcessCollision` undoes a frame's move when the object touches another physical after it,
+  and racked balls start out overlapping a little. A knocked ball gets away only once one frame's move clears that
+  overlap. At 25-30 fps one does (8 mm at 0.2 m/s); uncapped a frame's move is 0.3 mm, so the ball stands still with its
+  speed until the table's friction stops it.
+- **Fix:** between two pool balls above 25 fps, a touch doesn't count if the two are leaving it fast enough to be clear
+  after a 25 fps frame's move. Closing touches count as on PC, and 25 fps is unchanged.
+- **Where:** `CPhysical::ProcessCollisionSectorList`, `src/Game/Core/Physical.cpp`.
+- **PR / issue:** [#5650](https://github.com/Almamu/sa_modern/pull/5650) /
+  [#5647](https://github.com/Almamu/sa_modern/issues/5647) (pool1, #4956).
+- **Verified:** headless x86-64 port, a straight break logged from the pool script, three runs each. Balls moving at
+  1 s / 2 s / 3 s: 30 fps 10/3/3 before and after; uncapped 8/0/0, 6/0/0, 5/1/1 before and 8/2/2, 5/2/2, 7/3/2 after.
+  The 1.0 exe under wine as reference. [Video](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5647/pool-break-before-after.mp4).
+- **Frame-rate related:** yes.
+
+![BEFORE / AFTER: the break beside 1.0](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5647/pool-break-before-after.png)
 
 ### Scripted doors and gates slide faster at high frame rates
 
