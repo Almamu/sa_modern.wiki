@@ -8,10 +8,12 @@ the PC 1.0 base. `tools/build-scm.py` compiles them, and the release archives sh
 and `script.img`. The original game files are never patched at run time. Each entry is marked **script fix** and
 says whether old saves still load: a save stores the running scripts' positions in main.scm's main part.
 
-**Contents (16 entries)**
+**Contents (18 entries)**
 
 - ["Sweet's Girl" locks up in the phone-call scene at high frame rates (script fix)](#sweets-girl-locks-up-in-the-phone-call-scene-at-high-frame-rates-script-fix)
 - [The pool game's shot is weak at high frame rates (script fix)](#the-pool-games-shot-is-weak-at-high-frame-rates-script-fix)
+- [The pool game's aim, cue tip and ball in hand fly at high frame rates (script fix)](#the-pool-games-aim-cue-tip-and-ball-in-hand-fly-at-high-frame-rates-script-fix)
+- [The pool game's english, slow balls and strike animation decay too fast at high frame rates (script fix)](#the-pool-games-english-slow-balls-and-strike-animation-decay-too-fast-at-high-frame-rates-script-fix)
 - [The gym's level menu quits as soon as it opens at high frame rates (script fix)](#the-gyms-level-menu-quits-as-soon-as-it-opens-at-high-frame-rates-script-fix)
 - [The weights rep faster at high frame rates (script fix)](#the-weights-rep-faster-at-high-frame-rates-script-fix)
 - [The gym says "You have worked out enough for today" for good (script fix)](#the-gym-says-you-have-worked-out-enough-for-today-for-good-script-fix)
@@ -48,6 +50,28 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **PR / issue:** [sa_scm_sources#9](https://github.com/Almamu/sa_scm_sources/pull/9) / [#5055](https://github.com/Almamu/sa_modern/issues/5055) (pool1, #4956).
 - **Verified:** pool1's headless kit, a real game of pool: 1.45 m/s at 140 fps, 1.50 at 300, 1.51 uncapped. The 25 fps follow is the same frame for frame.
 - **Frame-rate related:** yes. At high rates the cue is drawn in 25 Hz steps.
+
+### The pool game's aim, cue tip and ball in hand fly at high frame rates (script fix)
+
+- **Symptom:** aiming with the keys or a pad, the cue spins out of control at high frame rates (holding D 1 s turns it 925 degrees uncapped, about 25 on 1.0), the cue tip on the spin picture jumps to the rim at once, and the ball in hand flies across the table. The user's "the pool game doesn't work yet".
+- **Cause:** POOL2 moves all three a fixed amount once a frame (a degree, 5, 0.01 m), which is PC's 25 fps tuning.
+- **Fix:** each moves by the frame's time step (`+=@`), half the old amount, so 25 fps is unchanged. The mouse's aim, by its movement, is as it was.
+- **Where:** `pool.sc`. Saves: unaffected (mission code only).
+- **PR / issue:** [sa_scm_sources#18](https://github.com/Almamu/sa_scm_sources/pull/18), pin [#5648](https://github.com/Almamu/sa_modern/pull/5648) / [#5647](https://github.com/Almamu/sa_modern/issues/5647) (pool1, #4956).
+- **Verified:** the x86-64 port headless, a real game at the Lil' Probe Inn: the aim turns 25.8 / 25.4 degrees for 1 s held at 30 fps / uncapped (30 / 925 before), the cue tip takes 200 / 196 ms to the rim (167 / 7 before); the 1.0 exe under wine as reference. [Video](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5647/pool-before-after.mp4).
+- **Frame-rate related:** yes.
+
+![BEFORE / AFTER: the aim after 1 s held, beside 1.0](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5647/pool-aim1-before-after.png)
+
+### The pool game's english, slow balls and strike animation decay too fast at high frame rates (script fix)
+
+- **Symptom:** at high frame rates the side, draw and follow spin set with the cue tip has no effect, slow balls stop dead, and CJ's follow-through snaps back to normal speed.
+- **Cause:** POOL2 decays the english (x 0.98), slow balls' speed (x 0.9) and the strike animation's speed once a frame: uncapped, 1% of the english is left after 0.25 s, before the cue ball reaches a ball.
+- **Fix:** the three run once a 40 ms step of game time (a 25 fps frame), counted with `+=@` as the shot's fix does.
+- **Where:** `pool.sc`. Saves: unaffected (mission code only).
+- **PR / issue:** [sa_scm_sources#19](https://github.com/Almamu/sa_scm_sources/pull/19), pin [#5648](https://github.com/Almamu/sa_modern/pull/5648) / [#5647](https://github.com/Almamu/sa_modern/issues/5647) (pool1, #4956).
+- **Verified:** the same game: the english is 60% of the shot's after 1 s at 30 fps and uncapped (25 fps's 0.98^25; 55% and 0% before).
+- **Frame-rate related:** yes.
 
 ### The gym's level menu quits as soon as it opens at high frame rates (script fix)
 
