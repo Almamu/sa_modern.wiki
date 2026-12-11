@@ -160,7 +160,9 @@
   - each trigger a button of its own, and the right stick read;
   - Start pauses;
   - hot-plug, and two pads;
-  - the shake on the pad's motors (`SDL_GameControllerRumble`; on the ports too).
+  - the shake on the pad's motors (`SDL_GameControllerRumble`; on the ports too), with a **Vibration** row in
+    Controller Setup (on by default) that sets PC's own `m_PrefsUseVibration`. The row's label is PC's own `FEC_VIB`
+    text. The setting is kept in settings.ini / the registry as `Vibration`, and Restore Defaults turns it on.
 
   The window, keyboard and mouse stay Win32/DirectInput. `SDL2.dll` (2.32.10, zlib) ships next to the exe and is
   delay-loaded: without it the exe reads PC's DirectInput pads.
@@ -185,4 +187,5 @@
   ![triggers before and after](images/5638/triggers-before-after.png)
   ![menus and play before and after](images/5638/play-before-after.png)
   ![rumble and hot-plug log](images/5638/rumble-hotplug-log.png)
+  ![the Vibration row](images/5638/vibration-row-before-after.png)
 - **Frame-rate related:** no (the shake counts down in real time).
