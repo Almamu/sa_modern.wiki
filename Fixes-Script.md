@@ -14,6 +14,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - [The pool game's shot is weak at high frame rates (script fix)](#the-pool-games-shot-is-weak-at-high-frame-rates-script-fix)
 - [The pool game's aim, cue tip and ball in hand fly at high frame rates (script fix)](#the-pool-games-aim-cue-tip-and-ball-in-hand-fly-at-high-frame-rates-script-fix)
 - [The pool game's english, slow balls and strike animation decay too fast at high frame rates (script fix)](#the-pool-games-english-slow-balls-and-strike-animation-decay-too-fast-at-high-frame-rates-script-fix)
+- [The pool CPU's back-swing is too fast at high frame rates (script fix)](#the-pool-cpus-back-swing-is-too-fast-at-high-frame-rates-script-fix)
 - [The gym's level menu quits as soon as it opens at high frame rates (script fix)](#the-gyms-level-menu-quits-as-soon-as-it-opens-at-high-frame-rates-script-fix)
 - [The weights rep faster at high frame rates (script fix)](#the-weights-rep-faster-at-high-frame-rates-script-fix)
 - [The gym says "You have worked out enough for today" for good (script fix)](#the-gym-says-you-have-worked-out-enough-for-today-for-good-script-fix)
@@ -74,6 +75,21 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **PR / issue:** [sa_scm_sources#19](https://github.com/Almamu/sa_scm_sources/pull/19), pin [#5648](https://github.com/Almamu/sa_modern/pull/5648) / [#5647](https://github.com/Almamu/sa_modern/issues/5647) (pool1, #4956).
 - **Verified:** the same game: the english is 60% of the shot's after 1 s at 30 fps and uncapped (25 fps's 0.98^25; 55% and 0% before).
 - **Frame-rate related:** yes.
+
+### The pool CPU's back-swing is too fast at high frame rates (script fix)
+
+- **Symptom:** above 25 fps the CPU player raises and draws back its cue before the shot in a flash: 7 ms uncapped
+  against 200 ms at 25 fps.
+- **Cause:** POOL2 moves the CPU's drawn cue toward its target once a frame (`pool_update_animation_buffer`). Only the
+  player's had been put in 40 ms steps ([sa_scm_sources#9](https://github.com/Almamu/sa_scm_sources/pull/9)).
+- **Fix:** the CPU's follow takes the same 40 ms steps.
+- **Where:** `pool.sc`. Saves: unaffected (mission code only).
+- **PR / issue:** [sa_scm_sources#22](https://github.com/Almamu/sa_scm_sources/pull/22), pin [#5652](https://github.com/Almamu/sa_modern/pull/5652) / [#5647](https://github.com/Almamu/sa_modern/issues/5647) (pool1).
+- **Verified:** headless x86-64 port, frames of exactly 1000/R ms, a CPU turn after a foul. The back-swing takes
+  200 ms at 25 and 30 fps and 161 ms uncapped; before, it took 200, 167 and 7 ms. [Video](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5647/pool-deterministic.mp4).
+- **Frame-rate related:** yes.
+
+![BEFORE / AFTER: the CPU's back-swing beside 1.0](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5647/pool-deterministic-cpu.png)
 
 ### The gym's level menu quits as soon as it opens at high frame rates (script fix)
 

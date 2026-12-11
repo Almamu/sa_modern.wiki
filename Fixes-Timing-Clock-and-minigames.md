@@ -102,24 +102,28 @@ Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-
 
 ### Pool balls stay stuck in the rack at high frame rates
 
-- **Symptom:** at high frame rates the cue ball hits the rack and the other balls hardly move: uncapped, the break
-  sends no ball to a cushion and the game calls "Foul! No balls hit the rail". 1.0 at 25 fps and the port at 30 fps
-  send three.
-- **Cause:** `CPhysical::ProcessCollision` undoes a frame's move when the object touches another physical after it,
-  and racked balls start out overlapping a little. A knocked ball gets away only once one frame's move clears that
-  overlap. At 25-30 fps one does (8 mm at 0.2 m/s); uncapped a frame's move is 0.3 mm, so the ball stands still with its
-  speed until the table's friction stops it.
-- **Fix:** between two pool balls above 25 fps, a touch doesn't count if the two are leaving it fast enough to be clear
-  after a 25 fps frame's move. Closing touches count as on PC, and 25 fps is unchanged.
-- **Where:** `CPhysical::ProcessCollisionSectorList`, `src/Game/Core/Physical.cpp`.
-- **PR / issue:** [#5650](https://github.com/Almamu/sa_modern/pull/5650) /
+- **Symptom:** above 25 fps a break moves far fewer balls than on 1.0. One fixed shot moves 9 balls of the rack at
+  25 fps (as 1.0 does) but 3 at 30 fps. Uncapped, PC's code moves none ("Foul! No balls hit the rail").
+- **Cause:** the rack is a packed cluster, and PC finds each ball's touches once a frame, after its move. What a ball is
+  found touching, and so where its speed goes, depends on how far that move took it:
+  - `CPhysical::ProcessCollision` undoes a move that still touches a ball, so with uncapped frames' 0.3 mm moves
+    knocked balls never got clear of the rack's overlaps;
+  - `CObject::SpecialEntityCalcCollisionSteps` checks a ball again at half its move only when the move is longer than
+    its radius, which the break's first hit ball's is at 25 fps and isn't at 30.
+- **Fix:** the pool balls move in steps of 40 ms of game time, as at PC's 25 fps. A shorter frame skips them, and the
+  frame completing 40 ms processes them with a 25 fps time step. Frames of 40 ms or longer are as on PC. The balls are
+  drawn in 25 Hz steps, as at 25 fps. This replaces #5650's first fix, which only freed the stuck balls.
+- **Where:** `CWorld::Process` (`src/Game/Core/World.cpp`).
+- **PR / issue:** [#5653](https://github.com/Almamu/sa_modern/pull/5653) (first [#5650](https://github.com/Almamu/sa_modern/pull/5650)) /
   [#5647](https://github.com/Almamu/sa_modern/issues/5647) (pool1, #4956).
-- **Verified:** headless x86-64 port, a straight break logged from the pool script, three runs each. Balls moving at
-  1 s / 2 s / 3 s: 30 fps 10/3/3 before and after; uncapped 8/0/0, 6/0/0, 5/1/1 before and 8/2/2, 5/2/2, 7/3/2 after.
-  The 1.0 exe under wine as reference. [Video](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5647/pool-break-before-after.mp4).
+- **Verified:** headless x86-64 port, frames of exactly 1000/R ms, one fixed shot, every ball's place 9 s after it.
+  - At 30 fps and uncapped every ball ends within 3 mm of its 25 fps place.
+  - The balls' paths add up to 3.69 / 3.72 m against 25 fps's 3.73 m; main had 2.40 / 2.74 m.
+  - The 1.0 exe under wine is within 17 mm of every rate, against 5 mm between two of its own runs.
+  - Real-time runs agree. The table is on [#5647](https://github.com/Almamu/sa_modern/issues/5647); [video](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5647/pool-deterministic.mp4).
 - **Frame-rate related:** yes.
 
-![BEFORE / AFTER: the break beside 1.0](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5647/pool-break-before-after.png)
+![BEFORE / AFTER: the same break beside 1.0](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5647/pool-deterministic-break.png)
 
 ### Scripted doors and gates slide faster at high frame rates
 
