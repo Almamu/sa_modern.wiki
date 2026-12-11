@@ -8,7 +8,7 @@ at any frame rate.
 
 Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-Timing-Vehicles), [camera and cutscenes](Fixes-Timing-Camera-and-cutscenes), [effects and sound](Fixes-Timing-Effects-and-sound), [game clock, scripts and minigames](Fixes-Timing-Clock-and-minigames).
 
-**Contents (7 entries)**
+**Contents (8 entries)**
 
 - [CJ shoves parked cars along at high frame rates](#cj-shoves-parked-cars-along-at-high-frame-rates)
 - [CJ swims slower and slower as the frame rate goes up](#cj-swims-slower-and-slower-as-the-frame-rate-goes-up)
@@ -17,6 +17,7 @@ Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-
 - [CJ can't move while aiming at high frame rates](#cj-cant-move-while-aiming-at-high-frame-rates)
 - [The spray can, extinguisher and flamethrower run dry in a second at high frame rates](#the-spray-can-extinguisher-and-flamethrower-run-dry-in-a-second-at-high-frame-rates)
 - [The parachute comes down slower at high frame rates](#the-parachute-comes-down-slower-at-high-frame-rates)
+- [CJ dies climbing out of a drop at high frame rates](#cj-dies-climbing-out-of-a-drop-at-high-frame-rates)
 
 ---
 
@@ -156,6 +157,31 @@ Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-
   [#4956](https://github.com/Almamu/sa_modern/issues/4956) (row 6).
 - **Verified:** headless port, CJ dropped with a parachute from 700 m: the canopy's descent 5.79-5.80 m/s at 25, 30,
   60, 140, 300 fps and uncapped; the free fall 30.58-30.82 (the rest is the ped's air resistance, once a frame).
+- **Frame-rate related:** yes.
+
+### CJ dies climbing out of a drop at high frame rates
+
+- **Symptom:** with the frame limiter off, CJ could die climbing round Grove Street's houses (the user's report: "from
+  the house on the left to Sweet's house at the top"). He steps off a roof's edge, grabs the wall or the lower roof
+  below, and loses 5 health on every frame of the climb until he's "Wasted". On Sweet's roof (112 run-ups) it never
+  happened at 25-60 fps; at 144 fps it cost up to 59 health, and from 300 fps it killed him in 6-13 of the 112.
+- **Cause:** `CPed::ProcessEntityCollision` hurts a ped who lands with the fall anim on by 15 (5 health for CJ), once,
+  because he's standing from then on. `CTaskSimpleClimb` clears his standing every frame, so while the fall anim blends
+  out after an in-air grab (about a quarter of a second), every frame where his leg line touched the ground was
+  another landing. The threshold is two frames of gravity (`0.016` a time step): 0.032 at 25 fps, which the climb's
+  tiny speeds never reach, but 0.0008 at 1000 fps, with 40 times as many frames.
+- **Fix:** a ped held by a climb (`GetTaskClimb()`) isn't landing, so the fall-anim hit doesn't count during one. The
+  landing after the climb (a vault's drop) still does. 25, 30 and 60 fps are unchanged, try for try.
+- **Where:** `CPed::ProcessEntityCollision`, `src/Game/Peds/Ped.cpp`.
+- **PR / issue:** [#5662](https://github.com/Almamu/sa_modern/pull/5662) /
+  [#5661](https://github.com/Almamu/sa_modern/issues/5661) ([#4956](https://github.com/Almamu/sa_modern/issues/4956)).
+- **Verified:** headless x86-64 Linux port: every climbable edge round Grove Street from the ground and the roofs
+  (4,668 tries at 30-1000 fps, 4,290 at the houses with frames of uneven length), and 112 run-ups on Sweet's roof at
+  25, 30, 60, 144, 300 and 1000 fps and two uneven-frame sequences. After the fix, no try costs more than one 5 at any
+  rate, and 30 fps is identical over all 4,290 tries. Videos at 300 and 1000 fps on Vulkan:
+  [300 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5661/sweet-roof-300fps.mp4),
+  [1000 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5661/sweet-roof-1000fps.mp4).
+  ![30 fps / BEFORE 300 fps / AFTER 300 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5661/sweet-roof-300fps-frames.jpg)
 - **Frame-rate related:** yes.
 
 ---
