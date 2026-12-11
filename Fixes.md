@@ -37,6 +37,6 @@ The fixes are listed on one page per section:
 | [Visuals](Fixes-Visuals) | Rendering, lighting, shadows, models and their moving parts, animations, the HUD and resolution scaling | 41 |
 | [Audio](Fixes-Audio) | User tracks, speech and voices, the police scanner, the beat minigames | 15 |
 | [Menus and files](Fixes-Menus-and-files) | New game, languages, saves, the stats and the menus' scaling, the loading screens | 7 |
-| [Script fixes (main.scm and script.img)](Fixes-Script) | Bugs in the game's own scripts, fixed in sa_scm_sources | 18 |
+| [Script fixes (main.scm and script.img)](Fixes-Script) | Bugs in the game's own scripts, fixed in sa_scm_sources | 20 |
 | [Data fixes (the text data files)](Fixes-Data) | Bugs in the .dat, .ide, .ipl and other text files, and the texts (GXT), fixed in sa_data_files | 4 |
-| **Total** | | **178** |
+| **Total** | | **180** |

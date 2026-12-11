@@ -8,7 +8,7 @@ the PC 1.0 base. `tools/build-scm.py` compiles them, and the release archives sh
 and `script.img`. The original game files are never patched at run time. Each entry is marked **script fix** and
 says whether old saves still load: a save stores the running scripts' positions in main.scm's main part.
 
-**Contents (18 entries)**
+**Contents (20 entries)**
 
 - ["Sweet's Girl" locks up in the phone-call scene at high frame rates (script fix)](#sweets-girl-locks-up-in-the-phone-call-scene-at-high-frame-rates-script-fix)
 - [The pool game's shot is weak at high frame rates (script fix)](#the-pool-games-shot-is-weak-at-high-frame-rates-script-fix)
@@ -28,6 +28,8 @@ says whether old saves still load: a save stores the running scripts' positions 
 - ["Ice Cold Killa"'s seagulls are made in Las Venturas (script fix)](#ice-cold-killas-seagulls-are-made-in-las-venturas-script-fix)
 - ["Catalyst"'s crates always fly at full power at high frame rates (script fix)](#catalysts-crates-always-fly-at-full-power-at-high-frame-rates-script-fix)
 - ["Home Invasion"'s noise meter empties too fast at high frame rates (script fix)](#home-invasions-noise-meter-empties-too-fast-at-high-frame-rates-script-fix)
+- [Holding the raise or lower button on a wager screen runs the bet up faster at high frame rates (script fix)](#holding-the-raise-or-lower-button-on-a-wager-screen-runs-the-bet-up-faster-at-high-frame-rates-script-fix)
+- [Roulette's held chips go down faster at high frame rates (script fix)](#roulettes-held-chips-go-down-faster-at-high-frame-rates-script-fix)
 
 ---
 
@@ -229,6 +231,46 @@ says whether old saves still load: a save stores the running scripts' positions 
   peaked at 71.9 at 25 fps, 38.3 at 60, 16.9 at 140, 11.3 at 300 and stayed at 0 uncapped before; 71.5-72.2 at every
   rate after (25 fps unchanged).
 - **Frame-rate related:** yes.
+
+### Holding the raise or lower button on a wager screen runs the bet up faster at high frame rates (script fix)
+
+- **Symptom:** on the wager screens of blackjack, the wheel of fortune, pool, the lowrider challenge and "Cesar
+  Vialpando", holding the button to raise (or lower) the bet changes it faster the higher the frame rate: on a $1,000
+  table the bet is at the maximum 0.77 s (blackjack) or 0.26 s (the wheel) after the press, uncapped.
+- **Cause:** each screen makes one step every pass of its loop, which waits 0 ms, so one step a frame: after the button
+  has been held 500 ms on most of them, and from the press on blackjack's lower and the wheel's raise (their flag is
+  cleared every pass). 25 steps a second at 1.0's 25 fps, 30 at 30 fps, thousands uncapped.
+- **Fix:** a step waits for 40 ms of TIMERA, one frame of 1.0's 25 fps, keeping up to 40 ms of what's left for the next
+  one (a 500 ms path's flag gets a third state, "held, waiting"). At 25 fps the steps fall on the same frames as before.
+  The 500 ms and the steps' sizes are 1.0's, and blackjack's lower and the wheel's raise still start at the press.
+- **Where:** `blackj.sc`, `wheelo.sc` (streamed scripts), `pool.sc`, `lowr.sc`, `sweet6.sc` (missions). Saves:
+  unaffected (mission and streamed script code only; main.scm's main part is the same bytes).
+- **PR / issue:** [sa_scm_sources#20](https://github.com/Almamu/sa_scm_sources/pull/20) /
+  [#5649](https://github.com/Almamu/sa_modern/issues/5649) (the pin: [#5651](https://github.com/Almamu/sa_modern/pull/5651); #4956).
+- **Verified:** headless x86-64 port at a Four Dragons table ($1,000 tables) with Shift held, the stake 3 s after the
+  press: blackjack $73 / $85 / $700 / $1,000 / $1,000 at 25 / 30 / 60 / 140 fps / uncapped before, $73 at every rate
+  after; the wheel $77 / $92 / $920 / $1,000 / $1,000 before, $77 after. The 1.0 exe at its 25 fps: $72-73 and
+  $76-77. Pool, the lowrider challenge and SWEET6 have blackjack's raise code and the same change (compiled, not played). [Video](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5649/wager-before-after.mp4).
+- **Frame-rate related:** yes.
+
+![BEFORE / AFTER: blackjack and the wheel of fortune with Shift held](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5649/wager-before-after.png)
+
+### Roulette's held chips go down faster at high frame rates (script fix)
+
+- **Symptom:** holding the button that puts chips on a roulette spot (or takes them off) places them faster at high
+  frame rates: 8 a second at 1.0's 25 fps, 10 at 30 fps, 12 uncapped.
+- **Cause:** after the first 500 ms the next chip is due 80 ms after the frame that placed the last one, and comes on the
+  first frame past that: every 3rd frame (120 ms) at 25 fps, 100 ms at 30, 81 ms uncapped.
+- **Fix:** the next chip is due 120 ms after the one before was due (`+= 120`), 1.0's 25 fps spacing; one more than 120 ms
+  late comes on the next frame. The same chips on the same frames at 25 fps.
+- **Where:** `roulette.sc` (a streamed script). Saves: unaffected.
+- **PR / issue:** [sa_scm_sources#21](https://github.com/Almamu/sa_scm_sources/pull/21) /
+  [#5649](https://github.com/Almamu/sa_modern/issues/5649).
+- **Verified:** headless x86-64 port at a Four Dragons roulette table ($20 chips), Shift held, the stake 3 s after the
+  press: $440 / $520 / $640 at 25 / 30 fps / uncapped before, $440 at each after; the 1.0 exe at 25 fps: $440. [Video](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5649/roulette-before-after.mp4).
+- **Frame-rate related:** yes.
+
+![BEFORE / AFTER: roulette with Shift held](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5649/roulette-before-after.png)
 
 ---
 
