@@ -2,7 +2,7 @@
 
 ## Crashes and hangs
 
-**Contents (17 entries)**
+**Contents (18 entries)**
 
 - [The loading screen draws past its last splash](#the-loading-screen-draws-past-its-last-splash)
 - [The game hangs after loading a save, waiting for an audio bank](#the-game-hangs-after-loading-a-save-waiting-for-an-audio-bank)
@@ -21,6 +21,7 @@
 - [A replay of CJ in other clothes or with another body type crashes](#a-replay-of-cj-in-other-clothes-or-with-another-body-type-crashes)
 - [A train stored in a garage crashes the game; stored cars' and bikes' bombs are lost](#a-train-stored-in-a-garage-crashes-the-game-stored-cars-and-bikes-bombs-are-lost)
 - [The effects pool is shrunk under the loaded effects (heap corruption)](#the-effects-pool-is-shrunk-under-the-loaded-effects-heap-corruption)
+- [A song the Steam version removed crashes the radio](#a-song-the-steam-version-removed-crashes-the-radio)
 
 ---
 
@@ -301,6 +302,23 @@
 - **PR / issue:** [#5076](https://github.com/Almamu/sa_modern/pull/5076) /
   [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** compiled with the fixes (cl 13); the ports have run with the same change since [#4671](https://github.com/Almamu/sa_modern/pull/4671).
+- **Frame-rate related:** no.
+
+### A song the Steam version removed crashes the radio
+
+- **Symptom:** on a Steam install's files, the game crashed now and then with an integer division by zero on the audio
+  stream thread (`CAEStreamThread::MainLoop`), in free roam or on a mission, when the radio started a song
+  ([#5676](https://github.com/Almamu/sa_modern/issues/5676), from a player's crash reports).
+- **Cause:** `CAEStreamThread::Service` seeks each new track to `StartOffsetMs %` its length. The Steam version's
+  `audio/streams` keep the 122 songs it removed (38 of Master Sounds 98.3's, and some of every other music station's)
+  as Ogg Vorbis streams with no audio, 0 ms long. 1.0's streams have none.
+- **Fix:** a track whose length is 0 isn't seeked: it starts at 0, which is its end, and the stream goes on to the
+  track lined up after it.
+- **Where:** `CAEStreamThread::Service`, `src/Game/Audio/AEStreamThread.cpp`.
+- **PR / issue:** [#5678](https://github.com/Almamu/sa_modern/pull/5678) /
+  [#5676](https://github.com/Almamu/sa_modern/issues/5676).
+- **Verified:** the Linux port (x86-64) on the Steam install's files, with the two reports' tracks and start offsets
+  (from their minidumps) played: a crash before, the next track and no crash after; 1.0's files play as before.
 - **Frame-rate related:** no.
 
 ---
