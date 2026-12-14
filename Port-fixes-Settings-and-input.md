@@ -121,55 +121,6 @@
   rate.
 
 
-### Every setting in one readable `sa.ini`
-
-- **Symptom:** the settings were in three places none of them easy to edit: PC's binary `gta_sa.set` (the menu's
-  settings and the controls), and the builds' own settings in the Windows registry
-  (`HKCU\Software\Rockstar North Ltd\GTA:San Andreas`) or the ports' `settings.ini`. #5664 asked for one `sa.ini`
-  that players can edit.
-- **Cause:** not a bug: PC's format, and the registry the builds added to.
-- **Fix:** every setting is in `sa.ini` in the user folder, on every platform, in sections (`[Display]`, `[Audio]`,
-  `[Controls]`, `[Bindings]`, `[Game]`, `[Port]`) of readable keys: `Resolution=1920x1080x32`, booleans 0/1, a comment
-  with each key's range, and one line an action for the controls (`PED_FIREWEAPON=Key:Num0, Key2:LCtrl, Mouse:Left,
-  Pad:RB`). The first start with no `sa.ini` imports `gta_sa.set` (with PC's checks) and every registry / `settings.ini`
-  value; after that only `sa.ini` is read and written (through `sa.ini.new` and a rename), and the old files are left as
-  they are. Hand edits are kept (comments, unknown keys); a value the game can't read gets its default, with a line on
-  its output. Every key: [docs/settings.md](https://github.com/Almamu/sa_modern/blob/main/docs/settings.md).
-- **Where:** `src/Game/Core/UserSettings.cpp`; `CMenuManager::SaveSettings`/`LoadSettings` (`Frontend_PC.cpp`);
-  `ControllerConfig.cpp`; osw.cpp's registry functions; `port/linux/platform/settings.cpp`.
-- **PR / issue:** [#5682](https://github.com/Almamu/sa_modern/pull/5682) /
-  [#5664](https://github.com/Almamu/sa_modern/issues/5664).
-- **Verified:** on the Linux port and the Windows x86 exe, an old folder's `gta_sa.set` and settings (22 menu values, 4
-  bindings and 12 port settings changed from the defaults) imported equal in all 103 values, and the menus show what
-  origin/main's builds show from the old files; hand edits, a damaged file, Restore Defaults and a menu change written
-  back checked on Linux; ctest `user_settings`.
-
-  ![files before / after](images/5664/files-before-after.png)
-
-  ![Windows menus before / after](images/5664/menus-windows.png)
-- **Frame-rate related:** no.
-
-### Key bindings reset at every start on the Windows exes
-
-- **Symptom:** on the Windows exes, the player's own key, mouse and pad bindings were back to the defaults at every
-  start.
-- **Cause:** the same as the Linux port's before #4760: `psSelectDevice` saved the settings as soon as the device
-  selection's mode differed from the menu's `m_PrefsResolution`, which it always does at the start (0 until then), and
-  at that point the bindings in memory were still WinMain's defaults, so they were written over the player's. PC's
-  `WinMain` makes no save there.
-- **Fix:** the save waits until WinMain has read the saved controls (`LoadSavedControls`), as the Linux port's does.
-- **Where:** `psSelectDevice` and `WinMain`, `src/Game/win/osw.cpp`.
-- **PR / issue:** [#5682](https://github.com/Almamu/sa_modern/pull/5682) /
-  [#5664](https://github.com/Almamu/sa_modern/issues/5664).
-- **Verified:** on the Windows x86 exe (GTX 1050 laptop): origin/main's exe turned four rebound actions back to their
-  defaults in one start; with the fix they're kept.
-
-  ![Windows controls before / after](images/5664/windows-controls-before-after.png)
-- **Frame-rate related:** no.
-
----
-
-[← Back to Port fixes](Port-fixes)
 
 
 ### Discord Rich Presence
@@ -238,3 +189,53 @@
   ![rumble and hot-plug log](images/5638/rumble-hotplug-log.png)
   ![the Vibration row](images/5638/vibration-row-before-after.png)
 - **Frame-rate related:** no (the shake counts down in real time).
+
+### Every setting in one readable `sa.ini`
+
+- **Symptom:** the settings were in three places none of them easy to edit: PC's binary `gta_sa.set` (the menu's
+  settings and the controls), and the builds' own settings in the Windows registry
+  (`HKCU\Software\Rockstar North Ltd\GTA:San Andreas`) or the ports' `settings.ini`. #5664 asked for one `sa.ini`
+  that players can edit.
+- **Cause:** not a bug: PC's format, and the registry the builds added to.
+- **Fix:** every setting is in `sa.ini` in the user folder, on every platform, in sections (`[Display]`, `[Audio]`,
+  `[Controls]`, `[Bindings]`, `[Game]`, `[Port]`) of readable keys: `Resolution=1920x1080x32`, booleans 0/1, a comment
+  with each key's range, and one line an action for the controls (`PED_FIREWEAPON=Key:Num0, Key2:LCtrl, Mouse:Left,
+  Pad:RB`). The first start with no `sa.ini` imports `gta_sa.set` (with PC's checks) and every registry / `settings.ini`
+  value; after that only `sa.ini` is read and written (through `sa.ini.new` and a rename), and the old files are left as
+  they are. Hand edits are kept (comments, unknown keys); a value the game can't read gets its default, with a line on
+  its output. Every key: [docs/settings.md](https://github.com/Almamu/sa_modern/blob/main/docs/settings.md).
+- **Where:** `src/Game/Core/UserSettings.cpp`; `CMenuManager::SaveSettings`/`LoadSettings` (`Frontend_PC.cpp`);
+  `ControllerConfig.cpp`; osw.cpp's registry functions; `port/linux/platform/settings.cpp`.
+- **PR / issue:** [#5682](https://github.com/Almamu/sa_modern/pull/5682) /
+  [#5664](https://github.com/Almamu/sa_modern/issues/5664).
+- **Verified:** on the Linux port and the Windows x86 exe, an old folder's `gta_sa.set` and settings (22 menu values, 4
+  bindings and 12 port settings changed from the defaults) imported equal in all 103 values, and the menus show what
+  origin/main's builds show from the old files; hand edits, a damaged file, Restore Defaults and a menu change written
+  back checked on Linux; ctest `user_settings`.
+
+  ![files before / after](images/5664/files-before-after.png)
+
+  ![Windows menus before / after](images/5664/menus-windows.png)
+- **Frame-rate related:** no.
+
+### Key bindings reset at every start on the Windows exes
+
+- **Symptom:** on the Windows exes, the player's own key, mouse and pad bindings were back to the defaults at every
+  start.
+- **Cause:** the same as the Linux port's before #4760: `psSelectDevice` saved the settings as soon as the device
+  selection's mode differed from the menu's `m_PrefsResolution`, which it always does at the start (0 until then), and
+  at that point the bindings in memory were still WinMain's defaults, so they were written over the player's. PC's
+  `WinMain` makes no save there.
+- **Fix:** the save waits until WinMain has read the saved controls (`LoadSavedControls`), as the Linux port's does.
+- **Where:** `psSelectDevice` and `WinMain`, `src/Game/win/osw.cpp`.
+- **PR / issue:** [#5682](https://github.com/Almamu/sa_modern/pull/5682) /
+  [#5664](https://github.com/Almamu/sa_modern/issues/5664).
+- **Verified:** on the Windows x86 exe (GTX 1050 laptop): origin/main's exe turned four rebound actions back to their
+  defaults in one start; with the fix they're kept.
+
+  ![Windows controls before / after](images/5664/windows-controls-before-after.png)
+- **Frame-rate related:** no.
+
+---
+
+[← Back to Port fixes](Port-fixes)
