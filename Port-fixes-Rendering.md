@@ -2,8 +2,9 @@
 
 ## Rendering
 
-**Contents (20 entries)**
+**Contents (21 entries)**
 
+- [Widescreen: the radar's player arrow narrow and skewed on wide screens](#widescreen-the-radars-player-arrow-narrow-and-skewed-on-wide-screens)
 - [SubUrban's mirror shows a squashed picture instead of the reflection](#suburbans-mirror-shows-a-squashed-picture-instead-of-the-reflection)
 - [Widescreen: the minigames' full-screen screens show the world at the sides](#widescreen-the-minigames-full-screen-screens-show-the-world-at-the-sides)
 - [Widescreen: the HUD far out at the sides of wide screens](#widescreen-the-hud-far-out-at-the-sides-of-wide-screens)
@@ -26,6 +27,33 @@
 - [A property's price over its pickup drawn dark and outlined](#a-propertys-price-over-its-pickup-drawn-dark-and-outlined)
 
 ---
+
+### Widescreen: the radar's player arrow narrow and skewed on wide screens
+
+- **Symptom:** on a wide screen, the radar's player arrow was narrower than it was high (0.75 on 16:9, 0.56 on 21:9),
+  and as it turned it became a skewed diamond. The map screen's legend icons were narrowed too. Every HUD Aspect and
+  HUD Scale was affected.
+- **Cause:** PC sizes the arrow `SCALE_HUD_X` both ways (the legend icons `HUD_MULT_X` both ways), so they are square on
+  its stretched screen. The HUD's 4:3 transform (below) narrows x and not y, so they came out narrow. Everything sized X
+  across and Y down (the disc, its mask, blips, north) already kept PC's 4:3 shape.
+- **Fix:** always on: their height is the width's length on the screen (`CSprite2d::SquareHeight`: the width times the
+  transform's x scale over its y scale; 1 outside it, PC's), so they are square at every aspect and HUD setting, and
+  the arrow turns as a square.
+- **Where:** `src/Game/FrontEnd/Radar.cpp` (`CRadar::DrawBlips`, `CRadar::DrawLegend`), `src/Game/Renderer/sprite2d.h`.
+- **PR / issue:** [#5700](https://github.com/Almamu/sa_modern/pull/5700) /
+  [#5675](https://github.com/Almamu/sa_modern/issues/5675).
+- **Verified:** the x86-64 Linux port, on foot and in a car, at 1440x1080 (4:3), 1920x1080 and 2560x1080, HUD Aspect
+  4:3 and Widescreen, HUD Scale 100 and 150%, three headings, with the arrow's corners logged as drawn. Before, its
+  sides were 0.81 : 1 at 79 deg (16:9) and 0.67 : 1 at 68 deg (21:9). After, they are 1 : 1 at 90 deg everywhere, the
+  4:3 screen's to a hundredth of a pixel. Before is on the left (red "BEFORE"), after on the right (green "AFTER").
+
+  ![on foot](images/5675/radar-arrow-on-foot.jpg)
+
+  ![in a car](images/5675/radar-arrow-in-car.jpg)
+
+  ![map legend](images/5675/map-legend.png)
+
+- **Frame-rate related:** no.
 
 ### SubUrban's mirror shows a squashed picture instead of the reflection
 
