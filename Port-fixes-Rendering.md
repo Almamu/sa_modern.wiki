@@ -2,8 +2,9 @@
 
 ## Rendering
 
-**Contents (19 entries)**
+**Contents (20 entries)**
 
+- [SubUrban's mirror shows a squashed picture instead of the reflection](#suburbans-mirror-shows-a-squashed-picture-instead-of-the-reflection)
 - [Widescreen: the minigames' full-screen screens show the world at the sides](#widescreen-the-minigames-full-screen-screens-show-the-world-at-the-sides)
 - [Widescreen: the HUD far out at the sides of wide screens](#widescreen-the-hud-far-out-at-the-sides-of-wide-screens)
 - [Widescreen: the menus and the map screen stretched on wide screens](#widescreen-the-menus-and-the-map-screen-stretched-on-wide-screens)
@@ -25,6 +26,26 @@
 - [A property's price over its pickup drawn dark and outlined](#a-propertys-price-over-its-pickup-drawn-dark-and-outlined)
 
 ---
+
+### SubUrban's mirror shows a squashed picture instead of the reflection
+
+- **Symptom:** the mirror at the end of the SubUrban shops' changing corridor showed a squashed, sideways picture with
+  black around it on every port renderer (GL ES, Vulkan, Metal), where PC shows the corridor reflected with CJ in it.
+- **Cause:** `CMirrors::RenderMirrorBuffer` draws the reflection over the screen, then (for SubUrban) an Im3D quad on
+  the mirror's plane with vertex alpha off and blend ZERO / ONE, only to write its depth. D3D9's Im3D submit turns
+  vertex alpha blending on for any draw not flagged `rwIM3D_ALLOPAQUE`, so the colour stays; the ports' Im3D submit
+  (Android's) kept the caller's "off", and the quad painted the mirror's buffer over the reflection.
+- **Fix:** always on: the ports' Im3D submit sets vertex alpha blending as D3D9's does (on unless
+  `rwIM3D_ALLOPAQUE`, and left so).
+- **Where:** `port/linux/renderer/RWMBR/SDK/src/pipe/p2/mbr/nodeOpenGLSubmitNoLight.cpp`.
+- **PR / issue:** [#5698](https://github.com/Almamu/sa_modern/pull/5698) /
+  [#5697](https://github.com/Almamu/sa_modern/issues/5697).
+- **Verified:** the x86-64 Linux port with the scene hook, the camera in the corridor facing the mirror: Vulkan on RADV
+  and lavapipe and GL ES, before and after, against the Windows x86 exe's D3D9 on a GTX 1050; other scenes unchanged.
+
+  ![BEFORE (top) / AFTER (middle), PC D3D9 below](images/5697/suburban-mirror.png)
+
+- **Frame-rate related:** no.
 
 ### Widescreen: the minigames' full-screen screens show the world at the sides
 
