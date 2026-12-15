@@ -8,7 +8,7 @@ at any frame rate.
 
 Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-Timing-Vehicles), [CJ and peds](Fixes-Timing-CJ-and-peds), [camera and cutscenes](Fixes-Timing-Camera-and-cutscenes), [game clock, scripts and minigames](Fixes-Timing-Clock-and-minigames).
 
-**Contents (9 entries)**
+**Contents (10 entries)**
 
 - [Rain gets hazier at high frame rates](#rain-gets-hazier-at-high-frame-rates)
 - [Sounds' pitch jumps with the frame limiter off](#sounds-pitch-jumps-with-the-frame-limiter-off)
@@ -19,6 +19,7 @@ Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-
 - [Tyre smoke, dust, sand and grass from wheels thicken with the frame rate](#tyre-smoke-dust-sand-and-grass-from-wheels-thicken-with-the-frame-rate)
 - [Boats stop splashing at high frame rates; swimming wakes thicken](#boats-stop-splashing-at-high-frame-rates-swimming-wakes-thicken)
 - [Plane and heli smoke, rocket trails and explosions' fuel jets thicken with the frame rate](#plane-and-heli-smoke-rocket-trails-and-explosions-fuel-jets-thicken-with-the-frame-rate)
+- [The sun's lens flare flickers faster at high frame rates](#the-suns-lens-flare-flickers-faster-at-high-frame-rates)
 
 ---
 
@@ -191,6 +192,29 @@ Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-
   - Burning Maverick's smoke: PC 12 / 30 / 60 / 150 / 739; the fix 12-13.
   - A rocket's trail: PC 3 / 6 / 11 / 28 / 244; the fix 2-3.
   - A car explosion's fuel bursts along a jet: PC 5 / - / 24 / 60 at 25 / 120 / 300 fps; the fix 5.
+- **Frame-rate related:** yes.
+
+### The sun's lens flare flickers faster at high frame rates
+
+- **Symptom:** with the sun in view, its lens flare (the coloured rings across the screen) flickers every frame: 25
+  times a second at 25 fps, 144 at 144 and about 1,500 uncapped, where it's a blur. Car headlights' flares do the same.
+- **Cause:** `CCoronas::Render` multiplies a flare's brightness by a new random 0.7-1.0 every frame it draws it.
+  `CWeather::Update` likewise multiplies `SunGlare` by a new random 0.783-1.0 every frame. Nothing PC draws reads
+  `SunGlare`: `CVehicle::DoSunGlare` is never called, no model has a sun glare effect, and the water's highlight layer
+  isn't drawn.
+- **Fix:** both factors are drawn once every 40 ms of the game clock (PC's 25 fps frame) and kept between draws; the
+  flare's per corona. At 25 fps nothing changes. Above 25 fps the game's random numbers are drawn from less often, so
+  later draws in the frame don't follow PC's sequence (it was never the same across frame rates anyway).
+- **Where:** `CCoronas::Render`, `src/Game/Renderer/Coronas.cpp`; `CWeather::Update`, `src/Game/Renderer/weather.cpp`.
+- **PR / issue:** [#5699](https://github.com/Almamu/sa_modern/pull/5699) /
+  [#4956](https://github.com/Almamu/sa_modern/issues/4956).
+- **Verified:** headless x86-64 Linux port with the scene hook, exact 1000/R ms frames, the sun over the sea at 18:00,
+  10 s. New flare factors a second at 25 / 30 / 144 fps / uncapped:
+  - PC: 25 / 30 / 144 / 1,523.
+  - The fix: 25 at every rate.
+  - The mean (0.85) and spread (0.087) are the same before and after; `SunGlare`'s the same way (24 a second, 0.89).
+  - [Video](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/4956/glare1-sun-flare-flicker-4x.mp4)
+    (BEFORE / AFTER, 25 and 144 fps, 4x slower).
 - **Frame-rate related:** yes.
 
 ---
