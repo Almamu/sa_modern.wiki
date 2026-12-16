@@ -48,6 +48,7 @@
 - [The world streams in at the frame rate: pop-in at low frame rates](#the-world-streams-in-at-the-frame-rate-pop-in-at-low-frame-rates)
 - [Trees and props stay blank when flying high](#trees-and-props-stay-blank-when-flying-high)
 - [Models still in view are let go and read again: a 50 MB streaming memory](#models-still-in-view-are-let-go-and-read-again-a-50-mb-streaming-memory)
+- [Models are asked for too late when moving fast, and distant buildings off to the side stay blank](#models-are-asked-for-too-late-when-moving-fast-and-distant-buildings-off-to-the-side-stay-blank)
 
 ---
 
@@ -694,6 +695,20 @@
   ![Blank entities on the tour's return over LS](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5708/5708-tour-return-blank.png)
   ![Streaming memory used on the tour](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5708/5708-tour-mem.png)
 - **Frame-rate related:** partly (the thrash grew with the frame rate).
+
+### Models are asked for too late when moving fast, and distant buildings off to the side stay blank
+
+- **Symptom:** flying, rocks, trees and props ahead pop in as you come up to them; driving fast, distant buildings off to the side of the road are missing for several seconds.
+- **Cause:** `CRenderer::ScanSectorList` asks for an entity's model only once it's on screen in ScanWorld's 300 m sector triangle and within 50 m of its draw range (`SetupMapEntityVisibility`), whatever the speed. In the sky only the priority sectors ask (#5704), so objects off to the side came in at about 100 m. An entity with a draw range over 300 m isn't scanned until it's within 300 m. And `CRenderer::ScanBigBuildingList` asks for a big building's or LOD's model only in a priority sector (within 283 m or 0.7 rad of the camera's heading), so a LOD-less building 400-900 m off to the side stayed blank until the camera turned to it (up to 8 s in a 60 m/s drive).
+- **Fix:** `CRenderer::RequestModelsAhead` also scans ScanWorld's sector triangle moved to where the camera will be in `StreamingLookAheadMs` (2000 by default) at its smoothed speed, and asks for the models within their draw range of that place. `ScanBigBuildingList` asks for every big building and LOD on screen. sa.ini's `[Game] StreamingLookAheadMs` (`0` is PC's) and `StreamingBigBuildingsInView` (`0` is PC's), no menu rows.
+- **Where:** `CRenderer::RequestModelsAhead`, `CRenderer::ConstructRenderList` and `CRenderer::ScanBigBuildingList` in `src/Game/Core/Renderer.cpp`; the settings in `src/Game/Core/UserSettings.cpp` and `docs/settings.md`.
+- **PR / issue:** [#5728](https://github.com/Almamu/sa_modern/pull/5728) (draft) / [#5721](https://github.com/Almamu/sa_modern/issues/5721) ([#5705](https://github.com/Almamu/sa_modern/issues/5705)).
+- **Verified:** in the x86-64 Linux port on an RX 5700 XT (GL ES, offscreen), with smeas1's scratch streaming trace and a per-entity pass, on main with #5717-#5720: a low flight (35 m, 70 m/s), a high flight (80 m, 120 m/s), a 20-150 m climb and a 60 m/s drive, at 30 and 144 fps. Blank on-screen entities (inside their draw range, no model and no LOD) a frame: 0.08 → 0.01 (low), 1.00 → 0.06 (high), 0.47 → 0.01 (climb), 1.82 → 0.00 (drive) at 30 fps. Pop-ins blank for 100 ms or more: 1.5-22.6 a minute → 0 (except the high flight's first two seconds). A model is first asked for 100-200 m outside its draw range instead of 50 m. Memory used +6 to +28 MB of the 512 MB budget, evictions and re-loads unchanged, the look-ahead scan 20-36 µs a frame.
+
+  ![BEFORE / AFTER: high flight, 80 m up, 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5721/5721-strip-high-30fps.png)
+  ![BEFORE / AFTER: climb, 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5721/5721-strip-climb-30fps.png)
+  ![Blank on-screen entities over each path, 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5721/5721-blank-30fps.png)
+- **Frame-rate related:** no.
 
 ---
 
