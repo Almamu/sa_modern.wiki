@@ -519,7 +519,7 @@
   [#5722](https://github.com/Almamu/sa_modern/issues/5722).
 - **Verified:** x86-64 Linux port on an RX 5700 XT (GL ES and Vulkan), with flights and a drive at 30 and 144 fps.
   Summed over the GL ES runs: frames over 50 ms 6 -> 0, TXD conversion max 82 ms -> 2.8 ms, and Mesa's GTT
-  allocations in play 1,474 -> 42. Vulkan is unchanged.
+  allocations in play 1,810 -> 48. Vulkan is unchanged.
 
   ![BEFORE / AFTER: TXD conversion and frame times](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5722/txd-conversion-and-frame-ccdf.png)
   ![BEFORE / AFTER: a 30 fps drive](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5722/hitch-timeline-drive-30fps.png)
