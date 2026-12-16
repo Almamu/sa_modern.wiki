@@ -8,7 +8,7 @@ at any frame rate.
 
 Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-Timing-Vehicles), [camera and cutscenes](Fixes-Timing-Camera-and-cutscenes), [effects and sound](Fixes-Timing-Effects-and-sound), [game clock, scripts and minigames](Fixes-Timing-Clock-and-minigames).
 
-**Contents (8 entries)**
+**Contents (9 entries)**
 
 - [CJ shoves parked cars along at high frame rates](#cj-shoves-parked-cars-along-at-high-frame-rates)
 - [CJ swims slower and slower as the frame rate goes up](#cj-swims-slower-and-slower-as-the-frame-rate-goes-up)
@@ -18,6 +18,7 @@ Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-
 - [The spray can, extinguisher and flamethrower run dry in a second at high frame rates](#the-spray-can-extinguisher-and-flamethrower-run-dry-in-a-second-at-high-frame-rates)
 - [The parachute comes down slower at high frame rates](#the-parachute-comes-down-slower-at-high-frame-rates)
 - [CJ dies climbing out of a drop at high frame rates](#cj-dies-climbing-out-of-a-drop-at-high-frame-rates)
+- [Highjack's intro: CJ turns round and walks to the camera at 30 fps](#highjacks-intro-cj-turns-round-and-walks-to-the-camera-at-30-fps)
 
 ---
 
@@ -182,6 +183,28 @@ Timing and frame rate fixes are on five pages; the others are: [vehicles](Fixes-
   [300 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5661/sweet-roof-300fps.mp4),
   [1000 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5661/sweet-roof-1000fps.mp4).
   ![30 fps / BEFORE 300 fps / AFTER 300 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5661/sweet-roof-300fps-frames.jpg)
+- **Frame-rate related:** yes.
+
+
+### Highjack's intro: CJ turns round and walks to the camera at 30 fps
+
+- **Symptom:** in Highjack's intro, after the cutscene, CJ walks up to Cesar, turns round and walks slowly towards the
+  camera with Cesar after him until the dialogue ends. At a frame limit of 30 only.
+- **Cause:** the scripted cut (desert2.sc) sends Cesar to 3 m in front of CJ and CJ to 5 m in front of Cesar
+  (`TASK_GOTO_CHAR_OFFSET`). The seek task refreshes its target once a second and ends only if the ped is within 1 m of
+  the point when his go-to ends. `CPed::CalculateNewVelocity` turns a ped once a frame, halving a small turn (and its
+  rate multiplier) a frame and choosing that or a full step by frames, so Cesar's turn as CJ arrives was 6.7 degrees
+  in a frame at 30 fps against 3.8 at 25. The point swung 1.07 m from CJ (0.88-0.95 at 25 fps), CJ went for the new
+  point behind him, and each chased the other's point.
+- **Fix:** a ped that isn't a player turns in PC's 25 fps steps (2.0 of time step), the first on the frame the turn
+  starts; a frame between two shows the step under way. A 25 fps frame is PC's turn; players keep PC's.
+- **Where:** `CPed::CalculateNewVelocity` and `StepPedHeading`, `src/Game/Peds/Ped.cpp` (three new members in `Ped.h`).
+- **PR / issue:** [#5714](https://github.com/Almamu/sa_modern/pull/5714) /
+  [#5667](https://github.com/Almamu/sa_modern/issues/5667) ([#4956](https://github.com/Almamu/sa_modern/issues/4956)).
+- **Verified:** headless x86-64 Linux port with the reporter's save, the mission started by main.scm's own trigger, the
+  null renderer at exact frame limits: at 30 fps 0 of 8 runs fine before, 8 of 8 after; 25 fps unchanged (the same
+  paths), 60 and 144 fine.
+  ![BEFORE / AFTER at 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5667/paths-30fps.png)
 - **Frame-rate related:** yes.
 
 ---

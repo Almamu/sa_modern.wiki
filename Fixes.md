@@ -28,9 +28,9 @@ The fixes are listed on one page per section:
 | [Crashes and hangs](Fixes-Crashes-and-hangs) | Crashes, hangs, memory leaks and corruption | 18 |
 | [Gameplay and AI](Fixes-Gameplay-and-AI) | Peds, cops, gangs, vehicles, garages, controls and other game rules | 35 |
 | [Camera](Fixes-Camera) | The WASTED camera and the mouse camera | 2 |
-| **Timing and frame rate** | Things counted per frame or in whole milliseconds, which changed with the frame rate | 45 |
+| **Timing and frame rate** | Things counted per frame or in whole milliseconds, which changed with the frame rate | 46 |
 | [&nbsp;&nbsp;Vehicles](Fixes-Timing-Vehicles) | Cars, bikes, boats and traffic: doors, braking, sinking, spinning, loose parts | 13 |
-| [&nbsp;&nbsp;CJ and peds](Fixes-Timing-CJ-and-peds) | Swimming, sprinting, aiming, the parachute, spray weapons, pushing cars, climbing | 8 |
+| [&nbsp;&nbsp;CJ and peds](Fixes-Timing-CJ-and-peds) | Swimming, sprinting, aiming, the parachute, spray weapons, pushing cars, climbing, peds' turns | 9 |
 | [&nbsp;&nbsp;Camera and cutscenes](Fixes-Timing-Camera-and-cutscenes) | The pad, mouse, cinematic and idle cameras; cutscene timing | 7 |
 | [&nbsp;&nbsp;Effects and sound](Fixes-Timing-Effects-and-sound) | Rain, smoke, splashes, the lock-on marker, the sun's flare; sound pitch and silence | 10 |
 | [&nbsp;&nbsp;Game clock, scripts and minigames](Fixes-Timing-Clock-and-minigames) | The frame limiter, the game clock, countdowns, scripted doors, pool and dance | 7 |
@@ -39,4 +39,4 @@ The fixes are listed on one page per section:
 | [Menus and files](Fixes-Menus-and-files) | New game, languages, saves, the stats and the menus' scaling, the loading screens | 7 |
 | [Script fixes (main.scm and script.img)](Fixes-Script) | Bugs in the game's own scripts, fixed in sa_scm_sources | 21 |
 | [Data fixes (the text data files)](Fixes-Data) | Bugs in the .dat, .ide, .ipl and other text files, and the texts (GXT), fixed in sa_data_files | 4 |
-| **Total** | | **188** |
+| **Total** | | **189** |
