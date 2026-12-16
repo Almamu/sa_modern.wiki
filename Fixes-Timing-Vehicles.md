@@ -8,7 +8,7 @@ at any frame rate.
 
 Timing and frame rate fixes are on five pages; the others are: [CJ and peds](Fixes-Timing-CJ-and-peds), [camera and cutscenes](Fixes-Timing-Camera-and-cutscenes), [effects and sound](Fixes-Timing-Effects-and-sound), [game clock, scripts and minigames](Fixes-Timing-Clock-and-minigames).
 
-**Contents (13 entries)**
+**Contents (14 entries)**
 
 - [Open car doors don't swing shut at high frame rates](#open-car-doors-dont-swing-shut-at-high-frame-rates)
 - [Off the throttle, a bike or car brakes at high frame rates](#off-the-throttle-a-bike-or-car-brakes-at-high-frame-rates)
@@ -23,6 +23,7 @@ Timing and frame rate fixes are on five pages; the others are: [CJ and peds](Fix
 - [Loose bumpers and bonnets swing far too much at high frame rates](#loose-bumpers-and-bonnets-swing-far-too-much-at-high-frame-rates)
 - [Forklift forks, the Dumper's bed and other moving parts are slow or stuck at high frame rates](#forklift-forks-the-dumpers-bed-and-other-moving-parts-are-slow-or-stuck-at-high-frame-rates)
 - [Traffic's wheels spin too fast at high frame rates](#traffics-wheels-spin-too-fast-at-high-frame-rates)
+- [Peds and cars change models faster at high frame rates](#peds-and-cars-change-models-faster-at-high-frame-rates)
 
 ---
 
@@ -260,6 +261,31 @@ Timing and frame rate fixes are on five pages; the others are: [CJ and peds](Fix
   over what its speed gives, at 25 / 60 / 120 / 300 / 1000 fps / uncapped:
   - PC: 1.50 / 2.20 / 3.40 / 7.00 / 21.0 / 50.1.
   - The fix: 1.50 at every rate. Physics AI cars' wheels were the same at every rate already.
+- **Frame-rate related:** yes.
+
+---
+
+### Peds and cars change models faster at high frame rates
+
+- **Symptom:** the street's ped and car models (the zone's peds, the gang members, the cars) change faster as the frame
+  rate goes up, about 5 times as often at 144 fps as at 30, with 2-3 times the ped and vehicle model reads and more
+  vehicle models thrown out.
+- **Cause:** `CStreaming` counts its timers in frames: a new zone ped every 300 frames and gang members every 550
+  (`StreamZoneModels`), a new car every 350 (`StreamVehiclesAndPeds`), a check for too few cars every 64th frame
+  (`StreamVehiclesAndPeds_Always`) and the boats check every 128th (`Update`).
+- **Fix:** they count 40 ms steps of the game clock, PC's frame at its 25 fps, as the other frame-rate fixes do; the
+  boats check keeps its place (frame 106 of 128). At 25 fps nothing changes; 30 fps gets 25 fps's counts, as PC's own
+  limiter (25 fps on average) did.
+- **Where:** `CStreaming::Update`, `StreamZoneModels`, `StreamVehiclesAndPeds`, `StreamVehiclesAndPeds_Always`
+  (`src/Game/Renderer/streaming.cpp`).
+- **PR / issue:** [#5724](https://github.com/Almamu/sa_modern/pull/5724) /
+  [#5709](https://github.com/Almamu/sa_modern/issues/5709).
+- **Verified:** Linux x86-64 port, headless, with a streaming trace: CJ standing at Pershing Square for 3 minutes and a
+  5.4 km drive, at 25 / 30 / 60 / 144 fps. Car loads a minute in the street: PC 4.3 / 5.0 / 10.0 / 24.3, the fix 4.3
+  at every rate; gang rotations 2.7 / 3.3 / 6.7 / 15.3, now 2.7. In the drive at 144 fps, ped and vehicle reads fell
+  from 8.2 to 3.6 MB a minute (3.6 at 25 fps) and vehicle models evicted from 22 to 2.7 a minute.
+
+  ![timers, street](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5709/5709-timers-street.png)
 - **Frame-rate related:** yes.
 
 ---
