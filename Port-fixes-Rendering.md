@@ -501,6 +501,29 @@
 
   Clips: [BEFORE](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5624/beach-before.mp4), [AFTER](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5624/beach-after.mp4).
 
+### Rare hitches of 0.1-0.9 s while streaming on the GL renderer
+
+- **Symptom:** now and then, on the GL ES renderer, one frame took 0.1-0.9 s while new textures streamed in. It was
+  rare (a few times an hour), and never happened on Vulkan.
+- **Cause:** the GL backend gave Mesa each mip from the game's memory, and Mesa copied it through upload staging
+  buffers of its own. Now and then that needed a new 2 MB buffer from the kernel. When the system's memory was
+  fragmented, the kernel compacted memory before handing one out, and that could take hundreds of milliseconds. The
+  render queue's thread waited in `glCompressedTexImage2D`, and the main thread waited for it. Vulkan's backend
+  already copies through staging memory it allocated once.
+- **Fix:** mips go through a 16 MB pixel unpack buffer, made at the first upload and used as a ring of four parts
+  with a fence each. The bytes uploaded are the same. Contexts without GL ES 3.0 (or desktop GL 3.2) buffer
+  mapping, and mips over 4 MB, upload as before.
+- **Where:** `port/linux/renderer/RWMBR/SDK/rq/es2/RQES2Texture.cpp` (`UploadRingCopy`, `RQ_Command_rqTextureMip`).
+  It applies to the GL renderer on Linux and on the Windows exes.
+- **PR / issue:** [#5725](https://github.com/Almamu/sa_modern/pull/5725) /
+  [#5722](https://github.com/Almamu/sa_modern/issues/5722).
+- **Verified:** x86-64 Linux port on an RX 5700 XT (GL ES and Vulkan), with flights and a drive at 30 and 144 fps.
+  Summed over the GL ES runs: frames over 50 ms 6 -> 0, TXD conversion max 82 ms -> 2.8 ms, and Mesa's GTT
+  allocations in play 1,474 -> 42. Vulkan is unchanged.
+
+  ![BEFORE / AFTER: TXD conversion and frame times](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5722/txd-conversion-and-frame-ccdf.png)
+  ![BEFORE / AFTER: a 30 fps drive](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5722/hitch-timeline-drive-30fps.png)
+
 ---
 
 [← Back to Port fixes](Port-fixes)
