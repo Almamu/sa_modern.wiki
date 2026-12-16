@@ -46,6 +46,7 @@
 - [The moon has no phases](#the-moon-has-no-phases)
 - [A loaded replay's bikes, helicopters, planes and trains pop in late](#a-loaded-replays-bikes-helicopters-planes-and-trains-pop-in-late)
 - [The world streams in at the frame rate: pop-in at low frame rates](#the-world-streams-in-at-the-frame-rate-pop-in-at-low-frame-rates)
+- [Models still in view are let go and read again: a 50 MB streaming memory](#models-still-in-view-are-let-go-and-read-again-a-50-mb-streaming-memory)
 
 ---
 
@@ -658,6 +659,21 @@
   ![BEFORE (#5717) / AFTER (the wait): the plane flight at 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5706/5706-wait-strip-plane-30fps.png)
   ![On-screen wait, #5717 / the wait](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5706/5706-wait-latency.png)
 - **Frame-rate related:** yes.
+
+
+### Models still in view are let go and read again: a 50 MB streaming memory
+
+- **Symptom:** flying or driving, buildings, trees and props pop in again where you've just been, and coming back over a place you flew over a minute ago, much of it is drawn blank for a moment. At high frame rates, models are let go and read again tens of milliseconds later.
+- **Cause:** `CStreaming::Init2` gave streaming 50 MB of IMG data (counted as each file's sectors), after `ReadIniFile`, so stream.ini's `memory` and `vehicles` lines never took effect. It was full about 20 s into a drive or a low flight and stayed full: 1200–3800 models were let go a minute, and at 144 fps 20% of a flight's loads were models let go less than 5 s before. The loaded list kept load order (moved only by a `RequestModel` of a loaded model), so `RemoveLeastUsedModel` let go of models in view. `ms_rwObjectInstances` (1000 on PC, 1250 with SilentPatch's fix) was full in every moving run too, with 1500–6200 forced deletes a run. And `IsTxdUsedByRequestedModels` walked the request list and both channels for every TXD it looked at (and tested the loop's counter instead of the model for a TXD in a channel, #5713).
+- **Fix:** sa.ini's `[Game] StreamingMemoryMB` (no menu row), `512` by default, `50` (PC's) to `1024` (`512` on the 32-bit builds). stream.ini's lines count where they ask for more. `ms_rwObjectInstances` has 6000 links (unbounded, at most 3190 were used). The checks of whether a waiting model needs a TXD or an anim file read counts kept as models' statuses change, which also fixes #5713's `i`/`index` bug. A rendered model, its TXD and the TXD's parent move to the front of the loaded list, so the models let go first are the ones rendered longest ago.
+- **Where:** `CStreaming::ChooseMemoryBudget`, `CStreamingInfo::SetStatus`, `CStreaming::CountPendingModel`, `IsTxdUsedByRequestedModels`, `AreAnimsUsedByRequestedModels`, `MarkModelUsed` and `RenderEntity` in `src/Game/Renderer/streaming.cpp`; `CStreaming::Init2` (`src/Game/Core/FileLoader_overlay.cpp`); `NUM_RW_OBJECT_INSTANCES` (`src/Game/Renderer/Streaming.h`); the setting in `src/Game/Core/UserSettings.cpp` and `docs/settings.md`.
+- **PR / issue:** [#5719](https://github.com/Almamu/sa_modern/pull/5719) / [#5708](https://github.com/Almamu/sa_modern/issues/5708) ([#5705](https://github.com/Almamu/sa_modern/issues/5705), [#5713](https://github.com/Almamu/sa_modern/issues/5713)).
+- **Verified:** in the x86-64 Linux port on an RX 5700 XT (GL ES and Vulkan, offscreen), with smeas1's scratch streaming trace and repeatable kinematic paths (a plane 35 m and 80 m up at 70 m/s, a road drive at 40 m/s, a 15 km flight over the three cities and back over LS at 100 m/s) at 30 and 144 fps, at 50, 128, 256 and 512 MB. Re-requests within 5 s of a model being let go: 305 → 1.5 a minute (plane, 30 fps), 625 → 1.5–3 (144 fps). Forced deletes: 2087 → 0. Blank entities a frame on the tour's return over LS at 30 fps: 11.45 → 0.88. Frame times unchanged; `RemoveLeastUsedModel` takes 15–35 µs a call. Real memory at the tour's peak: RSS about +150 MB and VRAM +270 MB; the i386 port's address space peaked at 926 MB.
+
+  ![BEFORE / AFTER: back over LS at 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5708/5708-strip-tour-30fps.png)
+  ![Blank entities on the tour's return over LS](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5708/5708-tour-return-blank.png)
+  ![Streaming memory used on the tour](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5708/5708-tour-mem.png)
+- **Frame-rate related:** partly (the thrash grew with the frame rate).
 
 ---
 
