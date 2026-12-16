@@ -25,7 +25,7 @@ The fixes are listed on one page per section:
 
 | Page | What it covers | Entries |
 | --- | --- | ---: |
-| [Crashes and hangs](Fixes-Crashes-and-hangs) | Crashes, hangs, memory leaks and corruption | 18 |
+| [Crashes and hangs](Fixes-Crashes-and-hangs) | Crashes, hangs, memory leaks and corruption | 21 |
 | [Gameplay and AI](Fixes-Gameplay-and-AI) | Peds, cops, gangs, vehicles, garages, controls and other game rules | 35 |
 | [Camera](Fixes-Camera) | The WASTED camera and the mouse camera | 2 |
 | **Timing and frame rate** | Things counted per frame or in whole milliseconds, which changed with the frame rate | 47 |
@@ -39,4 +39,4 @@ The fixes are listed on one page per section:
 | [Menus and files](Fixes-Menus-and-files) | New game, languages, saves, the stats and the menus' scaling, the loading screens | 7 |
 | [Script fixes (main.scm and script.img)](Fixes-Script) | Bugs in the game's own scripts, fixed in sa_scm_sources | 21 |
 | [Data fixes (the text data files)](Fixes-Data) | Bugs in the .dat, .ide, .ipl and other text files, and the texts (GXT), fixed in sa_data_files | 4 |
-| **Total** | | **190** |
+| **Total** | | **193** |

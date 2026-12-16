@@ -2,7 +2,7 @@
 
 ## Crashes and hangs
 
-**Contents (18 entries)**
+**Contents (21 entries)**
 
 - [The loading screen draws past its last splash](#the-loading-screen-draws-past-its-last-splash)
 - [The game hangs after loading a save, waiting for an audio bank](#the-game-hangs-after-loading-a-save-waiting-for-an-audio-bank)
@@ -22,6 +22,9 @@
 - [A train stored in a garage crashes the game; stored cars' and bikes' bombs are lost](#a-train-stored-in-a-garage-crashes-the-game-stored-cars-and-bikes-bombs-are-lost)
 - [The effects pool is shrunk under the loaded effects (heap corruption)](#the-effects-pool-is-shrunk-under-the-loaded-effects-heap-corruption)
 - [A song the Steam version removed crashes the radio](#a-song-the-steam-version-removed-crashes-the-radio)
+- [A file the game can't read hangs it](#a-file-the-game-cant-read-hangs-it)
+- [A modded IMG overflows the streaming buffer](#a-modded-img-overflows-the-streaming-buffer)
+- [An image past the eighth, or one that can't be opened, is read from gta3.img](#an-image-past-the-eighth-or-one-that-cant-be-opened-is-read-from-gta3img)
 
 ---
 
@@ -319,6 +322,93 @@
   [#5676](https://github.com/Almamu/sa_modern/issues/5676).
 - **Verified:** the Linux port (x86-64) on the Steam install's files, with the two reports' tracks and start offsets
   (from their minidumps) played: a crash before, the next track and no crash after; 1.0's files play as before.
+- **Frame-rate related:** no.
+
+
+### A file the game can't read hangs it
+
+- **Symptom:** the game hung when a file couldn't be read:
+  - a read error in gta3.img (a bad sector, a removed drive, a dropped network share) froze the frame for good at 100% of a core;
+  - a missing loose TXD (models\hud.txd) hung it at start-up;
+  - on Windows, a missing gta3.img hung `CdStreamInit` at 0% CPU.
+
+  None of them gave a message. A corrupt entry was read again for as long as it was wanted, and a truncated one was converted from the buffer's stale data
+  ([#5711](https://github.com/Almamu/sa_modern/issues/5711)).
+- **Cause:**
+  - `CStreaming::RetryLoadFile` re-read a failed file in a loop with no limit and no wait.
+  - `CTxdStore::LoadTxd` tried to open its file for ever.
+  - `CdStreamOpen` kept `INVALID_HANDLE_VALUE` (the process's own pseudo-handle) in its slot, and `GetOverlappedResult` waited on it.
+  - A failed conversion was always requested again.
+  - A short read (`ReadFile`'s count, `pread` at the end of the file) wasn't an error.
+- **Fix:**
+  - A read is retried 8 times, then the game ends with a message naming the image and the offset. A missing TXD or gta3.img ends it with a message too.
+  - Short reads are errors, except inside an image's last sector.
+  - A file whose conversion fails 5 times in a row is given up: logged once and not requested again.
+- **Where:**
+  - `RetryLoadFile`, `ConvertBufferToObject` and `RequestModel` in `src/Game/Renderer/streaming.cpp`;
+  - `CTxdStore::LoadTxd` in `src/Game/RwStuff/TxdStore.cpp`;
+  - `CdStreamOpen`, `CdStreamThread` and `CdStreamInit` in `src/Game/IOP/cdstream/eecdstream_osw.cpp`, and `port/linux/platform/cdstream_linux.cpp`;
+  - `psFatalErrorMessage` in `src/Game/win/osw.cpp` and `port/linux/platform/osw_linux.cpp`.
+- **PR / issue:** [#5727](https://github.com/Almamu/sa_modern/pull/5727) /
+  [#5711](https://github.com/Almamu/sa_modern/issues/5711).
+- **Verified:** on the Linux port (x86-64 and i386, headless), with an `LD_PRELOAD` shim failing, zeroing or cutting short gta3.img's reads, and a game folder without hud.txd:
+  - before: a frozen frame (4 million failed reads in 45 s), 163,718 re-reads, or a start-up hang;
+  - after: the message within 0.1 s, or 5 reads and one "gave up" line.
+
+  The Windows paths were checked by reading, and CI builds them. Normal play is unchanged.
+- **Frame-rate related:** no.
+
+### A modded IMG overflows the streaming buffer
+
+- **Symptom:** with a modded IMG, the game corrupted memory and crashed while streaming
+  ([#5712](https://github.com/Almamu/sa_modern/issues/5712)). It happened with an entry whose `realSize` is bigger than its size, a big file in player.img, or a cutscene object missing from its image.
+- **Cause:**
+  - The streaming buffer was sized from each entry's `size`, but the file is read with `realSize` when that isn't 0.
+  - player.img's entries weren't counted.
+  - `RequestSpecialModel` requested whatever `FindItem` left in its position and size when the name wasn't found: uninitialised values from the stack.
+  - Nothing checked a read against the buffer's size.
+- **Fix:**
+  - The buffer is sized from `realSize`, and from every image's largest entry (player.img when the clothes add it).
+  - An entry still too big is refused and given up.
+  - A special model that isn't in the images is given up.
+  - sa.ini's `StreamingBufferKB` can make the buffer bigger (0, the default, is PC's size).
+- **Where:**
+  - `LoadCdDirectory` and `Init2` in `src/Game/Core/FileLoader_overlay.cpp`;
+  - `RequestModelStream`, `RequestSpecialModel`, `AddImageToList` and `FitStreamingBuffer` in `src/Game/Renderer/streaming.cpp`.
+- **PR / issue:** [#5727](https://github.com/Almamu/sa_modern/pull/5727) /
+  [#5712](https://github.com/Almamu/sa_modern/issues/5712).
+- **Verified:** an AddressSanitizer build of the Linux port (x86-64) with each modded IMG:
+  - before: heap-buffer-overflow writes of 4 to 5.4 MB;
+  - after: no overflow, and the game plays on (or the given-up model is logged).
+
+  1.0's data never reaches these paths.
+- **Frame-rate related:** no.
+
+### An image past the eighth, or one that can't be opened, is read from gta3.img
+
+- **Symptom:** gta.dat with 8 images in use crashed a new game: player.img's files were read from gta3.img
+  ([#5713](https://github.com/Almamu/sa_modern/issues/5713)). Images of 2 GB or more read zeros or the wrong data on Windows (above 2 GB without the overlapped reads, above 4 GB with them), and didn't open at all on the i386 port.
+- **Cause:**
+  - `AddImageToList` returned image 0 when its 8 slots were full.
+  - `CdStreamOpen` returned 0, the first image's handle, for a failure. On Windows it also wrote past its 32 slots.
+  - The Windows reads took the offset in 32 bits.
+  - The i386 port's `off_t` was 32-bit.
+- **Fix:**
+  - A full list, or an image or SFX pak that can't be opened, ends the game with a message naming it.
+  - `CdStreamOpen` returns -1 for a failure and bounds its slots.
+  - Windows reads with `OffsetHigh` and `SetFilePointerEx`, and the i386 port builds with `-D_FILE_OFFSET_BITS=64`.
+- **Where:**
+  - `AddImageToList` in `src/Game/Renderer/streaming.cpp`;
+  - `src/Game/IOP/cdstream/eecdstream_osw.cpp` and `port/linux/platform/cdstream_linux.cpp`;
+  - the SFX paks in `src/Game/Audio/AEPCBankLoader.cpp`;
+  - the build flag in `port/linux/CMakeLists.txt`.
+- **PR / issue:** [#5727](https://github.com/Almamu/sa_modern/pull/5727) /
+  [#5713](https://github.com/Almamu/sa_modern/issues/5713).
+- **Verified:** on the Linux port:
+  - gta.dat with 3 extra images: a crash before, the message after;
+  - i386 with a 2.5 GB gta3.img: a crash at load before, plays after.
+
+  The Windows offsets were checked by reading, and CI builds them.
 - **Frame-rate related:** no.
 
 ---
