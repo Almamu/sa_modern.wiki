@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (42 entries)**
+**Contents (44 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -46,6 +46,7 @@
 - [The moon has no phases](#the-moon-has-no-phases)
 - [A loaded replay's bikes, helicopters, planes and trains pop in late](#a-loaded-replays-bikes-helicopters-planes-and-trains-pop-in-late)
 - [The world streams in at the frame rate: pop-in at low frame rates](#the-world-streams-in-at-the-frame-rate-pop-in-at-low-frame-rates)
+- [Trees and props stay blank when flying high](#trees-and-props-stay-blank-when-flying-high)
 - [Models still in view are let go and read again: a 50 MB streaming memory](#models-still-in-view-are-let-go-and-read-again-a-50-mb-streaming-memory)
 
 ---
@@ -659,6 +660,25 @@
   ![BEFORE (#5717) / AFTER (the wait): the plane flight at 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5706/5706-wait-strip-plane-30fps.png)
   ![On-screen wait, #5717 / the wait](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5706/5706-wait-latency.png)
 - **Frame-rate related:** yes.
+
+### Trees and props stay blank when flying high
+
+- **Symptom:** flying a plane or helicopter more than 50 m above the ground, trees and props ahead stay blank (no model and no LOD) until you descend. In an 80 m flight, about 28 entities a frame are blank, at every frame rate.
+- **Cause:** `CRenderer::ConstructRenderList` sets `ms_bInTheSky` when the player is in a vehicle more than 50 m above the ground and 10 m above the buildings, on the main map. While it's set, `CRenderer::ScanSectorList` requests no on-screen model at all. Trees and most props have no LOD, so nothing is drawn in their place.
+- **Fix:** the rule stays, but while in the sky the priority sectors still request their on-screen models: those within 100 m, or within 0.36 rad of the camera's heading. PC's occlusion and `m_loadingPriority` logic are kept, and the rest of the wide view still requests nothing, as on PC. sa.ini's `[Game] SkyStreaming` (no menu row) is `1` by default; `0` is PC's rule.
+- **Where:** `CRenderer::ScanSectorList`, `src/Game/Core/Renderer.cpp`; the setting in `src/Game/Core/UserSettings.cpp` and `docs/settings.md`.
+- **PR / issue:** [#5720](https://github.com/Almamu/sa_modern/pull/5720) (draft) / [#5704](https://github.com/Almamu/sa_modern/issues/5704) ([#5705](https://github.com/Almamu/sa_modern/issues/5705)).
+- **Verified:**
+  - **Setup:** the x86-64 Linux port with #5717 and #5718, on an RX 5700 XT (GL ES and Vulkan, offscreen), using the scratch streaming trace and kinematic paths: an 80 m flight at 120 m/s, and a climb from 20 to 150 m at 70 m/s. Each ran at 30 and 144 fps.
+  - **Blank entities a frame:** 27.9 → 2.6 in the high flight and 11.3 → 1.6 in the climb, at both frame rates and on both renderers.
+  - **Unchanged:** the request list, the on-screen wait (one frame) and frame-time p50/p99.
+  - **The cost under PC's 50 MB budget:** evictions per minute go from 208 to 2792 (high flight) and from 652 to 1929 (climb). With [#5719](https://github.com/Almamu/sa_modern/pull/5719)'s 512 MB budget they stay at PC's numbers.
+  - **A distance cap on the priority sectors:** 400 m changed nothing, and 200 m left 3× the blanks, so there's none.
+
+  ![BEFORE / AFTER: high flight, 80 m up, 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5704/5704-strip-high-30fps.png)
+  ![BEFORE / AFTER: climb from 20 to 150 m, 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5704/5704-strip-climb-30fps.png)
+  ![Blank entities over the high flight, 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5704/5704-blank-high-30fps.png)
+- **Frame-rate related:** no.
 
 
 ### Models still in view are let go and read again: a 50 MB streaming memory
