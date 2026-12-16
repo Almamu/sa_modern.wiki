@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (41 entries)**
+**Contents (42 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -45,6 +45,7 @@
 - [A car's rear left light ignores its own damage](#a-cars-rear-left-light-ignores-its-own-damage)
 - [The moon has no phases](#the-moon-has-no-phases)
 - [A loaded replay's bikes, helicopters, planes and trains pop in late](#a-loaded-replays-bikes-helicopters-planes-and-trains-pop-in-late)
+- [The world streams in at the frame rate: pop-in at low frame rates](#the-world-streams-in-at-the-frame-rate-pop-in-at-low-frame-rates)
 
 ---
 
@@ -641,6 +642,20 @@
   ![BEFORE / AFTER: Grove Street, playback frames 5-60](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/4427/fixf-grove-before-after.png)
   ![BEFORE / AFTER: Unity Station's train, playback frames 10-60](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/4427/fixf-train-before-after.png)
 - **Frame-rate related:** no.
+
+### The world streams in at the frame rate: pop-in at low frame rates
+
+- **Symptom:** flying low or driving fast at 30 fps (PC's frame limit) or lower, buildings, trees and props show up late: about 11 visible entities a frame are drawn with no model and no LOD in a low plane flight at 30 fps, against 1.5 at 144 fps. On-screen models wait 466 ms (median) for their model at 30 fps, against 20 ms at 144.
+- **Cause:** `CStreaming::LoadRequestedModels` handled one of its two read channels a frame, in turn: it processed that channel's finished read and asked for the next batch on each idle channel. So a frame took at most one batch (1 to 1.4 models on average), and a finished read waited two frames before it was used. Streaming ran at the frame rate, and at 30 fps it couldn't keep up with the ~50 models a second a low flight needs.
+- **Fix:** each frame goes on in passes while a time budget lasts: each pass processes every channel whose read is done (it never waits for the disk) and asks for a batch on each idle channel, and the frame stops after a pass that did nothing or once the budget is spent. At least one pass is always made. Big models keep PC's handling (channel 0 only, one at a time, in two stages). The budget is sa.ini's `[Game] StreamingBudgetMs` (no menu row), `3` by default, `0` to `50`; `0` is PC's code as it was.
+- **Where:** `CStreaming::LoadRequestedModels`, `src/Game/Renderer/streaming.cpp`; the setting in `src/Game/Core/UserSettings.cpp` and `docs/settings.md`.
+- **PR / issue:** [#5717](https://github.com/Almamu/sa_modern/pull/5717) / [#5706](https://github.com/Almamu/sa_modern/issues/5706) ([#5705](https://github.com/Almamu/sa_modern/issues/5705)).
+- **Verified:** in the x86-64 Linux port on an RX 5700 XT (GL ES and Vulkan, offscreen), with smeas1's scratch streaming trace and repeatable kinematic paths (a plane 35 m up at 70 m/s, a road drive at 40 m/s) at 15, 30, 60 and 144 fps. Plane at 30 fps: on-screen wait 466 → 99 ms (median), 1932 → 333 ms (p90), blank entities 11.3 → 3.2 a frame, 26.7 → 41.2 batches a second. At 15 fps: 1466 → 466 ms, 24.9 → 11.7 blank. Frame times are unchanged (p99 33.4 ms at 30 fps), the loop takes 0.1 ms a frame on average (p99 1.1 ms). `StreamingBudgetMs=0` gave PC's numbers. Save loads and a new game's start take the same time.
+
+  ![BEFORE / AFTER: the plane flight at 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5706/5706-strip-plane-30fps.png)
+  ![On-screen wait, BEFORE / AFTER](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5706/5706-after-latency.png)
+  ![Blank entities over the flight at 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5706/5706-after-blank-ts-30.png)
+- **Frame-rate related:** yes.
 
 ---
 
