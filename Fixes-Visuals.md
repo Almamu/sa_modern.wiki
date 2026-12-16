@@ -710,6 +710,34 @@
   ![Blank on-screen entities over each path, 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5721/5721-blank-30fps.png)
 - **Frame-rate related:** no.
 
+### Things pop in in clear air instead of coming out of the fog; the Draw Distance setting stops at 1.8
+
+- **Symptom:** driving or flying, trees, props, rocks and buildings pop into view well inside the fog, with clear air around them. Raising the Draw Distance (PC's slider stops at 1.8) only moves the point out, and at 1.8 most of it is 200-300 m away, where LA's noon fog (100-800 m) hides little.
+- **Cause:** an object is drawn from its own range in the `.ide` × the Draw Distance setting (`CRenderer::ms_lodDistScale`). The fog is linear from CTimeCycle's fog start to the far clip and is only whole at the far clip, so any object whose range is shorter appears in plain view. Beyond that:
+  - `ScanWorld`'s near sector scan stops at 300 m, so nothing outside the big-building and LOD lists is drawn past 300 m, whatever the setting;
+  - a map IPL (blocks of props, trees and buildings) only loads within 200 m (350 m) of its bounds, so a whole block appeared at once 200-450 m away;
+  - procedural plants only exist within the plant manager's 100 m.
+- **Fix:**
+  - **Draw Distance to 4.0.** The setting goes to 4.0 (sa.ini `DrawDistance`; both menus' sliders keep PC's 16 steps to 1.8, then go on in steps of 0.2). The near scan reaches 300 m × the setting / 1.8, never past the far clip.
+  - **DrawDistanceToFog.** sa.ini `[Display] DrawDistanceToFog` (`1` by default, `0` is PC's) draws each map entity out until it's 4 pixels on screen less what the fog takes of it, or to the far clip if nearer. A detailed model taking over from its LOD uses 16 pixels. Past that point it could only appear as a speck in the haze. The fog and the far clip stay PC's.
+  - **IPLs load further out.** Map IPLs load as much further out as the scans now reach past 300 m, at most 1200 m.
+  - **Plants fade in.** With DrawDistanceToFog, procedural plants fade in over 70-90 m instead of popping.
+  - **Larger pools.** The pools those fill are larger than PC's: static matrices 16000 (900, a full list was a crash), PtrNode singles 200000 / doubles 20000, buildings 32000, dummies 16000, RW object links 16000, render lists 8000.
+  - **No crash when a pool fills.** An IPL that wouldn't fit is skipped and asked for again instead of crashing, with a rate-limited `streaming: the <pool> pool is full ...` line on stderr and a summary at shutdown.
+- **Where:**
+  - `CRenderer::SetupDrawDistances`, `GetFogDrawDistance`, `SetupMapEntityVisibility`, `SetupEntityVisibility`, `ScanWorld` and `ShouldModelBeStreamed` in `src/Game/Core/Renderer.cpp`;
+  - `CIplStore::SetIplsRequired` and `LoadIpl` in `src/Game/Buildings/IplStore.cpp`;
+  - `CMenuManager::CheckSliderMovement` and `LodSliderPosition` in `src/Game/FrontEnd/Frontend.cpp`;
+  - the pools in `Pools.h`, `Placeable.cpp` and `Streaming.h`;
+  - the settings in `UserSettings.cpp` and `docs/settings.md`.
+- **PR / issue:** [#5735](https://github.com/Almamu/sa_modern/pull/5735) / [#5729](https://github.com/Almamu/sa_modern/issues/5729) ([#5705](https://github.com/Almamu/sa_modern/issues/5705)).
+- **Verified:** the x86-64 Linux port on an RX 5700 XT (GL ES and Vulkan, offscreen), with a scratch per-entity trace, and by the user on Vulkan at 2560x1440. Objects popping in from nothing (at least 8 px through the fog) a minute, PC's 1.8 → 4.0 + DrawDistanceToFog, LA at noon: drive 1729 → 33, low flight 1428 → 51, high flight 1565 → 75; in rain 1469 → 30, fog 421 → 7, SF 642 → 0, countryside 433 → 11. LS → SF → LV flight, Vulkan 2560x1440 uncapped: 310 fps at PC 1.8, 244 at 4.0, 213 at 4.0 + DrawDistanceToFog (over LS 255 / 139 / 119). The cost is draw submission for the extra entities, so 4.0 itself is the main cost.
+
+  ![BEFORE / AFTER: flight 80 m up](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5729/5729-strip-high.png)
+  ![BEFORE / AFTER: drive](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5729/5729-strip-drive.png)
+  ![A building popping in at 1.8, coming out of the fog with DrawDistanceToFog](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5729/5729-emerge.png)
+- **Frame-rate related:** no.
+
 ---
 
 [← Back to Fixes](Fixes)
