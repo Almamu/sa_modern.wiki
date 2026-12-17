@@ -738,6 +738,22 @@
   ![A building popping in at 1.8, coming out of the fog with DrawDistanceToFog](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5729/5729-emerge.png)
 - **Frame-rate related:** no.
 
+### Vehicle windows disappear at some camera angles
+
+- **Symptom:** car windows and the Hydra's canopy vanish now and then, at some angles only, most often in built-up areas at a Draw Distance above 1.8.
+- **Cause:**
+  - `CVisibilityPlugins::m_alphaEntityList` holds PC's 200 entries: faded entities, draw-last ones and vehicles. A vehicle that gets no place is drawn in `CRenderer::RenderEverythingBarRoads`' loop at its alpha test reference of 140, not `RenderEntity`'s 100.
+  - The windows' alpha is under 140, so they're discarded.
+  - PC's list filled now and then. With #5729's larger Draw Distance, several hundred entities fade at once and it fills in most views.
+- **Fix:** the list holds as many entries as the render lists can give it, plus PC's 200 for the draw-last ones.
+- **Where:** `CVisibilityPlugins::Initialise` in `src/Game/RwStuff/VisibilityPlugins.cpp`.
+- **PR / issue:** [#5742](https://github.com/Almamu/sa_modern/pull/5742) / [#5741](https://github.com/Almamu/sa_modern/issues/5741).
+- **Verified:** the x86-64 Linux port (Vulkan and GL ES), with the camera orbiting a vehicle in Grove Street at 80 positions. Frames with the list full: 65 of 80 at Draw Distance 4 before, 0 after. Frame rate unchanged.
+
+  ![BEFORE / AFTER: Hydra](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5741/hydra-vulkan.png)
+  ![BEFORE / AFTER: Infernus](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5741/infernus-vulkan.png)
+- **Frame-rate related:** no.
+
 ---
 
 [← Back to Fixes](Fixes)
