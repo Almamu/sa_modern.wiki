@@ -2,7 +2,7 @@
 
 ## Menus and files
 
-**Contents (7 entries)**
+**Contents (8 entries)**
 
 - ["New game" leaves the working directory in the user's folder](#new-game-leaves-the-working-directory-in-the-users-folder)
 - [A language without its .gxt crashes at start](#a-language-without-its-gxt-crashes-at-start)
@@ -11,6 +11,7 @@
 - [The stats' units: feet too long, the weight in kg wrong, stats.html's headings swapped](#the-stats-units-feet-too-long-the-weight-in-kg-wrong-statshtmls-headings-swapped)
 - [The map screen's cursor and the menus' line wraps scale to the resolution](#the-map-screens-cursor-and-the-menus-line-wraps-scale-to-the-resolution)
 - [The title shown through a game's load instead of the loading screens](#the-title-shown-through-a-games-load-instead-of-the-loading-screens)
+- [Any number of saves](#any-number-of-saves)
 
 ---
 
@@ -129,3 +130,41 @@ Videos: [Load Game](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/imag
 ---
 
 [← Back to Fixes](Fixes)
+
+---
+
+### Any number of saves
+
+- **Symptom:** PC has eight save slots, and saving again means overwriting one of them.
+- **Cause:** PC's fixed slots: `C_PcSave::PopulateSlotInfo` tries `GTASAsf1.b` to `GTASAsf8.b` into eight-row arrays,
+  and the Load, Delete and Save pages have eight fixed rows.
+- **Fix:** the user's request (2026-12-17).
+  - **The files.** `GTASAsf1-8.b` stay slots 1-8, in PC's format, so saves still move between this build and PC 1.0.
+    More saves are `GTASAsf9.b`, `GTASAsf10.b` and so on, with no limit.
+  - **New saves.** A new save takes the lowest number no file has, so someone with fewer than eight saves only writes
+    files PC reads.
+  - **The list.** The user folder is listed once, gaps included, newest first by each save's own time. The checksum PC
+    ran on every slot as the menu opened is now run for a row when it's first shown.
+  - **The pages.** In both menu styles, PC's eight rows scroll over the list:
+    - keyboard: arrows, Page Up/Down, Home/End;
+    - pad: d-pad/stick, LB/RB;
+    - mouse: wheel, hover and click;
+    - a scroll bar shows where you are.
+  - **The rows.** Save Game starts with a "New Save File" row. Load and Delete with no saves say "No Save Files
+    Present". Both texts are in sa_data_files#18.
+- **Where:** `src/Game/SaveLoad/PCSave.cpp` (`PopulateSlotInfo`, `CheckSlot`), `GenericGameStorage.cpp` (the list,
+  `CompareSaveSlots`, `GetFreeSaveSlot`), `src/Game/FrontEnd/Frontend_PC.cpp` (`UpdateSaveListRows`,
+  `SaveListUserInput`, `DrawSaveListScrollBar`), `Frontend.cpp` (the rows and the chosen slot).
+- **PR / issue:** [#5739](https://github.com/Almamu/sa_modern/pull/5739) /
+  [#5738](https://github.com/Almamu/sa_modern/issues/5738) (draft for the user to test).
+- **Verified** headless on the Linux port, in both menus:
+  - 0, 8, 9, 40 and 500 saves, and gaps;
+  - a new save and an overwrite, a delete;
+  - loads from slots 1, 8, 9, 40 and the user's own saves, whose files stay byte for byte the same;
+  - scrolling with keys, pad and mouse.
+- **Frame-rate related:** no.
+
+![PC Load Game before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5738/pc-load.png)
+![PC Save Game before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5738/pc-save.png)
+![PS2 menu style, Load Game before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5738/ps2-load.png)
+![scrolling](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5738/pc-scroll.gif)
