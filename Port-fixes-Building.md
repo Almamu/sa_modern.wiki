@@ -60,13 +60,16 @@
   compatibility. Diagnostic probes retain independent temporary contexts. Driver runtime libraries can still be
   required by SDL; macOS uses Metal and the null/headless window creates no GL context.
 - **Where:** `thirdparty/glad`, `port/linux/platform/gl_loader.*`, SDL/WGL windows, renderer feature checks,
-  CMake and Visual Studio projects.
+  CMake and Visual Studio projects. The SPIR-V host generator also uses GLAD headers, invalidates its cache
+  when they change and reports compiler failures.
 - **PR / issue:** [#5745](https://github.com/Almamu/sa_modern/pull/5745) /
   [#5726](https://github.com/Almamu/sa_modern/issues/5726).
 - **Verified:** Linux x86-64/i386 and headless/null builds; loader regression tests; real ES 2.0/3.2 and desktop GL
   compatibility shader/FBO tests; byte-identical menu captures on radeonsi and llvmpipe with MSAA, FXAA and Smooth
   Gradients; saved-game gameplay smoke test. Windows syntax checks pass; full Windows/macOS CI and Windows runtime
-  verification remain pending at publication.
+  verification remain pending at publication. The initial CI run subsequently passed Windows x86/x64, every Linux
+  build and macOS arm64. Its SPIR-V include-path failure is fixed in the PR; a fresh host generator and full
+  CI-shell generation pass locally, with byte-identical shader output.
 - **Frame-rate related:** no.
 
 No visible change: loading and capability detection change while preserving rendered output.
