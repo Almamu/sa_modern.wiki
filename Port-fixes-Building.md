@@ -2,10 +2,12 @@
 
 ## Building
 
-**Contents (2 entries)**
+**Contents (3 entries)**
 
 - [DirectDrawCreateEx at run time on x64](#directdrawcreateex-at-run-time-on-x64)
 - [Built without any SDK of the original's time (no deps zip)](#built-without-any-sdk-of-the-originals-time-no-deps-zip)
+
+- [Generated GL loader without a direct GLES link](#generated-gl-loader-without-a-direct-gles-link)
 
 ---
 
@@ -47,6 +49,27 @@
   - On the laptop, both MSVC exes reach the menu (through the intro movies), load a save, and drive a car on D3D9.
   - The user tracks play through FFmpeg: `.mp3` and `.wma` on x86, `.m4a` on x64.
 - **Frame-rate related:** no.
+
+### Generated GL loader without a direct GLES link
+
+- **Symptom:** Linux builds depended on system GLES development files and a direct GLES link, while Windows used
+  lazy per-call wrappers and newer GL features had separate manual lookups.
+- **Cause:** core functions, extensions and feature checks followed different loading paths.
+- **Fix:** vendor reproducible GLAD 2.0.8 output and load a fresh table after SDL/WGL makes a context current. Use
+  generated API/extension flags, remove the direct GLES link and Windows stubs, and preserve desktop ES shader
+  compatibility. Diagnostic probes retain independent temporary contexts. Driver runtime libraries can still be
+  required by SDL; macOS uses Metal and the null/headless window creates no GL context.
+- **Where:** `thirdparty/glad`, `port/linux/platform/gl_loader.*`, SDL/WGL windows, renderer feature checks,
+  CMake and Visual Studio projects.
+- **PR / issue:** [#5745](https://github.com/Almamu/sa_modern/pull/5745) /
+  [#5726](https://github.com/Almamu/sa_modern/issues/5726).
+- **Verified:** Linux x86-64/i386 and headless/null builds; loader regression tests; real ES 2.0/3.2 and desktop GL
+  compatibility shader/FBO tests; byte-identical menu captures on radeonsi and llvmpipe with MSAA, FXAA and Smooth
+  Gradients; saved-game gameplay smoke test. Windows syntax checks pass; full Windows/macOS CI and Windows runtime
+  verification remain pending at publication.
+- **Frame-rate related:** no.
+
+No visible change: loading and capability detection change while preserving rendered output.
 
 ---
 

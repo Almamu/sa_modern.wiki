@@ -23,5 +23,5 @@ The port fixes are listed on one page per section:
 | [Audio](Port-fixes-Audio) | OpenAL and EAX reverb | 1 |
 | [Crashes](Port-fixes-Crashes) | Crashes found only on the ports or 64-bit builds | 4 |
 | [Settings and input](Port-fixes-Settings-and-input) | Resolutions, pads, key bindings, languages, vertical sync, Discord Rich Presence and the settings file (sa.ini), menu Back and startup skipping | 10 |
-| [Building](Port-fixes-Building) | Building without the original SDKs | 2 |
-| **Total** | | **46** |
+| [Building](Port-fixes-Building) | Building without the original SDKs; generated GL loading | 3 |
+| **Total** | | **47** |
