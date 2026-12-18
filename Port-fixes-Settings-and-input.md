@@ -2,7 +2,7 @@
 
 ## Settings and input
 
-**Contents (9 entries)**
+**Contents (10 entries)**
 
 - [16:9 and 21:9 resolutions missing on Windows; first start at 800x600 and 60 Hz](#169-and-219-resolutions-missing-on-windows-first-start-at-800x600-and-60-hz)
 - [A pad's stick held itself down on 64-bit builds](#a-pads-stick-held-itself-down-on-64-bit-builds)
@@ -13,6 +13,8 @@
 - [Pads through SDL2 on Windows: triggers, right stick, Start, hot-plug, rumble](#pads-through-sdl2-on-windows-triggers-right-stick-start-hot-plug-rumble)
 - [Every setting in one readable `sa.ini`](#every-setting-in-one-readable-saini)
 - [Key bindings reset at every start on the Windows exes](#key-bindings-reset-at-every-start-on-the-windows-exes)
+
+- [Menu Back and startup skipping wait for release](#menu-back-and-startup-skipping-wait-for-release)
 
 ---
 
@@ -239,3 +241,26 @@
 ---
 
 [← Back to Port fixes](Port-fixes)
+
+
+### Menu Back and startup skipping wait for release
+
+- **Symptom:** Triangle/Y closed the PS2-style pause menu while still held, so resuming gameplay could make CJ
+  leave the vehicle. Holding a controller button during startup could skip the logo, intro movie and loading title
+  straight through to the main menu.
+- **Cause:** menu Back used the press edge; startup skipping also accepted the mapped pad's held state.
+- **Fix:** Triangle Back waits for release throughout the menus. Startup screens wait for a keyboard, mouse or
+  physical controller button release. Each press-and-release backs out one level or skips one screen. In-game
+  cutscene skipping, Escape/Start and the automatic SkipIntro setting keep their existing behavior.
+- **Where:** `src/Game/Core/Pad.cpp`, `Pad.h`; `src/Game/FrontEnd/Frontend_PC.cpp`, `Frontend_PS2.cpp`,
+  `loadingscreen.cpp`; `src/Game/win/osw.cpp`; `port/linux/platform/osw_linux.cpp`.
+- **PR:** [#5744](https://github.com/Almamu/sa_modern/pull/5744), proposed; reported and validated by the user in chat.
+- **Verified:** Linux x86-64 build; sandboxed SDL offscreen/llvmpipe at 800x600 with a virtual pad and scratch user
+  files. Menu captures show holding stays in the tabs/page and releasing backs out once. Startup state traces for
+  Triangle/Y, Return and left mouse button show the logo remains while held, release advances to the intro movie,
+  and that movie remains without further input. The user also confirmed both fixes in Vulkan on an RX 5700 XT
+  with an Xbox Series X controller. Windows/macOS were not played locally; PR CI covers their builds.
+
+![Menu Back before and after](images/5744/triangle-release.png)
+
+![Startup skipping before and after](images/5744/startup-release.png)
