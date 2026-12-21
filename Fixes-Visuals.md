@@ -783,6 +783,38 @@
   ![Synchronous loads per run, BEFORE / AFTER](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5710/5710-matrix.png)
 - **Frame-rate related:** the loop repeats once a frame, so more often at higher frame rates.
 
+
+### The world pops in more on a hard disk: the disk waits idle between frames
+
+- **Symptom:** with the game on a hard disk (or another slow drive), buildings, trees and props are drawn blank for
+  longer than from an SSD: in a measured low flight about 4 entities a frame are blank, 21 in a high flight, and a model
+  on screen waits up to about 3 s (p90) to load. From an SSD or the OS's cache, almost none.
+- **Cause:**
+  - the streaming starts its reads only inside each frame's streaming budget, at most two at a time, so between frames
+    the disk sits idle while the list of requested files stays long (the reader was busy only 10–14 % of the time on a
+    hard-disk model);
+  - PC read nothing before it was asked for.
+- **Fix:** the Linux and macOS ports hint the next requested files on the disk to the OS as each batch starts
+  (`posix_fadvise(WILLNEED)`, macOS' `F_RDADVISE`), so the disk reads them while it would otherwise wait. The reads
+  themselves are PC's. sa.ini's `[Game] StreamingPrefetch`: `8` (default) files ahead, `0` to `64`; `0` is PC's. The
+  Windows exes ignore it.
+- **Where:** `CStreaming::HintNextFilesOnCd` in `src/Game/Renderer/streaming.cpp`; `CdStreamPrefetch` and its thread in
+  `port/linux/platform/cdstream_linux.cpp`; the setting in `UserSettings.cpp` and `docs/settings.md`.
+- **PR / issue:** [#5762](https://github.com/Almamu/sa_modern/pull/5762) / [#5705](https://github.com/Almamu/sa_modern/issues/5705) (row 9).
+- **Verified:** the x86-64 Linux port (Vulkan offscreen, RX 5700 XT) with a scratch streaming trace, the low flight,
+  high flight and drive at 30 and 144 fps, on a hard-disk model (a FUSE file system: seeks up to 12.5 ms, 120 MB/s), a
+  cold NVMe and the page cache:
+  - hard disk, blank entities a frame 3.8 → 1.5 (low flight), 4.8 → 1.7 (drive), 21.3 → 6.2 (high flight); on-screen
+    wait p90 2.7–3.1 s → 1.2–1.8 s;
+  - cold NVMe 0.6–1.4 → 0.03–0.55; the page cache unchanged;
+  - frame times, start-up and LoadScene unchanged; 8 is the knee of a sweep from 0 to 64. mmap of the images and a
+    read-ahead buffer pool were measured too and dropped (#5705).
+
+  ![Blank on-screen entities a frame: every variant measured](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5705/5705-io-blank.png)
+  ![StreamingPrefetch sweep](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5705/5705-prefetch-sweep.png)
+  ![BEFORE / AFTER: hard-disk model, high flight, 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5705/5705-prefetch-high-hdd.png)
+- **Frame-rate related:** yes, partly: at lower frame rates the disk waits longer between batches.
+
 ---
 
 ### See-through edges hide what's behind them (a blue outline round a cactus, a car gone behind bushes)
