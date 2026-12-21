@@ -40,6 +40,9 @@ Ready-built games for Windows (x86 and x64), Linux (x86-64, i386 and aarch64) an
 information. Apart from the fixed scripts and text data files, an archive has no game files: copy it over your own
 1.0 install, keeping your own files first.
 
+The [Quickstart](https://github.com/Almamu/sa_modern/blob/main/docs/quickstart.md) walks through it: which archive to
+take, where its files go, the first start and its settings, reporting a crash, and building it all yourself.
+
 ## On this wiki
 
 - **[[Fixes]]**: PC's own bugs and how they're fixed, one page per section:
@@ -51,6 +54,8 @@ information. Apart from the fixed scripts and text data files, an archive has no
 
 ## In the repository
 
+- [Quickstart](https://github.com/Almamu/sa_modern/blob/main/docs/quickstart.md): playing a release or a build of your
+  own, step by step.
 - [README](https://github.com/Almamu/sa_modern/blob/main/README.md): getting started, building, the Linux port, the
   scripts, the data files, releases, the symbols file for modding.
 - [CONTRIBUTING](https://github.com/Almamu/sa_modern/blob/main/CONTRIBUTING.md): the rules and pull requests.
