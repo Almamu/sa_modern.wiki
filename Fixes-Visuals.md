@@ -754,6 +754,35 @@
   ![BEFORE / AFTER: Infernus](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5741/infernus-vulkan.png)
 - **Frame-rate related:** no.
 
+### Fast flights stutter at each map section's edge (LOADCOL reloads every frame)
+
+- **Symptom:** flying faster than about 119 m/s west or south, the game stalls for 7 to 30 frames in a row each time
+  it leaves one of the map's sections (IPLs: buildings, props and trees). On a hard disk each stall is 3 to 38 ms, so
+  at 144 fps frames jump from 7 ms to about 40 ms. It shows at PC's IPL range: DrawDistanceToFog 0, Draw Distance 1.8
+  or below.
+- **Cause:**
+  - `CIplStore::LoadIpls` kept only the IPLs around a point 80 time steps of the vehicle's speed ahead.
+    `Min(40, v * 80)` caps that at 40 m only going east or north.
+  - Once that point leaves an IPL while the player is still 190 m inside it, `LoadIpls` drops the IPL, and
+    `EnsureIplsAreInMemory` loads it again at once, synchronously, with the LOADCOL message. That repeats every frame
+    until the player is out.
+- **Fix:** the IPLs at the player's own position are kept as well as those ahead. sa.ini's
+  `[Game] StreamingKeepCurrentIpls`: `1` (default), `0` is PC's.
+- **Where:** `CIplStore::LoadIpls` in `src/Game/Buildings/IplStore.cpp`; the setting in `UserSettings.cpp` and
+  `docs/settings.md`.
+- **PR / issue:** [#5753](https://github.com/Almamu/sa_modern/pull/5753) / [#5710](https://github.com/Almamu/sa_modern/issues/5710) ([#5705](https://github.com/Almamu/sa_modern/issues/5705)).
+- **Verified:** the x86-64 Linux port (Vulkan offscreen, RX 5700 XT) with a scratch streaming trace, a Hydra at 140 m/s
+  on three routes at 15, 30 and 144 fps, from the page cache and a simulated hard disk:
+  - before, 44 to 500 synchronous loads a flight, 0.3 to 2.4 s in all; after, none;
+  - setting `0` gives PC's loop back;
+  - blank entities a frame are unchanged, and the default-settings runs (cars, a boat, the train line, flights at
+    70 to 140 m/s) have no loads before or after.
+
+  ![BEFORE / AFTER: frame times at 144 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5710/5710-frametime-144.png)
+  ![BEFORE / AFTER: the same stretch, 30 loads in a row gone](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5710/5710-strip-144.png)
+  ![Synchronous loads per run, BEFORE / AFTER](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5710/5710-matrix.png)
+- **Frame-rate related:** the loop repeats once a frame, so more often at higher frame rates.
+
 ---
 
 [← Back to Fixes](Fixes)
