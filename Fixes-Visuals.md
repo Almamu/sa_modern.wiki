@@ -785,38 +785,56 @@
 
 ---
 
-### A blue outline round see-through edges in interiors (the cactus in Cut Throat Business's last cutscene)
-- **Symptom:** in interiors, the soft edges of see-through textures on some furniture (plants, grilles, glass) show a
-  light blue outline, the screen's clear colour, instead of what's behind them, and hide what's behind. The cactus in
-  OG Loc's studio in Cut Throat Business's last cutscene is the plainest case. PC's own exe shows it too.
+### See-through edges hide what's behind them (a blue outline round a cactus, a car gone behind bushes)
+- **Symptom:**
+  - in interiors, the soft edges of see-through textures (plants, grilles) show a light blue outline, the screen's
+    clear colour, and hide what's behind them: the cactus in OG Loc's studio in Cut Throat Business's last cutscene;
+  - outdoors, bushes and trees hide what's behind their leaves' gaps and soft edges: Denise's car behind the bushes
+    of Grove Street, and light-blue streaks of sky inside palm trees where fronds hide each other.
+  - PC's own exe shows all of these.
 - **Cause:**
-  - a building or object whose textures have alpha but whose model isn't "draw last" (the .ide's flags 4 and 8, which
-    put it in the sorted alpha list) is drawn in `CRenderer::RenderEverythingBarRoads`' loop with everything else,
-    blending as it goes and writing its depth;
-  - its partly transparent edge texels (DXT3's and DXT5's partial alpha, bilinear filtering's soft edge of a DXT1 mask)
-    blend with whatever the frame has behind them so far: the clear colour when the room behind is drawn later. Their
-    depth then hides the room;
-  - outdoors the loop's alpha test reference is 140, which throws most of those texels away; in an interior it stays
-    at the 2-D default's 2, so they all show. The studio's cactus is `StudioHall_Furn`'s `cactusL` (DXT3, flags 0); its
-    transparent texels are black, so it isn't the texture's colour bleeding through.
-- **Fix:** where the loop's reference is under the main map's 140, such an entity is drawn twice: in the loop with the
-  reference at 254 (only its opaque texels), then after the loop and the LODs, farthest first, with PC's reference, so
-  the rest blend over what's really behind them. Every texel PC drew is drawn once, in PC's colour; the main map is
-  drawn as PC drew it. sa.ini's `[Display] FixAlphaEdges`: `1` (default), `0` is PC's.
-- **Where:** `CRenderer::RenderEverythingBarRoads` and `RenderAlphaEdges` in `src/Game/Core/Renderer.cpp`; the setting
-  in `UserSettings.cpp` and `docs/settings.md`. Every renderer (D3D9, OpenGL, Vulkan, GL ES, Metal).
+  - textures with alpha are drawn blending as they go and writing their depth. A partly transparent texel (the soft
+    edge of a DXT1 mask, DXT3's and DXT5's own alpha, a mip level's averaged alpha in a bush's gaps) blends with
+    whatever the frame has so far, and its depth then hides what's drawn behind it later;
+  - a model that isn't "draw last" (the .ide's flags 4 and 8) is drawn in `CRenderer::RenderEverythingBarRoads`'
+    loop, before what's behind it. On the main map its alpha test reference is 140; in an interior it's the 2-D
+    default's 2, so every soft edge shows (the cactus is `StudioHall_Furn`'s `cactusL`, DXT3, flags 0);
+  - draw-last models go in a list sorted by their centres. Grove Street's plants are one model, `hubst3_alpha`, 70 by
+    90 m, centred 55 m from Denise's house, so it's drawn before her nearer car, and its leaves (alpha over the list's
+    reference of 100) cover where the car goes;
+  - within one model the leaf cards are drawn in the mesh's order, so a front card's soft edge hides the cards behind.
+- **Fix:** an entity with a translucent material is drawn in two parts:
+  - its opaque texels (alpha 255) where PC drew it;
+  - the rest after the sorted list (vehicles and draw-last models included), from the farthest to the nearest,
+    blending over what's really behind them. With multisampling on Vulkan, OpenGL and Metal this is one draw with
+    alpha to coverage, which is right in any order. On Direct3D 9, or without multisampling, it's two blended draws:
+    the half-opaque-and-more texels with their depth, then the fainter ones without, both with a strictly-less depth
+    test so no texel is blended twice;
+  - every texel PC drew is drawn once, in PC's colour;
+  - interiors: every such entity. Main map: those within 40 m of the camera. Fading models, and the whole frame while
+    a mirror or reflective floor is in view (its reflection is drawn first and shows through the floor), are drawn as
+    PC drew them;
+  - sa.ini's `[Display] FixAlphaEdges`: `1` (default), `0` is PC's.
+- **Where:** `CRenderer::RenderOpaqueTexelsFirst` and `RenderAlphaEdges` in `src/Game/Core/Renderer.cpp`, called
+  from its loop and from `CVisibilityPlugins::RenderEntity`; alpha to coverage is the render queue's
+  `rqAlphaToCoverage` (RWMBR's Vulkan, GL ES and Metal backends), reached through `render_null.cpp`'s
+  `RwD3D9SetRenderState`; the setting in `UserSettings.cpp` and `docs/settings.md`.
 - **PR / issue:** [#5756](https://github.com/Almamu/sa_modern/pull/5756) / [#5749](https://github.com/Almamu/sa_modern/issues/5749).
-- **Verified:** the studio's cactus in a fixed headless scene (area 3) on the x86-64 Linux port's Vulkan and GL ES, and
-  PC's D3D9 driver (the cl 13 non-matching exe under wine): before, the outline on all three; after, none; setting `0`
-  is pixel for pixel the build before. Six street scenes and three other interiors are unchanged (only moving peds and
-  shadows differ between runs). Cost: one extra draw per such entity in view, 1 to 4 in the interiors tried (about
-  40 µs a frame); none outdoors.
+- **Verified:** fixed headless scenes on the x86-64 Linux port (Vulkan and GL ES, MSAA 4x and none) and PC's D3D9
+  driver (the cl 13 non-matching exe with the same change, under wine): the studio's cactus, Denise's house, Grove
+  Street's palms and agaves, CJ's house's mirror floor (unchanged). Setting `0` is the build before, pixel for pixel.
+  Cost: 1 to 4 entities drawn twice in interiors, 5 to 17 in the street scenes; the frame rate within run-to-run noise
+  (Grove Street, Idlewood, SF; RX 5700 XT). With alpha to coverage the edges step in the samples' coverage (4 levels at
+  4x) instead of an 8-bit blend: at 1:1 they look like PC's, a little crisper.
 
   ![BEFORE / AFTER: the studio's cactus, Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-cactus-vulkan.png)
-  ![BEFORE / AFTER: GL ES](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-cactus-gles.png)
   ![BEFORE / AFTER: PC's D3D9 driver under wine](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-cactus-d3d9.png)
-  ![BEFORE / AFTER: the whole frame](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-studio-full.jpg)
-  ![BEFORE / AFTER: other scenes, unchanged](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-unchanged.png)
+  ![BEFORE / AFTER: Denise's car behind the bushes, Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-denise-vulkan.png)
+  ![BEFORE / AFTER: GL ES](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-denise-gles.png)
+  ![BEFORE / AFTER: D3D9 under wine](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-denise-d3d9.png)
+  ![BEFORE / AFTER / PC: a palm's fronds](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-palm-edges.png)
+  ![BEFORE / AFTER / PC: an agave's edges](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-agave-edges.png)
+  ![BEFORE / AFTER: CJ's house's mirror floor, unchanged](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-cjhouse-mirror.png)
 - **Frame-rate related:** no.
 
 ---
