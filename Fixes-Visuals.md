@@ -845,21 +845,24 @@
   PC's own code.
 - **Cause:** these pools are static shadows (`CShadows::StoreStaticShadow`): their polygons are cut from the ground's
   collision triangles once, into a pool of 360 `CPolyBunch`es shared by all of them, and kept while the light is
-  stored every frame under the same ID (the entity's address). When a light's entity changes (its dummy is made an
-  object as the player comes near, or back), the new ID's shadow is made while the old one still holds its bunches,
-  which are only freed later in the frame (`UpdateStaticShadows`). If the pool runs out part way the shadow is kept
-  with the polygons it got and, found again by its ID each frame, is never made again. One with no polygon at all
-  was already made again the next frame.
+  stored every frame under the same ID (the entity's address). If the pool runs out part way, the shadow is kept with
+  the polygons it got and, found again by its ID each frame, is never made again (one with no polygon at all is made
+  again the next frame). The pool runs short when many are made at once (four poles with a lamp each use about 300
+  bunches, and cars' headlight pools share them), or when a light's entity swaps between dummy and object (80 m
+  from the player) while its shadow is in view: the new ID's shadow is made while the old one still holds its
+  bunches until `UpdateStaticShadows` frees them later in the frame.
 - **Fix:** a static shadow whose polygons ran out of bunches part way is given back whole and made again the next
   frame, as PC does for one that got none; a pool of light is never left cut.
 - **Where:** `CShadows::StoreStaticShadow`, `GeneratePolysForStaticShadow` and `CastShadowEntityXY` in
   `src/Game/Renderer/Shadows.cpp`.
 - **PR / issue:** [#5768](https://github.com/Almamu/sa_modern/pull/5768) / [#5764](https://github.com/Almamu/sa_modern/issues/5764).
-- **Verified:** headless scene at the Doherty light (23:00) on the x86-64 Linux port, Vulkan and GL ES, with a
-  scratch log of the static shadows: before, the light's dummy and object swap about every 1.2 s of game time and
-  the new shadow got 0 to 28 of its 41 polygons in some swaps (1 of 41 in the picture); after, a short one is made
-  again a frame later with all 41. PC's D3D9 driver (the cl 13 exe under wine) shows the whole pool as reference.
+- **Verified:** on PC's code: PC's D3D9 exe built from the matching source (these functions are compiled from
+  `src/` there, the 1.0 exe's bytes) with a log, under wine: a green pool got 27 of 43 polygons and stayed cut for
+  72 frames, and with no swap a lamp's pool got 3 polygons and kept them for 8 s. On the x86-64 Linux port, Vulkan
+  and GL ES, with the same log: before, short builds of 1 to 28 of 41 polygons stayed; after, each was made again a
+  frame later with all 41.
 
+  ![PC D3D9 (matching code): whole, cut, made again](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5764/pc-d3d9-cut.jpg)
   ![BEFORE / AFTER: the Doherty traffic light's pool, Vulkan and GL ES, with PC's D3D9](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5764/before-after.jpg)
   ![BEFORE / AFTER: the whole frame, Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5764/full-before-after.jpg)
 - **Frame-rate related:** no.
