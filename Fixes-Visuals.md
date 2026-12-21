@@ -883,8 +883,13 @@
   bunches, and cars' headlight pools share them), or when a light's entity swaps between dummy and object (80 m
   from the player) while its shadow is in view: the new ID's shadow is made while the old one still holds its
   bunches until `UpdateStaticShadows` frees them later in the frame.
-- **Fix:** a static shadow whose polygons ran out of bunches part way is given back whole and made again the next
-  frame, as PC does for one that got none; a pool of light is never left cut.
+- **Fix:**
+  - the pool holds 2048 bunches (PC 360) and 96 static shadows (PC 48). A night drive at DrawDistance 4 with
+    DrawDistanceToFog needed up to 463 bunches (Doherty's crossings) and 17 shadows; SF downtown 330, LS downtown 176,
+    the LV Strip 122. Memory: 213 KB on x86, 229 KB on x64 (PC 37 KB);
+  - a static shadow whose polygons still run out part way is given back whole and made again the next frame, as PC
+    does for one that got none, so a pool of light is never left cut;
+  - a shadow left out for want of bunches or a slot is logged on stderr (the first 8, then a count every 5 s).
 - **Where:** `CShadows::StoreStaticShadow`, `GeneratePolysForStaticShadow` and `CastShadowEntityXY` in
   `src/Game/Renderer/Shadows.cpp`.
 - **PR / issue:** [#5768](https://github.com/Almamu/sa_modern/pull/5768) / [#5764](https://github.com/Almamu/sa_modern/issues/5764).
@@ -897,6 +902,7 @@
   ![PC D3D9 (matching code): whole, cut, made again](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5764/pc-d3d9-cut.jpg)
   ![BEFORE / AFTER: the Doherty traffic light's pool, Vulkan and GL ES, with PC's D3D9](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5764/before-after.jpg)
   ![BEFORE / AFTER: the whole frame, Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5764/full-before-after.jpg)
+  ![BEFORE / AFTER: PC's 360 bunches against 2048 above Doherty's crossings](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5764/pool-size-before-after.jpg)
 - **Frame-rate related:** no.
 
 ---
