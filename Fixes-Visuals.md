@@ -837,6 +837,33 @@
   ![BEFORE / AFTER: CJ's house's mirror floor, unchanged](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-cjhouse-mirror.png)
 - **Frame-rate related:** no.
 
+### A traffic light's or street lamp's pool of light on the ground is cut along straight edges
+- **Symptom:** at night, the coloured pool a traffic light (or a street lamp) casts on the road and pavement sometimes
+  covers only some of the ground's triangles: it stops along straight edges, or only one triangle of it is lit, and
+  stays like that for as long as the light is in view. Seen in Doherty, SF, by the fire station
+  ([#5764](https://github.com/Almamu/sa_modern/issues/5764)); not a renderer matter (Vulkan and GL ES alike), it's
+  PC's own code.
+- **Cause:** these pools are static shadows (`CShadows::StoreStaticShadow`): their polygons are cut from the ground's
+  collision triangles once, into a pool of 360 `CPolyBunch`es shared by all of them, and kept while the light is
+  stored every frame under the same ID (the entity's address). When a light's entity changes (its dummy is made an
+  object as the player comes near, or back), the new ID's shadow is made while the old one still holds its bunches,
+  which are only freed later in the frame (`UpdateStaticShadows`). If the pool runs out part way the shadow is kept
+  with the polygons it got and, found again by its ID each frame, is never made again. One with no polygon at all
+  was already made again the next frame.
+- **Fix:** a static shadow whose polygons ran out of bunches part way is given back whole and made again the next
+  frame, as PC does for one that got none; a pool of light is never left cut.
+- **Where:** `CShadows::StoreStaticShadow`, `GeneratePolysForStaticShadow` and `CastShadowEntityXY` in
+  `src/Game/Renderer/Shadows.cpp`.
+- **PR / issue:** [#5768](https://github.com/Almamu/sa_modern/pull/5768) / [#5764](https://github.com/Almamu/sa_modern/issues/5764).
+- **Verified:** headless scene at the Doherty light (23:00) on the x86-64 Linux port, Vulkan and GL ES, with a
+  scratch log of the static shadows: before, the light's dummy and object swap about every 1.2 s of game time and
+  the new shadow got 0 to 28 of its 41 polygons in some swaps (1 of 41 in the picture); after, a short one is made
+  again a frame later with all 41. PC's D3D9 driver (the cl 13 exe under wine) shows the whole pool as reference.
+
+  ![BEFORE / AFTER: the Doherty traffic light's pool, Vulkan and GL ES, with PC's D3D9](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5764/before-after.jpg)
+  ![BEFORE / AFTER: the whole frame, Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5764/full-before-after.jpg)
+- **Frame-rate related:** no.
+
 ---
 
 [← Back to Fixes](Fixes)
