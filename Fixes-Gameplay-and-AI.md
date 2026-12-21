@@ -2,7 +2,7 @@
 
 ## Gameplay and AI
 
-**Contents (35 entries)**
+**Contents (36 entries)**
 
 - [A ped's arm IK goes NaN, and so do its shots](#a-peds-arm-ik-goes-nan-and-so-do-its-shots)
 - [Armed peds run to a garbage cover point](#armed-peds-run-to-a-garbage-cover-point)
@@ -17,6 +17,7 @@
 - [Nitrous recharges twice as fast in reverse](#nitrous-recharges-twice-as-fast-in-reverse)
 - [A gang war's end removes the player's gang's blips](#a-gang-wars-end-removes-the-players-gangs-blips)
 - [Car generators with a fixed count never run out; interior ones make invisible cars](#car-generators-with-a-fixed-count-never-run-out-interior-ones-make-invisible-cars)
+- [Only one or two of the bike school's three prize bikes appear](#only-one-or-two-of-the-bike-schools-three-prize-bikes-appear)
 - [Pay 'n Spray cleans the car before the doors close; stored cars lose paint jobs](#pay-n-spray-cleans-the-car-before-the-doors-close-stored-cars-lose-paint-jobs)
 - [The second player's radar arrow is drawn at the first player's position](#the-second-players-radar-arrow-is-drawn-at-the-first-players-position)
 - [The mouse rotates airborne cars without Steer with Mouse; no jetpack hover on the keyboard](#the-mouse-rotates-airborne-cars-without-steer-with-mouse-no-jetpack-hover-on-the-keyboard)
@@ -584,6 +585,28 @@
   [#5007](https://github.com/Almamu/sa_modern/issues/5007).
 - **Verified:** compiled with the fixes (cl 13) and the Linux port; not tried in game.
 - **Frame-rate related:** no.
+
+### Only one or two of the bike school's three prize bikes appear
+
+- **Symptom:** with gold in all six Las Venturas bike school tests, three bikes (Freeway, FCR-900, NRG-500) should stand
+  outside the school. Only one did; after leaving and coming back, or a restart, one or two, never all three.
+- **Cause:** the three car generators (`initial.sc`) stand side by side, 1.6 and 1.9 units apart.
+  `CCarGenerator::CheckForBlockage` takes a vehicle as in the way when the two bounding spheres meet, seen from above,
+  and a bike's sphere reaches 1.0-1.4 units out, so the first bike made blocks its neighbour. A blocked generator then
+  waits until the player has left its range; back in range the first generator to run makes its bike and blocks the
+  next again. The test also ran before the model was asked for, and with no model loaded there is no collision box:
+  anything within 2 units blocked it.
+- **Fix:** a vehicle the spheres find blocks only when its collision box, seen from above, overlaps the new vehicle's
+  (with a quarter unit of room around each); peds keep the sphere test. The model is asked for first, and the test is
+  made once it has loaded.
+- **Where:** `CCarGenerator::CheckForBlockage`, `CCarGenerator::DoInternalProcessing`, `src/Game/Vehicles/cargen.cpp`.
+- **PR / issue:** [#5760](https://github.com/Almamu/sa_modern/pull/5760) /
+  [#5743](https://github.com/Almamu/sa_modern/issues/5743).
+- **Verified:** the x86-64 Linux port, a new game with the three generators switched on as the school's script does,
+  the player sent away and back twice: before 1, 1 and 2 bikes, after 3, 3 and 3, at 30 and 144 fps.
+- **Frame-rate related:** no.
+
+![bike school prizes, before / after, 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5743/bike-school-prizes-30fps.png)
 
 ---
 
