@@ -785,4 +785,40 @@
 
 ---
 
+### A blue outline round see-through edges in interiors (the cactus in Cut Throat Business's last cutscene)
+- **Symptom:** in interiors, the soft edges of see-through textures on some furniture (plants, grilles, glass) show a
+  light blue outline, the screen's clear colour, instead of what's behind them, and hide what's behind. The cactus in
+  OG Loc's studio in Cut Throat Business's last cutscene is the plainest case. PC's own exe shows it too.
+- **Cause:**
+  - a building or object whose textures have alpha but whose model isn't "draw last" (the .ide's flags 4 and 8, which
+    put it in the sorted alpha list) is drawn in `CRenderer::RenderEverythingBarRoads`' loop with everything else,
+    blending as it goes and writing its depth;
+  - its partly transparent edge texels (DXT3's and DXT5's partial alpha, bilinear filtering's soft edge of a DXT1 mask)
+    blend with whatever the frame has behind them so far: the clear colour when the room behind is drawn later. Their
+    depth then hides the room;
+  - outdoors the loop's alpha test reference is 140, which throws most of those texels away; in an interior it stays
+    at the 2-D default's 2, so they all show. The studio's cactus is `StudioHall_Furn`'s `cactusL` (DXT3, flags 0); its
+    transparent texels are black, so it isn't the texture's colour bleeding through.
+- **Fix:** where the loop's reference is under the main map's 140, such an entity is drawn twice: in the loop with the
+  reference at 254 (only its opaque texels), then after the loop and the LODs, farthest first, with PC's reference, so
+  the rest blend over what's really behind them. Every texel PC drew is drawn once, in PC's colour; the main map is
+  drawn as PC drew it. sa.ini's `[Display] FixAlphaEdges`: `1` (default), `0` is PC's.
+- **Where:** `CRenderer::RenderEverythingBarRoads` and `RenderAlphaEdges` in `src/Game/Core/Renderer.cpp`; the setting
+  in `UserSettings.cpp` and `docs/settings.md`. Every renderer (D3D9, OpenGL, Vulkan, GL ES, Metal).
+- **PR / issue:** [#5756](https://github.com/Almamu/sa_modern/pull/5756) / [#5749](https://github.com/Almamu/sa_modern/issues/5749).
+- **Verified:** the studio's cactus in a fixed headless scene (area 3) on the x86-64 Linux port's Vulkan and GL ES, and
+  PC's D3D9 driver (the cl 13 non-matching exe under wine): before, the outline on all three; after, none; setting `0`
+  is pixel for pixel the build before. Six street scenes and three other interiors are unchanged (only moving peds and
+  shadows differ between runs). Cost: one extra draw per such entity in view, 1 to 4 in the interiors tried (about
+  40 µs a frame); none outdoors.
+
+  ![BEFORE / AFTER: the studio's cactus, Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-cactus-vulkan.png)
+  ![BEFORE / AFTER: GL ES](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-cactus-gles.png)
+  ![BEFORE / AFTER: PC's D3D9 driver under wine](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-cactus-d3d9.png)
+  ![BEFORE / AFTER: the whole frame](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-studio-full.jpg)
+  ![BEFORE / AFTER: other scenes, unchanged](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5749/5749-unchanged.png)
+- **Frame-rate related:** no.
+
+---
+
 [← Back to Fixes](Fixes)
