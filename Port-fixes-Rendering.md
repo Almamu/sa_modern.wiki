@@ -524,6 +524,34 @@
   ![BEFORE / AFTER: TXD conversion and frame times](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5722/txd-conversion-and-frame-ccdf.png)
   ![BEFORE / AFTER: a 30 fps drive](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5722/hitch-timeline-drive-30fps.png)
 
+### Hitches of 11-67 ms on Vulkan on a first start and at night (pipelines made at draws)
+
+- **Symptom:** on the Vulkan renderer, a first start (or the first after a driver update) stuttered for about ten
+  seconds after the load, with frames of 11-67 ms; and on later starts, new kinds of scene (Grove Street at night)
+  still gave frames of 40-60 ms, late frames at the 30 fps cap too.
+- **Cause:** a Vulkan pipeline missing at a draw was made there, on the render queue's thread, 3-9 ms each without the
+  driver's cache. The pipeline list made at the start didn't help: its warm-up ran when the shaders were prebuilt, at
+  640x480 with one sample and 8-bit colour, so with antialiasing or Smooth Gradients none of its pipelines matched the
+  draws; the compiled-in list was a one-sample play-through's and had no night shaders. A cold start made 150
+  pipelines at draws (540 ms), Grove Street at night 205.
+- **Fix:** the warm-up makes its pipelines for the samples and colour format the settings ask for, and again when the
+  back buffer changes; the compiled-in lists hold 422 pipelines and 139 shader sets (night included). Where the
+  driver has `VK_EXT_graphics_pipeline_library` (RADV, NVIDIA, ANV), the warm-up also makes each shader's parts, and
+  a draw whose pipeline isn't made yet links one from them in a fraction of a millisecond; the whole one replaces
+  it. Elsewhere a draw into the back buffer is left out for the frame or two its pipeline takes. Nothing a player
+  sees changes.
+- **Where:** `port/linux/renderer/RWMBR/SDK/rq/vulkan/RQVKState.cpp` (`WarmTargetsChanged`, `LinkForDraw`,
+  `PrepareDraw`), `RQVKDevice.cpp`, `RQVKPipelineDefaults.h`, `gl2toes2/ImplShaderDefaults.h`. It applies to the
+  Vulkan renderer on Linux and the Windows exes.
+- **PR / issue:** [#5790](https://github.com/Almamu/sa_modern/pull/5790) /
+  [#5785](https://github.com/Almamu/sa_modern/issues/5785).
+- **Verified:** x86-64 Linux port on an RX 5700 XT (RADV), 2560x1440, MSAA 4, Smooth Gradients. Cold start: 150 -> 0
+  pipelines made at draws, worst frame 64.6 -> 16 ms. Grove Street at midnight: 205 -> 0, worst frame 57 -> 28 ms
+  uncapped, and 60.5 -> 34.5 ms (no late frames) at 30 fps. A 30-minute flight, video mode changes, a save loaded.
+
+  ![BEFORE / AFTER: Vulkan cold start](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5785/5785-cold-start.png)
+  ![BEFORE / AFTER: Grove Street at midnight, 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5785/5785-night-30fps.png)
+
 ---
 
 [← Back to Port fixes](Port-fixes)
