@@ -2,7 +2,7 @@
 
 ## Crashes and hangs
 
-**Contents (21 entries)**
+**Contents (22 entries)**
 
 - [The loading screen draws past its last splash](#the-loading-screen-draws-past-its-last-splash)
 - [The game hangs after loading a save, waiting for an audio bank](#the-game-hangs-after-loading-a-save-waiting-for-an-audio-bank)
@@ -25,6 +25,7 @@
 - [A file the game can't read hangs it](#a-file-the-game-cant-read-hangs-it)
 - [A modded IMG overflows the streaming buffer](#a-modded-img-overflows-the-streaming-buffer)
 - [An image past the eighth, or one that can't be opened, is read from gta3.img](#an-image-past-the-eighth-or-one-that-cant-be-opened-is-read-from-gta3img)
+- [A vehicle limit above 23 hangs the game; car generators take each other's model](#a-vehicle-limit-above-23-hangs-the-game-car-generators-take-each-others-model)
 
 ---
 
@@ -410,6 +411,40 @@
 
   The Windows offsets were checked by reading, and CI builds them.
 - **Frame-rate related:** no.
+
+### A vehicle limit above 23 hangs the game; car generators take each other's model
+
+- **Symptom:** two things ([#5778](https://github.com/Almamu/sa_modern/issues/5778), measured on [#5705](https://github.com/Almamu/sa_modern/issues/5705)):
+  - with stream.ini's `vehicles` line above 23 (honoured since [#5719](https://github.com/Almamu/sa_modern/pull/5719)), the game hung after a few minutes of driving or flying, once 50 vehicle models were loaded;
+  - at PC's limit of 22, two car generators in range that wait for their fixed model took each other's model every few frames. That is up to 431 vehicle models let go and read again a minute in Grove Street at night, and 14 to 45 at the SF docks, whose parked boats came and went.
+- **Cause:**
+  - `CLoadedCarGroup` held 23 models, so `ms_vehiclesLoaded` never counted more than 23. A limit above 23 turned both limit tests off, and nothing let vehicle models go. They piled up until `CVehicleStructure`'s pool (50) was full, and the game hung in `CVehicleModelInfo::SetClump`. Past that, the ColModel pool (10150, of which the map's collision takes about 9990) would have run out, and the car env-map material pool (4096) fills at about 70 vehicle models.
+  - At the limit, a newly loaded vehicle model let the least used unreferenced one go (`RemoveLoadedVehicle`). A car generator that waits for its model asks for it every 4 frames, but the model is unreferenced until the car exists. So two such generators evicted each other's model.
+- **Fix:**
+  - The limit is sa.ini's `[Game] StreamingVehicleModels`: 22 (PC's) to 212 (every vehicle model), 100 by default. stream.ini's `vehicles` line is ignored.
+  - The sizes under it hold every vehicle model at once:
+    - `CLoadedCarGroup` 212 (PC 23);
+    - `NUM_VEHICLE_STRUCTURES` 212 (PC 50);
+    - the ColModel pool 15000 (PC 10150; every model info there is);
+    - the car env-map and spec-map material pools 16384 (PC 4096).
+  - At the limit, a vehicle model asked for in the last second isn't let go for another. One that comes in while asked for stays over the limit when nothing else can go. This works at any setting, 22 included.
+- **Where:**
+  - `ChooseVehicleModelLimit`, `WasVehicleJustRequested`, `RequestModel`, `ProcessLoadingChannel`, `RemoveLoadedVehicle` and `RemoveAllUnusedModels` in `src/Game/Renderer/streaming.cpp`;
+  - `ReadIniFile` in `src/Game/Core/Init_overlay.cpp` and `Init2` in `src/Game/Core/FileLoader_overlay.cpp`;
+  - the sizes in `src/Game/Peds/population.h`, `src/Game/ModelInfo/VehicleModelInfo.h`, `src/Game/Core/Pools.h` and `src/Game/Pipes/MBR/CustomCarEnvMapPipeline.h`;
+  - the setting in `src/Game/Core/UserSettings.cpp` and `docs/settings.md`.
+- **PR / issue:** [#5779](https://github.com/Almamu/sa_modern/pull/5779) / [#5778](https://github.com/Almamu/sa_modern/issues/5778).
+- **Verified:** on the Linux port (x86-64, Vulkan, headless). 18 ten-minute runs for each of 22 (before), 22 with the fix, and 100: Grove Street, LS, SF, the LV Strip, the countryside and a flight over the three cities, at noon and 1 am, 30 and 144 fps.
+  - The generator fight is gone at 22 and at 100.
+  - Before, at limit 30, the hang came at 7.5 minutes.
+  - After, at 100 and 212, eight 28- to 60-minute sessions ran with no hang and no crash.
+  - A save made with all 212 vehicle models loaded loads in the old and the new build, and a new game and a mission start were run too.
+
+  ![BEFORE / AFTER: the SF docks drive at 1 am](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5778/5778-sf-docks-before-after.jpg)
+  ![BEFORE / AFTER: the hang](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5778/5778-hang-before-after.png)
+  ![Evictions a minute](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5778/5778-evictions.png)
+  ![Loaded vehicle models](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5778/5778-loaded.png)
+- **Frame-rate related:** no: the fight's rate changed with the frame rate (when each generator's pass fell), but its cause didn't.
 
 ---
 
