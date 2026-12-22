@@ -552,6 +552,29 @@
   ![BEFORE / AFTER: Vulkan cold start](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5785/5785-cold-start.png)
   ![BEFORE / AFTER: Grove Street at midnight, 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5785/5785-night-30fps.png)
 
+### Frames spent waiting on the render queue (GL and Vulkan)
+
+- **Symptom:** in busy views (flying over a city, driving through LS) the GL and Vulkan renderers ran well below what
+  the GPU could do, with stretches of 15-50 ms frames.
+- **Cause:** the renderers' render queue (Android's) was a 1 MB buffer filled from its start. A busy frame of PC's
+  queues 8-9 MB, so the main thread filled it 7-9 times a frame and each time waited until the render thread had run
+  all of it; and both threads took one lock at every command, 2,000-3,700 times a frame.
+- **Fix:** the queue is an 8 MB ring: the main thread writes into what the render thread has already run and waits
+  only when it's a whole ring ahead. The two threads hand it over with atomic loads and stores instead of the lock.
+  Readbacks, the renderer's close and each frame's end still wait for the queue as before. Nothing a player sees
+  changes.
+- **Where:** `port/linux/renderer/RWMBR/SDK/rq/RenderQueue.cpp` and `.h` (every renderer but D3D9, on Linux, Windows
+  and macOS), `port/windows/renderer/win32_compat.h`.
+- **PR / issue:** [#5792](https://github.com/Almamu/sa_modern/pull/5792) /
+  [#5786](https://github.com/Almamu/sa_modern/issues/5786).
+- **Verified:** x86-64 Linux port on an RX 5700 XT, 2560x1440, MSAA 4, draw distance 4, uncapped: Vulkan flight
+  169 -> 236 fps (p99 17.6 -> 7.7 ms, worst frame 49.7 -> 12.2 ms), GL ES 2 flight 204 -> 304 fps (p99 13.6 -> 8.0
+  ms), LS drive and Grove Street 40-65% faster on both; at the 30 fps cap no change. 30-minute flights on both
+  renderers, video mode changes, saves loaded; screenshots at fixed points match.
+
+  ![BEFORE / AFTER: Vulkan flight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5786/5786-vulkan-flight.png)
+  ![BEFORE / AFTER: GL ES 2 flight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5786/5786-gles2-flight.png)
+
 ---
 
 [← Back to Port fixes](Port-fixes)
