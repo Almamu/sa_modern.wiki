@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (44 entries)**
+**Contents (52 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -49,6 +49,7 @@
 - [Trees and props stay blank when flying high](#trees-and-props-stay-blank-when-flying-high)
 - [Models still in view are let go and read again: a 50 MB streaming memory](#models-still-in-view-are-let-go-and-read-again-a-50-mb-streaming-memory)
 - [Models are asked for too late when moving fast, and distant buildings off to the side stay blank](#models-are-asked-for-too-late-when-moving-fast-and-distant-buildings-off-to-the-side-stay-blank)
+- [Things pop in at the fog's edge when moving fast](#things-pop-in-at-the-fogs-edge-when-moving-fast)
 
 ---
 
@@ -908,3 +909,42 @@
 ---
 
 [← Back to Fixes](Fixes)
+
+### Things pop in at the fog's edge when moving fast
+
+- **Symptom:** with DrawDistanceToFog (#5729), trees, props and buildings start to draw hidden in the fog, but when
+  flying or driving fast they still pop in at its edge as faint specks or silhouettes. Street lamps and traffic lights
+  pop in at about 100 m, and a row of things appears at once when its map section loads late.
+- **Cause:**
+  - A map entity fades in by distance only, over PC's fixed 20 m (`LOD_FADE_LENGTH`) before the range it's drawn to.
+    At 80 m/s that's a quarter of a second, and far out a 20 m band is nothing.
+  - An object made from a map dummy (lamps, lights, bins) appears in one frame at full alpha.
+  - The pixel threshold #5729 drew from (4 px through the fog) left distant things as distinct silhouettes.
+- **Fix:** three sa.ini `[Display]` settings, on by default:
+  - `FogFadeInMs` (500): a map entity fades in over half a second of the game clock the first time it's drawn after
+    it was out of its range or its model wasn't loaded, and so does a new object or building. It goes through PC's
+    model-alpha fade path.
+    - What was in range already doesn't fade in: a camera turn, something revealed from behind a building, or a cut
+      (a camera jump of more than 25 m, also for a second after it).
+    - A detailed model fading in keeps its LOD drawn, opaque, behind it.
+  - `FogFadePercent` (10): with DrawDistanceToFog, the distance fade covers 10% of the draw range instead of 20 m, and
+    still ends where the entity stops being drawn.
+  - `FogDrawPixels` (3): with DrawDistanceToFog, things start to draw at 3 px through the fog instead of 4, deeper in
+    it.
+- **Where:** `CRenderer::GetFogDrawDistance`, `GetMapEntityFadeLength`, `UpdateEntityFadeIn`, `MarkEntityOutOfRange`,
+  `IsMapEntityOpaque`, `SetupMapEntityVisibility`, `SetupBigBuildingVisibility` and `ProcessLodRenderLists` in
+  `src/Game/Core/Renderer.cpp`; `CVisibilityPlugins::CalculateFadingAtomicAlpha` in
+  `src/Game/RwStuff/VisibilityPlugins.cpp`; the settings in `UserSettings.cpp` and `docs/settings.md`.
+- **PR / issue:** [#5784](https://github.com/Almamu/sa_modern/pull/5784) / [#5782](https://github.com/Almamu/sa_modern/issues/5782).
+- **Verified:** the x86-64 Linux port on an RX 5700 XT, Vulkan and GL ES, 2560x1440, MSAA 4x + FXAA, Draw Distance 4,
+  headless.
+  - **Frame time**, LS flight, 4 min, uncapped: main 98.7 fps (Vulkan, mean of 3 runs) against 98.4 fps with the
+    defaults. GL ES: 116.1 against 103.5, with GL ES's runs noisier. 2 px would cost about 7 fps more on Vulkan;
+    drawing everything to the far clip, about 23.
+  - **Pops** (a scratch probe: things first drawn at more than 8 px away from the screen's edges, 2 min at 80 m/s):
+    flight 622 → 356, drive 641 → 432. What's left is things revealed from behind buildings and camera turns.
+
+  Videos: [fast flight, noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5782/fly-noon.mp4) · [fast flight, dusk](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5782/fly-dusk.mp4) · [fast drive, noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5782/drive-noon.mp4) · [fast drive, dusk](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5782/drive-dusk.mp4)
+
+  ![BEFORE / AFTER: trees at the fog's edge, 2x crop](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5782/fog-edge-closeup.png)
+- **Frame-rate related:** yes. The fade-in is timed on the game clock, so it takes the same time at any frame rate.
