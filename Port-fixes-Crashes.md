@@ -2,12 +2,13 @@
 
 ## Crashes
 
-**Contents (4 entries)**
+**Contents (5 entries)**
 
 - [File calls on an invalid handle crash](#file-calls-on-an-invalid-handle-crash)
 - [Taking a photo crashes 64-bit builds](#taking-a-photo-crashes-64-bit-builds)
 - [Stack overflow in the gamma ramp's lock](#stack-overflow-in-the-gamma-ramps-lock)
 - [A renderer that crashed while starting locked out the device selection (Windows)](#a-renderer-that-crashed-while-starting-locked-out-the-device-selection-windows)
+- [A stderr nobody reads froze the game](#a-stderr-nobody-reads-froze-the-game)
 
 ---
 
@@ -73,3 +74,35 @@
 
   ![before/after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5600/rfix-before-after.png)
 - **Frame-rate related:** no.
+
+---
+
+### A stderr nobody reads froze the game
+
+- **Symptom:** started with its output going to a pipe nobody reads (a launcher that captures the output and stops
+  reading it, `gta_sa 2>&1 | something-that-hangs`, or a full or slow log destination), the game froze for good once
+  the pipe's buffer was full, and didn't quit. With the trace on, a busy frame's lines could also cost the main and
+  render threads milliseconds.
+- **Cause:** the ports' messages were `fprintf(stderr, ...)` on whatever thread had something to say. stderr isn't
+  buffered, so each was a `write()` made by that thread, the main and render threads included, and a `write()` to a
+  full pipe waits until there's room.
+- **Fix:** the ports' log (`PortLogInfo`/`Warn`/`Error`, `port/linux/platform/portlog.h`): each line is formatted
+  where it's logged (the same text as before) and queued in [fmtlog](https://github.com/MengRao/fmtlog)'s per-thread
+  queues, and a thread of its own writes it on stderr and to `gta_sa.log` next to `sa.ini`. A full queue drops the line
+  and counts it (`log: N lines dropped`), never blocks. The fatal-error box, the crash and hang reports, the aborts and
+  the quit flush it first, so nothing is lost and the order is kept. 294 call sites in `port/` and `src/` moved to it.
+- **Where:** `port/linux/platform/portlog.cpp` and the call sites; `thirdparty/fmtlog-2.3.0`, `thirdparty/fmt-11.1.3`.
+  See [docs/linux-port.md#the-log](https://github.com/Almamu/sa_modern/blob/main/docs/linux-port.md#the-log).
+- **PR / issue:** [#5797](https://github.com/Almamu/sa_modern/pull/5797) /
+  [#5733](https://github.com/Almamu/sa_modern/issues/5733).
+- **Verified:** the Linux x86-64 build (GL ES on llvmpipe, trace on) with stderr a 4 KB pipe nobody reads: before,
+  stopped at its first screen with the main thread in `pipe_write`; after, it plays on and quits normally. With
+  stderr to a file, no game thread writes to stderr any more (strace), and the text is the same. A log line costs the
+  caller about 0.4 µs instead of 1 to 1.5 µs (several ms at worst before, under load).
+
+  ![before/after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5733/blocked-pipe-before-after.png)
+- **Frame-rate related:** no.
+
+---
+
+[← Back to Port fixes](Port-fixes)
