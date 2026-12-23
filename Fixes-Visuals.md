@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (56 entries)**
+**Contents (57 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -54,6 +54,7 @@
 - [The grass ends close by at a high Draw Distance](#the-grass-ends-close-by-at-a-high-draw-distance)
 - [Distant buildings are cut off with a straight edge at the far clip](#distant-buildings-are-cut-off-with-a-straight-edge-at-the-far-clip)
 - [A lamp's pool of light shows through the ground onto a road below it (the Queens tunnel)](#a-lamps-pool-of-light-shows-through-the-ground-onto-a-road-below-it-the-queens-tunnel)
+- [Shadows of things in a park fall through the ground onto the road of the tunnel under it](#shadows-of-things-in-a-park-fall-through-the-ground-onto-the-road-of-the-tunnel-under-it)
 
 ---
 
@@ -930,8 +931,10 @@
   lamps' pools reached z 18.4 and 14.3 (the tunnel's road). After, they reach only z 27.6 and 22.6 (the park). At
   the King's crossing (ten pools) and in CJ's house, every pool has the same polygons before and after. PC's code
   (the non-matching exe, D3D9, under wine) shows the same patch. Builds: Linux x86-64, macOS arm64.
-- **Not this:** the big pale V and the darker band across the open trench's road nearer King's are part of the road
-  model itself. They stay with every shadow switched off, by night and by day.
+- **Not this:** the big pale V and the darker band across the open trench's road, and the bands on its wall, are
+  the park objects' stencil shadows through the ground. They're fixed separately in the next entry (#5804). This
+  entry first called them the road model's own colours, which was wrong: the stencil shadows weren't switched off
+  in that test.
 
   ![BEFORE / AFTER / difference: the tunnel's road](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/queens-tunnel-before-after.jpg)
   ![PC's D3D9 under wine: the same patch](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/pc-wine-queens-tunnel.jpg)
@@ -1072,6 +1075,38 @@
 
   ![BEFORE / AFTER: street lamps down an SF avenue](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-lamps.png)
   ![BEFORE / AFTER: traffic lights ahead](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic.png)
+- **Frame-rate related:** no.
+
+### Shadows of things in a park fall through the ground onto the road of the tunnel under it
+- **Symptom:** in San Fierro's Queens tunnel, under the park, and in the trench beyond it, dark bands lie on the left
+  wall, thin lines run across the road, and a big pale V shows at the tunnel's start, all with nothing above them
+  ([#5788](https://github.com/Almamu/sa_modern/issues/5788)). They come and go as the camera moves, and are there by
+  day and by night. They show with VisualFXQuality medium or better, which turns on PC's stencil shadows.
+- **Cause:** a building's or object's stencil shadow volume is its shadow mesh pushed 60 times the light vector away
+  from it (the light vector is (2 × the shadow's front, -1.5)), so the volume is about 150 m long and reaches 90 m
+  down. A stencil shadow darkens everything inside its volume, and nothing between is tested. The fences, telegraph
+  pole, lamp post and oaks of the park (z 34-38) therefore shade the tunnel's walls and road 16 m below them.
+- **Fix:** each point of a building's volume is pushed only until it is 2 m below the object's floor, never further
+  than PC pushed it. The floor is the lowest point of its shadow mesh, or the ground under the mesh's middle if
+  that is lower, so wires and signs still shade the street under them. A shadow on the ground the object stands over
+  is drawn as before. A shadow running down a slope more than 2 m below the object is cut there, and a rooftop
+  object's shadow stays on its roof. Vehicles' volumes are unchanged.
+- **Where:** `src/Game/Renderer/StencilShadows.cpp`, `ExtrudeBuildingShadowPoint` and the building volume builder.
+- **PR / issue:** [#5804](https://github.com/Almamu/sa_modern/pull/5804) / [#5788](https://github.com/Almamu/sa_modern/issues/5788).
+- **Verified:**
+  - on the x86-64 Linux port (Vulkan) with the user's settings, at 00:00, 19:00 and 12:00: with the fix, the tunnel
+    looks the same as with the stencil shadows switched off, and the King's crossing at noon is unchanged;
+  - PC's code (the non-matching exe, D3D9, under wine) shows the same shadows;
+  - the same happens at DrawDistance 1.8 with DrawDistanceToFog 0;
+  - builds: Linux x86-64, macOS arm64.
+
+  ![BEFORE / AFTER: the 10 s frame of #5800's video](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/tunnel-10s-before-after.jpg)
+  ![BEFORE / AFTER: the tunnel's start](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/tunnel-start-before-after.jpg)
+  ![BEFORE / AFTER: 12:00](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/tunnel-10s-noon-before-after.jpg)
+  ![PC's D3D9 under wine](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/pc-wine-10s.jpg)
+  ![BEFORE / AFTER: King's crossing, unchanged](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/kings-noon-before-after.jpg)
+
+  Video (BEFORE on top, AFTER below): [queens-tunnel-stencil-before-after.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/queens-tunnel-stencil-before-after.mp4)
 - **Frame-rate related:** no.
 
 ---
