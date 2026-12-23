@@ -1107,22 +1107,25 @@
   ![BEFORE / AFTER: King's crossing, unchanged](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/kings-noon-before-after.jpg)
 
   Video (BEFORE on top, AFTER below): [queens-tunnel-stencil-before-after.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/queens-tunnel-stencil-before-after.mp4)
-- **Proposed follow-up, a draft for the user to test:** [#5805](https://github.com/Almamu/sa_modern/pull/5805)
-  replaces the floor.
-  - Each point of the volume ends 1.5 m past the first building or ground along its own line from the light, never
-    longer than PC's.
-  - A point whose line meets nothing keeps the floor above, and so does a point whose line isn't cast yet. Such lines
-    run under the ground all the way: they start in it, or slip in through a seam in the collision at a kerb.
-  - New objects' shadows are drawn from their first frame.
-  - Lines are cached per object, with at most 128 cast a frame.
-  - Frame rate: the same as with the floor, on Vulkan and GLES2.
-  - Look: at the tunnel, the Calton Heights slope, a rooftop billboard and King's crossing it looks the same as the
-    floor. Those objects' stencil volumes darken only the objects themselves, so the floor's cut wasn't visible
-    there either.
+- **Follow-up, a draft the user tested ("the fix works for the shadows"):** [#5805](https://github.com/Almamu/sa_modern/pull/5805).
+  - **Closed volumes, a bug of PC's own.** PC's builder takes the far cap from the triangles facing the light, and
+    sides only along the outline of the others. A shadow mesh that isn't closed (trees, lamp posts, fences) left the
+    far cap's open edges without sides. The stencil count then leaked onto whatever lay near the volume's end:
+    hard-edged dark patches (one on the tunnel's parapet at night), and pale cut-outs where two shadows meet
+    (#5804's pale V). The far cap is now the near cap's own triangles pushed away, which closes the volume for any
+    mesh.
+  - **Each point ends just past the first surface along its own line,** replacing the floor. A second line measures
+    where it leaves that surface, and the point ends halfway there (1.5 m at most). The end never reaches through a
+    thin parapet, roof or slab, shadows follow slopes and roof edges, and the park's shadows still stop at its
+    ground. A line that meets nothing keeps the floor, and new objects are drawn with the floor until their lines
+    are cast (at most 128 lines a frame).
+  - **Frame rate:** the same as main, on Vulkan and GLES2.
+  - **Not stencil shadows:** the patches next to CJ in the user's night views are his own real-time shadow from the
+    street lamps (PC's look).
 
+  ![BEFORE / AFTER #5805: the tunnel's parapet at 01:48](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/closed-spot2-parapet-before-after.jpg)
+  ![BEFORE / AFTER #5805: stencil on minus off, x12](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/closed-spot2-stencil-difference.jpg)
   ![BEFORE / AFTER #5805: the tunnel](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/rays-tunnel-before-after.jpg)
-  ![BEFORE / AFTER #5805: Calton Heights, 19:00](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/rays-calton-slope-before-after.jpg)
-  ![BEFORE / AFTER #5805: rooftop billboard](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/rays-rooftop-billboard-before-after.jpg)
   ![BEFORE / AFTER #5805: King's crossing](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/rays-kings-before-after.jpg)
 - **Frame-rate related:** no.
 
