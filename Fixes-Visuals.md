@@ -1120,14 +1120,13 @@
   ![BEFORE / AFTER: King's crossing, unchanged](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/kings-noon-before-after.jpg)
 
   Video (BEFORE on top, AFTER below): [queens-tunnel-stencil-before-after.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/queens-tunnel-stencil-before-after.mp4)
-- **Follow-up, a draft for the user to test:** [#5805](https://github.com/Almamu/sa_modern/pull/5805).
-  - **A closed volume for each triangle, a bug of PC's own.** PC used the shadow mesh's triangles facing away from the
-    light as they are, the others pushed away as the far cap, and sides only along the first set's outline. That is a
-    closed volume only for a closed, consistently wound mesh, and many aren't (trees, lamp posts, fences, cables). The
-    stencil count leaked onto whatever lay near the volume's end: hard-edged dark patches (one on the tunnel's
-    parapet at night), and pale cut-outs where two shadows meet (#5804's pale V). Each triangle now makes its own
-    closed volume (top 5 cm behind it, bottom pushed away, a side per edge, oriented by which way it faces).
-    Neighbours' shared sides cancel, and overlaps only add.
+- **Follow-up:** [#5805](https://github.com/Almamu/sa_modern/pull/5805).
+  - **Closed volumes, a bug of PC's own.** PC took the far cap from the shadow mesh's triangles facing the light,
+    with sides only along the outline of the others. A mesh that isn't closed (trees, lamp posts, fences) left the far
+    cap's open edges without sides. The stencil count then leaked onto whatever lay near the volume's end: hard-edged
+    dark patches (one on the tunnel's parapet at night), and pale cut-outs where two shadows meet (#5804's pale V). The
+    far cap is now the near cap's own triangles pushed away, which closes every volume. (A closed volume for every
+    triangle was tried too; it cost a third of the frame rate.)
   - **Each point ends just past the first surface along its own line, and never short of #5804's floor.** A second
     line measures where the line leaves what it hit, and the point ends halfway there (1.5 m at most), so it can't
     reach through a thin parapet, roof or slab. Overhead cables keep their shadows on the street: their meshes have
