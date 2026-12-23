@@ -1014,7 +1014,7 @@
   - In every hour, weather, Draw Distance and DrawDistanceToFog tried, the fog's start and end the driver sets are the
     time cycle's fog start and far clip, as PC's timecyc.dat gives them.
   - With #5780's night-window fix merged, the night windows are unchanged.
-  - Frame time on the LS flight (Vulkan, 2560x1440, uncapped): 226.8 fps with DrawBeyondFarClip off and 222.4 on, the mean of 2 runs each, within the run-to-run noise. GL ES: being measured again.
+  - Frame time on the LS flight (Vulkan, 2560x1440, uncapped): 226.8 fps with DrawBeyondFarClip off and 222.4 on; GL ES 235.5 and 232.5 (the means of 2 runs each, within the runs' noise).
 
   ![BEFORE / AFTER: Doherty garage, night](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/doherty-night.png)
   ![BEFORE / AFTER: Doherty garage, dusk](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/doherty-dusk.png)
