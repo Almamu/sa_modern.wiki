@@ -1065,7 +1065,7 @@
 
   Video (BEFORE is main, on top): [SF night drive](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-sf-night-drive.mp4)
 
-  On the same drive the farthest traffic-light corona drawn was at most 111 m before the traffic lights took the
+  On the same drive the farthest traffic-light corona drawn was 100 m (p90) to 108 m (p99) before the traffic lights took the
   street lamps' range, and 211 m (p90) to 220 m after it. Video: [traffic lights, 111 m on top against 222 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic-drive.mp4)
 
   ![BEFORE / AFTER: traffic lights at 111 m against 222 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic-range.png)
