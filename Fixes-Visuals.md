@@ -1052,9 +1052,10 @@
   - Above PC's 1.8 the map's lights' ranges scale with the setting over 1.8, 2.22 at 4.0: the 2d effect lights'
     coronas and pools of light, the traffic lights' pools and walk signs, the sun glare, the corona reflections and
     the point lights' reach. At 1.8 and below they're PC's.
-  - The traffic lights' coronas reach as far as the street lamps': 100 m times that scale (222 m at 4.0, where
-    PC's 50 m scaled gave 111), ramping up from PC's 50 m between Draw Distance 1.8 and 2.7. Their lit lenses
-    already reached 240 m. The lit lenses' and walk signs' pools go from 32 to 128.
+  - The traffic lights' coronas reach as far as the street lamps': lamppost2's far light, the light drawn most at
+    night (a quarter of all on LS and SF drives), 300 m times that scale (667 m at 4.0, where PC's 50 m scaled gave
+    111), ramping up from PC's 50 m between Draw Distance 1.8 and 2.7. Their lit lenses already reached 240 m. The
+    lit lenses' and walk signs' pools go from 32 to 128.
   - A corona drawn past PC's range dims with the time cycle's fog.
 - **Where:** `CRenderer::GetLightRangeScale` and `GetFogVisibility` in `src/Game/Core/Renderer.cpp`;
   `CEntity::ProcessLightsForEntity`, `CCoronas::Render`, `RenderReflections` and `MAX_NUM_CORONAS` in
@@ -1068,7 +1069,7 @@
   Video (BEFORE is main, on top): [SF night drive](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-sf-night-drive.mp4)
 
   On the same drive the farthest traffic-light corona drawn was 100 m (p90) to 108 m (p99) before the traffic lights took the
-  street lamps' range, and 211 m (p90) to 220 m after it. Video: [traffic lights, 111 m on top against 222 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic-drive.mp4)
+  street lamps' range, and 211 m (p90) to 220 m with the first change (222 m); the range is 667 m now. Video: [traffic lights, 111 m on top against 222 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic-drive.mp4)
 
   ![BEFORE / AFTER: traffic lights at 111 m against 222 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic-range.png)
 
