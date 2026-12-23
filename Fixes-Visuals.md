@@ -1048,8 +1048,11 @@
 - **Fix:**
   - 512 coronas (most seen at once: 227 SF downtown, 234 the LV Strip) and 64 point lights (most seen: 26).
   - Above PC's 1.8 the map's lights' ranges scale with the setting over 1.8, 2.22 at 4.0: the 2d effect lights'
-    coronas and pools of light, the traffic lights' coronas and pools, the sun glare, the corona reflections and the
-    point lights' reach. At 1.8 and below they're PC's.
+    coronas and pools of light, the traffic lights' pools and walk signs, the sun glare, the corona reflections and
+    the point lights' reach. At 1.8 and below they're PC's.
+  - The traffic lights' coronas reach as far as the street lamps': 100 m times that scale (222 m at 4.0, where
+    PC's 50 m scaled gave 111), ramping up from PC's 50 m between Draw Distance 1.8 and 2.7. Their lit lenses
+    already reached 240 m. The lit lenses' and walk signs' pools go from 32 to 128.
   - A corona drawn past PC's range dims with the time cycle's fog.
 - **Where:** `CRenderer::GetLightRangeScale` and `GetFogVisibility` in `src/Game/Core/Renderer.cpp`;
   `CEntity::ProcessLightsForEntity`, `CCoronas::Render`, `RenderReflections` and `MAX_NUM_CORONAS` in
@@ -1061,6 +1064,11 @@
   fix (within the noise); GLES2 298 against 289.
 
   Video (BEFORE is main, on top): [SF night drive](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-sf-night-drive.mp4)
+
+  On the same drive the farthest traffic-light corona drawn was at most 111 m before the traffic lights took the
+  street lamps' range, and 211 m (p90) to 220 m after it. Video: [traffic lights, 111 m on top against 222 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic-drive.mp4)
+
+  ![BEFORE / AFTER: traffic lights at 111 m against 222 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic-range.png)
 
   ![BEFORE / AFTER: street lamps down an SF avenue](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-lamps.png)
   ![BEFORE / AFTER: traffic lights ahead](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic.png)
