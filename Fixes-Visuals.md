@@ -939,10 +939,6 @@
   Video (BEFORE on top, AFTER below): [queens-tunnel-before-after.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/queens-tunnel-before-after.mp4)
 - **Frame-rate related:** no.
 
----
-
-[← Back to Fixes](Fixes)
-
 ### Things pop in at the fog's edge when moving fast
 
 - **Symptom:** with DrawDistanceToFog (#5729), trees, props and buildings start to draw hidden in the fog, but when
@@ -1025,3 +1021,7 @@
 
   Videos: [night](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/fc-night.mp4) · [dusk](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/fc-dusk.mp4) · [noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/fc-noon.mp4)
 - **Frame-rate related:** no.
+
+---
+
+[← Back to Fixes](Fixes)
