@@ -939,7 +939,6 @@
   ![BEFORE / AFTER / difference: the tunnel's road](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/queens-tunnel-before-after.jpg)
   ![PC's D3D9 under wine: the same patch](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/pc-wine-queens-tunnel.jpg)
   ![BEFORE / AFTER: the King's crossing, unchanged](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/kings-crossing-before-after.jpg)
-  ![All shadows off: the road model's own V](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/road-own-colours-shadows-off.jpg)
 
   Video (BEFORE on top, AFTER below): [queens-tunnel-before-after.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/queens-tunnel-before-after.mp4)
 - **Frame-rate related:** no.
