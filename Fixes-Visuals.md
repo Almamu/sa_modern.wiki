@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (55 entries)**
+**Contents (56 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -51,6 +51,7 @@
 - [Models are asked for too late when moving fast, and distant buildings off to the side stay blank](#models-are-asked-for-too-late-when-moving-fast-and-distant-buildings-off-to-the-side-stay-blank)
 - [Things pop in at the fog's edge when moving fast](#things-pop-in-at-the-fogs-edge-when-moving-fast)
 - [Street lights and traffic lights pop in close by at night](#street-lights-and-traffic-lights-pop-in-close-by-at-night)
+- [The grass ends close by at a high Draw Distance](#the-grass-ends-close-by-at-a-high-draw-distance)
 - [Distant buildings are cut off with a straight edge at the far clip](#distant-buildings-are-cut-off-with-a-straight-edge-at-the-far-clip)
 - [A lamp's pool of light shows through the ground onto a road below it (the Queens tunnel)](#a-lamps-pool-of-light-shows-through-the-ground-onto-a-road-below-it-the-queens-tunnel)
 
@@ -1063,4 +1064,34 @@
 
   ![BEFORE / AFTER: street lamps down an SF avenue](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-lamps.png)
   ![BEFORE / AFTER: traffic lights ahead](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic.png)
+- **Frame-rate related:** no.
+
+---
+
+[← Back to Fixes](Fixes)
+
+### The grass ends close by at a high Draw Distance
+
+- **Symptom:** at Draw Distance 4.0 (#5729), the grass ends 60-80 m from the camera, leaving bare ground beyond it
+  on hills drawn far further out, so it looks like it pops in close by (#5777's follow-up, Ocean Flats).
+- **Cause:** PC's plant manager made the grass only on ground within `PLANTMGR_LOCTRI_RANGE` (100 m), and drew it to
+  `GRASS_FAR_ALPHA_DIST` (60 m), fading out over 20 m past that, whatever the Draw Distance.
+- **Fix:**
+  - Above PC's 1.8, those three ranges scale with the setting over 1.8, 2.2 at 4.0. The grass now fades out between
+    133 and 178 m, and is made out to 222 m. At 1.8 and below they're PC's.
+  - Past PC's 60 m a triangle's plants thin out as the square of the distance, since each plant is one draw.
+  - The procedural objects (bushes, rocks) stay PC's: made within 100 m only.
+  - The grass triangles' pool goes from 256 to 1024.
+  - sa.ini `[Display] GrassDistance` is on by default; `0` keeps PC's ranges.
+- **Where:** `CPlantMgr::GetRangeScale`, `_ProcessEntryCollisionDataSections_AddLocTris` and `_RemoveLocTris` in
+  `src/Game/Pipes/PC_PlantsMgr.cpp`; `CGrassRenderer::DrawTriPlants` in `src/Game/Pipes/PC_GrassRenderer.cpp`; the
+  setting in `UserSettings.cpp` and `docs/settings.md`.
+- **PR / issue:** [#5801](https://github.com/Almamu/sa_modern/pull/5801) / [#5777](https://github.com/Almamu/sa_modern/issues/5777).
+- **Verified:** the x86-64 Linux port on an RX 5700 XT, 2560x1440, MSAA 4x + FXAA, Draw Distance 4, DrawDistanceToFog
+  on, headless. Countryside drive, 3 minutes uncapped: Vulkan 158.4 → 153.5 fps, GLES2 210.8 → 193.6 (means of two
+  runs). Without the thinning it cost about a quarter of the frame rate.
+
+  Video (BEFORE is main, on top): [a drive along Ocean Flats' grass](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/grass-oceanflats-drive.mp4)
+
+  ![BEFORE / AFTER: Ocean Flats' grass strip](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/grass-oceanflats.png)
 - **Frame-rate related:** no.
