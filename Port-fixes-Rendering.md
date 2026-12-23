@@ -575,6 +575,27 @@
   ![BEFORE / AFTER: Vulkan flight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5786/5786-vulkan-flight.png)
   ![BEFORE / AFTER: GL ES 2 flight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5786/5786-gles2-flight.png)
 
+### A ghosted copy of the frame in `$GTASA_PORT_WINDOWED`'s window (Retina Macs, or after a resize)
+
+- **Symptom:** in a window opened with `$GTASA_PORT_WINDOWED` (not the Display Mode's Windowed), the colour filter
+  blended a second copy of the frame over the scene, scaled up and shifted: on a Retina Mac at once (scale1's Metal
+  evidence for render scale), on Linux after the window was resized.
+- **Cause:** since #5809 the SDL window layer drew the game at the window's size in pixels for that window too (2560x1440
+  for a Retina window of 1280x720 points), but the game's Display Mode stayed Full Screen, so PC's per-frame
+  `CameraSize(camera, NULL)` put the mode's size back on the camera. The camera's copy of the frame for the post
+  effects then covered only part of the back buffer and was drawn back over all of it.
+- **Fix:** only the Display Mode's Windowed (or a mode that isn't full screen) draws the game at the window's pixels;
+  `$GTASA_PORT_WINDOWED`'s window of a full-screen mode is drawn at the mode's size and scaled to the window, as before
+  #5808 and as the docs describe it. The Metal backend and `RwCam.cpp` are unchanged.
+- **Where:** `port/linux/platform/window_sdl2.cpp` (`ShowMode`, `PortWindowPollEvent`): the Linux and macOS ports.
+- **PR / issue:** [#5823](https://github.com/Almamu/sa_modern/pull/5823) /
+  [#5822](https://github.com/Almamu/sa_modern/issues/5822).
+- **Verified:** Mac (M4 Pro, Metal), the scene hook's Grove Street: `$GTASA_PORT_WINDOWED` at the default size and
+  resized to 1000x700 points (ghosted before, clean after); the Display Mode's Windowed at the default size (2560x1440)
+  and resized (2000x1400), Full Screen and Borderless: clean before and after.
+
+  ![BEFORE / AFTER: GTASA_PORT_WINDOWED on a Retina Mac](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5822/mac-env.jpg)
+
 ---
 
 [← Back to Port fixes](Port-fixes)
