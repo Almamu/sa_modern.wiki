@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (54 entries)**
+**Contents (55 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -50,6 +50,7 @@
 - [Models still in view are let go and read again: a 50 MB streaming memory](#models-still-in-view-are-let-go-and-read-again-a-50-mb-streaming-memory)
 - [Models are asked for too late when moving fast, and distant buildings off to the side stay blank](#models-are-asked-for-too-late-when-moving-fast-and-distant-buildings-off-to-the-side-stay-blank)
 - [Things pop in at the fog's edge when moving fast](#things-pop-in-at-the-fogs-edge-when-moving-fast)
+- [Street lights and traffic lights pop in close by at night](#street-lights-and-traffic-lights-pop-in-close-by-at-night)
 - [Distant buildings are cut off with a straight edge at the far clip](#distant-buildings-are-cut-off-with-a-straight-edge-at-the-far-clip)
 - [A lamp's pool of light shows through the ground onto a road below it (the Queens tunnel)](#a-lamps-pool-of-light-shows-through-the-ground-onto-a-road-below-it-the-queens-tunnel)
 
@@ -1025,3 +1026,41 @@
 ---
 
 [← Back to Fixes](Fixes)
+
+---
+
+[← Back to Fixes](Fixes)
+
+### Street lights and traffic lights pop in close by at night
+
+- **Symptom:** at Draw Distance 4.0 (#5729), street lamps' and traffic lights' coronas come on only a short way ahead
+  of the camera, along streets drawn far further out (#5777).
+- **Cause:**
+  - The corona pool (`MAX_NUM_CORONAS`, PC's 64) was full the whole time at night. Buildings have night lights of
+    their own with an 800-900 m far clip, and each takes a slot as soon as its building is drawn. At 4.0 far more
+    buildings are drawn: on an SF downtown night drive all 64 slots were taken for 3 minutes, and 4,600-5,000
+    registrations a second found none. A lamp near the camera lit only when a far light let its slot go. PC had it
+    too, much less often: about 180 a second at 1.8.
+  - The lights' own ranges never took the Draw Distance setting (PC's too): street lamps' coronas 100 m, traffic
+    lights' 50 m, their pools of light on the ground 40 m. PC's vehicle lights and the traffic lights' lit lenses
+    already scaled with it.
+- **Fix:**
+  - 512 coronas (most seen at once: 227 SF downtown, 234 the LV Strip) and 64 point lights (most seen: 26).
+  - Above PC's 1.8 the map's lights' ranges scale with the setting over 1.8, 2.22 at 4.0: the 2d effect lights'
+    coronas and pools of light, the traffic lights' coronas and pools, the sun glare, the corona reflections and the
+    point lights' reach. At 1.8 and below they're PC's.
+  - A corona drawn past PC's range dims with the time cycle's fog.
+- **Where:** `CRenderer::GetLightRangeScale` and `GetFogVisibility` in `src/Game/Core/Renderer.cpp`;
+  `CEntity::ProcessLightsForEntity`, `CCoronas::Render`, `RenderReflections` and `MAX_NUM_CORONAS` in
+  `src/Game/Renderer/Coronas.cpp`/`.h`; `CTrafficLights::DisplayActualLight` in `src/Game/Control/trafficlights.cpp`;
+  `CPointLights::AddLight` and `NUM_POINTLIGHTS` in `src/Game/Renderer/PointLights.cpp`/`pointlights.h`.
+- **PR / issue:** [#5799](https://github.com/Almamu/sa_modern/pull/5799) / [#5777](https://github.com/Almamu/sa_modern/issues/5777).
+- **Verified:** the x86-64 Linux port on an RX 5700 XT, 2560x1440, MSAA 4x + FXAA, Draw Distance 4, DrawDistanceToFog
+  on, headless. SF downtown night drive, 3 minutes uncapped: Vulkan main 238 and 258 fps against 254 and 253 with the
+  fix (within the noise); GLES2 298 against 289.
+
+  Video (BEFORE is main, on top): [SF night drive](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-sf-night-drive.mp4)
+
+  ![BEFORE / AFTER: street lamps down an SF avenue](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-lamps.png)
+  ![BEFORE / AFTER: traffic lights ahead](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic.png)
+- **Frame-rate related:** no.
