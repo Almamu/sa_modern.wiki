@@ -1120,24 +1120,25 @@
   ![BEFORE / AFTER: King's crossing, unchanged](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/kings-noon-before-after.jpg)
 
   Video (BEFORE on top, AFTER below): [queens-tunnel-stencil-before-after.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/queens-tunnel-stencil-before-after.mp4)
-- **Follow-up, a draft the user tested ("the fix works for the shadows"):** [#5805](https://github.com/Almamu/sa_modern/pull/5805).
-  - **Closed volumes, a bug of PC's own.** PC's builder takes the far cap from the triangles facing the light, and
-    sides only along the outline of the others. A shadow mesh that isn't closed (trees, lamp posts, fences) left the
-    far cap's open edges without sides. The stencil count then leaked onto whatever lay near the volume's end:
-    hard-edged dark patches (one on the tunnel's parapet at night), and pale cut-outs where two shadows meet
-    (#5804's pale V). The far cap is now the near cap's own triangles pushed away, which closes the volume for any
-    mesh.
-  - **Each point ends just past the first surface along its own line,** replacing the floor. A second line measures
-    where it leaves that surface, and the point ends halfway there (1.5 m at most). The end never reaches through a
-    thin parapet, roof or slab, shadows follow slopes and roof edges, and the park's shadows still stop at its
-    ground. A line that meets nothing keeps the floor, and new objects are drawn with the floor until their lines
-    are cast (at most 128 lines a frame).
-  - **Frame rate:** the same as main, on Vulkan and GLES2.
+- **Follow-up, a draft for the user to test:** [#5805](https://github.com/Almamu/sa_modern/pull/5805).
+  - **A closed volume for each triangle, a bug of PC's own.** PC used the shadow mesh's triangles facing away from the
+    light as they are, the others pushed away as the far cap, and sides only along the first set's outline. That is a
+    closed volume only for a closed, consistently wound mesh, and many aren't (trees, lamp posts, fences, cables). The
+    stencil count leaked onto whatever lay near the volume's end: hard-edged dark patches (one on the tunnel's
+    parapet at night), and pale cut-outs where two shadows meet (#5804's pale V). Each triangle now makes its own
+    closed volume (top 5 cm behind it, bottom pushed away, a side per edge, oriented by which way it faces).
+    Neighbours' shared sides cancel, and overlaps only add.
+  - **Each point ends just past the first surface along its own line, and never short of #5804's floor.** A second
+    line measures where the line leaves what it hit, and the point ends halfway there (1.5 m at most), so it can't
+    reach through a thin parapet, roof or slab. Overhead cables keep their shadows on the street: their meshes have
+    points only at the poles, so the floor carries their volume to the ground under the whole span. At most 128 lines
+    are cast a frame, cached per object.
   - **Not stencil shadows:** the patches next to CJ in the user's night views are his own real-time shadow from the
     street lamps (PC's look).
 
   ![BEFORE / AFTER #5805: the tunnel's parapet at 01:48](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/closed-spot2-parapet-before-after.jpg)
   ![BEFORE / AFTER #5805: stencil on minus off, x12](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/closed-spot2-stencil-difference.jpg)
+  ![BEFORE / AFTER #5805: Grove Street's cables at noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/cables-grove-noon-before-after.jpg)
   ![BEFORE / AFTER #5805: the tunnel](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/rays-tunnel-before-after.jpg)
   ![BEFORE / AFTER #5805: King's crossing](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/rays-kings-before-after.jpg)
 - **Frame-rate related:** no.
