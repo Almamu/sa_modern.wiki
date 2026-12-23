@@ -2,13 +2,14 @@
 
 ## Crashes
 
-**Contents (5 entries)**
+**Contents (6 entries)**
 
 - [File calls on an invalid handle crash](#file-calls-on-an-invalid-handle-crash)
 - [Taking a photo crashes 64-bit builds](#taking-a-photo-crashes-64-bit-builds)
 - [Stack overflow in the gamma ramp's lock](#stack-overflow-in-the-gamma-ramps-lock)
 - [A renderer that crashed while starting locked out the device selection (Windows)](#a-renderer-that-crashed-while-starting-locked-out-the-device-selection-windows)
 - [A stderr nobody reads froze the game](#a-stderr-nobody-reads-froze-the-game)
+- [Vulkan stopped at its start on AMD's Windows driver](#vulkan-stopped-at-its-start-on-amds-windows-driver)
 
 ---
 
@@ -102,6 +103,30 @@
   caller about 0.4 µs instead of 1 to 1.5 µs (several ms at worst before, under load).
 
   ![before/after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5733/blocked-pipe-before-after.png)
+- **Frame-rate related:** no.
+
+
+### Vulkan stopped at its start on AMD's Windows driver
+
+- **Symptom:** on the Windows exes (reported on v0.3.2 x64, an RX 550 and an RX 5700 XT), choosing Vulkan stopped the
+  game at once, with the AMD driver's error popup; Direct3D 9 and OpenGL ran.
+- **Cause:** the window's first Vulkan swapchain (made as the renderer opens, 640x480, no vertical sync) worked, but
+  the second, a frame later for the game's video mode (another size and present mode, made with the first as
+  `oldSwapchain`), failed in AMD's driver, and the renderer aborted on any Vulkan failure while the game ran. NVIDIA's,
+  Intel's and RADV make it.
+- **Fix:** a swapchain the driver doesn't make is tried again, each failure logged with its VkResult: without the
+  full-screen exclusive info and present timing's flag; at the same size the old swapchain is kept; else the old one
+  is destroyed first and the new one made without it (and every later one too), and last with FIFO and the fewest
+  images. Only a driver that makes none of them still stops the game. `GTASA_PORT_VULKAN_TEST_MASK`'s
+  `swapchainOld`, `swapchainExtras` and `swapchainMode` force those failures on any driver.
+- **Where:** `port/linux/renderer/RWMBR/SDK/rq/vulkan/RQVKDevice.cpp` (`MakeSwapchain`, `CreateSwapchain`).
+- **PR / issue:** [#5803](https://github.com/Almamu/sa_modern/pull/5803) /
+  [#5802](https://github.com/Almamu/sa_modern/issues/5802).
+- **Verified:** no AMD Windows machine here: every retry forced with the test mask on the x64 exe under wine on an
+  RX 5700 XT (RADV) and on a GTX 1050 and an HD 630 (Windows 11): the menus run, the log names each failure and the
+  swapchain made. Without the mask nothing changes. Confirmation on AMD's driver is the reporter's.
+
+  ![before/after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5802/5802-swapchain-before-after.png)
 - **Frame-rate related:** no.
 
 ---
