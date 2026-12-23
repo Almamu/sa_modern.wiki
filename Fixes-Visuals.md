@@ -1216,3 +1216,33 @@
 
   ![BEFORE / AFTER: the bay from 150 m at dawn](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5811/bay-150m.jpg)
 - **Frame-rate related:** no.
+
+### The frame rate drops heavily flying into the white clouds high up
+
+- **Symptom:** flying above 220 m, where PC's volumetric clouds (the white, puffy ones) appear, the frame rate drops
+  heavily on getting close to them or flying through them. At 2560x1440 with 4x antialiasing and Smooth Gradients
+  on Vulkan, an RX 5700 XT went from about 400 fps to about 25-30.
+- **Cause:** `CClouds::VolumetricCloudsRender`. `VolumetricClouds_Create` fills all 180 slots at once, in a box
+  some 400 m across about 800 m ahead, and a slot frees only once its cloud is 600 m behind, so the clouds come in
+  banks. Each is three crossed quads up to 500 m across, blended into every pixel they cover. Inside a bank they
+  covered the screen 80-115 times over, for a screen they'd already made white.
+- **Fix:** each quad's share of the screen is measured first. While the sum is over 16 screens
+  (`VOLUMETRIC_CLOUD_MOST_SCREENS`), the quads largest on screen fade out down to it. A fixed share of the faded
+  ones, picked by rank, is drawn stronger to make up for the rest, at most 8 screens more
+  (`VOLUMETRIC_CLOUD_THIN_SCREENS`), so the bank stays white and textured. Quads with no alpha left aren't drawn.
+  Below 16 screens nothing changes.
+- **Where:** `CClouds::VolumetricCloudsRender`, `VolumetricCloudQuadScreenShare` and `VolumetricCloudsShareLimit` in
+  `src/Game/Renderer/clouds.cpp`; the numbers in `clouds.h`.
+- **PR / issue:** [#5825](https://github.com/Almamu/sa_modern/pull/5825) (draft) / [#5821](https://github.com/Almamu/sa_modern/issues/5821).
+- **Verified:** the x86-64 Linux port on an RX 5700 XT, headless, with the user's settings (2560x1440, MSAA 4x, FXAA,
+  Smooth Gradients, Draw Distance 4), flying at 40 m/s. Worst one-second median frame time, main → fix: Vulkan
+  40.5 → 11.5 ms (300 m, CLOUDY_LA), 33.9 → 11.4 ms (400 m, CLOUDY_SF, midnight), 29.7 → 16.8 ms (250 m, a weather
+  blend); GLES2 10.5 → 4.4 ms. Clear of the clouds, nothing changes (2.3-3.4 ms). Not run on PC itself; it's PC's
+  code, unchanged until this fix.
+
+  Video (BEFORE is main, on top): [flying into a bank at 300 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5821/fly-bank.mp4)
+
+  ![BEFORE / AFTER: inside a cloud bank](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5821/inside-bank.jpg)
+
+  ![frame time over the flight, Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5821/frametime-vulkan.png)
+- **Frame-rate related:** no (the cost depends on the resolution, antialiasing and target format, not the frame rate).
