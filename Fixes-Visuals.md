@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (53 entries)**
+**Contents (54 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -51,6 +51,7 @@
 - [Models are asked for too late when moving fast, and distant buildings off to the side stay blank](#models-are-asked-for-too-late-when-moving-fast-and-distant-buildings-off-to-the-side-stay-blank)
 - [Things pop in at the fog's edge when moving fast](#things-pop-in-at-the-fogs-edge-when-moving-fast)
 - [Distant buildings are cut off with a straight edge at the far clip](#distant-buildings-are-cut-off-with-a-straight-edge-at-the-far-clip)
+- [A lamp's pool of light shows through the ground onto a road below it (the Queens tunnel)](#a-lamps-pool-of-light-shows-through-the-ground-onto-a-road-below-it-the-queens-tunnel)
 
 ---
 
@@ -905,6 +906,37 @@
   ![BEFORE / AFTER: the Doherty traffic light's pool, Vulkan and GL ES, with PC's D3D9](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5764/before-after.jpg)
   ![BEFORE / AFTER: the whole frame, Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5764/full-before-after.jpg)
   ![BEFORE / AFTER: PC's 360 bunches against 2048 above Doherty's crossings](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5764/pool-size-before-after.jpg)
+- **Frame-rate related:** no.
+
+### A lamp's pool of light shows through the ground onto a road below it (the Queens tunnel)
+- **Symptom:** at night, in San Fierro's Queens tunnel (the road under the park, climbing to King's), pale patches
+  with sharp straight edges lie on the road and pavement with no lamp in sight
+  ([#5788](https://github.com/Almamu/sa_modern/issues/5788)). They are the pools of light from the park's lamps
+  16 m above, coming through the ground. PC's D3D9 code shows them too.
+- **Cause:** a light's pool on the ground (a 2dfx lamp's or a traffic light's: a static shadow of `SHAD_TYPE_ADDITIVE`)
+  is cut from every collision triangle in its 16 m square between the light's height and 15 m below it
+  (`CShadows::CastShadowEntityXY`). Nothing tests whether the light can see the triangle, so the pool lands on any
+  surface in that range, including one under a roof or under the ground of a level above.
+- **Fix:** when a light pool is made, each of its polygons is tested with a line of sight from the polygon to the
+  light (buildings only, see-through surfaces ignored). The polygon is dropped when the line hits something more than
+  2 m above it that is also more than 1 m from the light (a hit that close is the light's own fitting). Lower
+  obstacles such as a kerb or a table don't count, so pools on open ground and indoors are drawn as before. Dark
+  shadows and per-frame shadows are unchanged.
+- **Where:** `src/Game/Renderer/Shadows.cpp`, `RemoveLightPoolPolysOutOfSight`, called from `StoreStaticShadow`.
+- **PR / issue:** [#5800](https://github.com/Almamu/sa_modern/pull/5800) / [#5788](https://github.com/Almamu/sa_modern/issues/5788).
+- **Verified:** on the x86-64 Linux port (Vulkan) with a log of the static shadows' polygons. Before, the two park
+  lamps' pools reached z 18.4 and 14.3 (the tunnel's road). After, they reach only z 27.6 and 22.6 (the park). At
+  the King's crossing (ten pools) and in CJ's house, every pool has the same polygons before and after. PC's code
+  (the non-matching exe, D3D9, under wine) shows the same patch. Builds: Linux x86-64, macOS arm64.
+- **Not this:** the big pale V and the darker band across the open trench's road nearer King's are part of the road
+  model itself. They stay with every shadow switched off, by night and by day.
+
+  ![BEFORE / AFTER / difference: the tunnel's road](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/queens-tunnel-before-after.jpg)
+  ![PC's D3D9 under wine: the same patch](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/pc-wine-queens-tunnel.jpg)
+  ![BEFORE / AFTER: the King's crossing, unchanged](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/kings-crossing-before-after.jpg)
+  ![All shadows off: the road model's own V](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/road-own-colours-shadows-off.jpg)
+
+  Video (BEFORE on top, AFTER below): [queens-tunnel-before-after.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/queens-tunnel-before-after.mp4)
 - **Frame-rate related:** no.
 
 ---
