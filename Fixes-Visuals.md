@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (52 entries)**
+**Contents (53 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -50,6 +50,7 @@
 - [Models still in view are let go and read again: a 50 MB streaming memory](#models-still-in-view-are-let-go-and-read-again-a-50-mb-streaming-memory)
 - [Models are asked for too late when moving fast, and distant buildings off to the side stay blank](#models-are-asked-for-too-late-when-moving-fast-and-distant-buildings-off-to-the-side-stay-blank)
 - [Things pop in at the fog's edge when moving fast](#things-pop-in-at-the-fogs-edge-when-moving-fast)
+- [Distant buildings are cut off with a straight edge at the far clip](#distant-buildings-are-cut-off-with-a-straight-edge-at-the-far-clip)
 
 ---
 
@@ -960,3 +961,35 @@
 
   ![BEFORE / AFTER: traffic lights at a junction](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5794/swap-strip.png)
 - **Frame-rate related:** yes. The fade-in is timed on the game clock, so it takes the same time at any frame rate.
+
+### Distant buildings are cut off with a straight edge at the far clip
+
+- **Symptom:** from the Doherty garage, downtown SF's towers at the far clip are sliced: a tower becomes a thin
+  sliver, and blocks lose their far halves. The sky shows through a straight-edged gap that moves as the camera turns.
+  It's most visible at night and dusk, when the fog's colour stands out against the sky.
+- **Cause:** the scene's camera stops at the time cycle's far clip, and the linear fog ends at the same far plane
+  (RenderWare's D3D9 driver takes the fog's end from the camera's far plane), so the fog is whole there. Big buildings
+  and LODs are drawn while their centre is within the far clip plus their radius, so their far part is clipped. PC
+  has it too; #5729's DrawDistanceToFog brings more things out to the far clip.
+- **Fix:** sa.ini `[Display] DrawBeyondFarClip` (`1` by default, `0` is PC's).
+  - While the scene is drawn, the camera reaches 10 m past the farthest map entity drawn (not counting what's under
+    the water), at most 700 m past the far clip. The projection is rebuilt for it, so the whole scene has one far
+    plane.
+  - The fog stays whole at PC's far clip: every renderer's linear fog takes its end from `_rwFogEndOverride`. What
+    crossed the far clip is drawn whole, in the fog's colour.
+  - Nothing more is drawn, and the effects and the 2D keep PC's far plane and fog.
+- **Where:** `BeginFarClipBeyondFog` and `EndFarClipBeyondFog` in `src/Game/Core/Main.cpp`; `CRenderer::NoteFarthestDrawn`
+  in `src/Game/Core/Renderer.cpp`; `rwD3D9RenderStateFogType` in `src/RenderWare/driver/d3d9/d3d9rendst.c`; RWMBR's
+  `barstate.cpp`.
+- **PR / issue:** [#5796](https://github.com/Almamu/sa_modern/pull/5796) / [#5781](https://github.com/Almamu/sa_modern/issues/5781).
+- **Verified:** the x86-64 Linux port, Vulkan and GL ES, 2560x1440, headless.
+  - In every hour, weather, Draw Distance and DrawDistanceToFog tried, the fog's start and end the driver sets are the
+    time cycle's fog start and far clip, as PC's timecyc.dat gives them.
+  - With #5780's night-window fix merged, the night windows are unchanged.
+  - Frame time on the LS flight (Vulkan, 2560x1440, uncapped): 226.8 fps with DrawBeyondFarClip off and 222.4 on, the mean of 2 runs each, within the run-to-run noise. GL ES: being measured again.
+
+  ![BEFORE / AFTER: Doherty garage, night](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/doherty-night.png)
+  ![BEFORE / AFTER: Doherty garage, dusk](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/doherty-dusk.png)
+
+  Videos: [night](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/fc-night.mp4) · [dusk](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/fc-dusk.mp4) · [noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/fc-noon.mp4)
+- **Frame-rate related:** no.
