@@ -1057,7 +1057,13 @@
     111), ramping up from PC's 50 m between Draw Distance 1.8 and 2.7. Their lit lenses already reached 240 m. The
     lit lenses' and walk signs' pools go from 32 to 128.
   - A corona drawn past PC's range dims with the time cycle's fog.
-- **Where:** `CRenderer::GetLightRangeScale` and `GetFogVisibility` in `src/Game/Core/Renderer.cpp`;
+  - Traffic lights go further still (the user: "they could draw a bit further", and the red glow on the road showed
+    only under the near lights): their coronas reach the time cycle's far clip where that's beyond the street lamps'
+    667 m, up to 1000 m at 4.0, fading into the fog. A traffic light past its pole's draw range shows its lights alone
+    (corona, lens and pool) instead of going out with the pole. Its pool of light on the road reaches 0.8 of the
+    corona's range (PC's 40 of 50 m) instead of 89 m, dimmed by the fog, as the static shadows are drawn without it.
+- **Where:** `CRenderer::GetLightRangeScale`, `GetFogVisibility` and `AddLightOnlyEntity` in `src/Game/Core/Renderer.cpp`;
+  `CTrafficLights::GetCoronaRange` in `src/Game/Control/trafficlights.cpp`;
   `CEntity::ProcessLightsForEntity`, `CCoronas::Render`, `RenderReflections` and `MAX_NUM_CORONAS` in
   `src/Game/Renderer/Coronas.cpp`/`.h`; `CTrafficLights::DisplayActualLight` in `src/Game/Control/trafficlights.cpp`;
   `CPointLights::AddLight` and `NUM_POINTLIGHTS` in `src/Game/Renderer/PointLights.cpp`/`pointlights.h`.
@@ -1072,6 +1078,13 @@
   street lamps' range, and 211 m (p90) to 220 m with the first change (222 m); the range is 667 m now. Video: [traffic lights, 111 m on top against 222 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic-drive.mp4)
 
   ![BEFORE / AFTER: traffic lights at 111 m against 222 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic-range.png)
+
+  Traffic lights out to the far clip and their pools (BEFORE is 667 m with 89 m pools, on top), an LS night drive at
+  23:00 with an 800 m far clip: the farthest traffic corona went from 615 m (p90) to 696 m, the farthest pool of light
+  from 82 m to 499 m. Video: [16 s of the drive](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic-far-drive.mp4)
+
+  ![BEFORE / AFTER: traffic lights and their pools down an LS street](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic-far.jpg)
+  ![BEFORE / AFTER: traffic lights and their pools, a second view](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic-far-2.jpg)
 
   ![BEFORE / AFTER: street lamps down an SF avenue](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-lamps.png)
   ![BEFORE / AFTER: traffic lights ahead](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/lights-traffic.png)
