@@ -1107,6 +1107,23 @@
   ![BEFORE / AFTER: King's crossing, unchanged](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/kings-noon-before-after.jpg)
 
   Video (BEFORE on top, AFTER below): [queens-tunnel-stencil-before-after.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/queens-tunnel-stencil-before-after.mp4)
+- **Proposed follow-up, a draft for the user to test:** [#5805](https://github.com/Almamu/sa_modern/pull/5805)
+  replaces the floor.
+  - Each point of the volume ends 1.5 m past the first building or ground along its own line from the light, never
+    longer than PC's.
+  - A point whose line meets nothing keeps the floor above, and so does a point whose line isn't cast yet. Such lines
+    run under the ground all the way: they start in it, or slip in through a seam in the collision at a kerb.
+  - New objects' shadows are drawn from their first frame.
+  - Lines are cached per object, with at most 128 cast a frame.
+  - Frame rate: the same as with the floor, on Vulkan and GLES2.
+  - Look: at the tunnel, the Calton Heights slope, a rooftop billboard and King's crossing it looks the same as the
+    floor. Those objects' stencil volumes darken only the objects themselves, so the floor's cut wasn't visible
+    there either.
+
+  ![BEFORE / AFTER #5805: the tunnel](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/rays-tunnel-before-after.jpg)
+  ![BEFORE / AFTER #5805: Calton Heights, 19:00](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/rays-calton-slope-before-after.jpg)
+  ![BEFORE / AFTER #5805: rooftop billboard](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/rays-rooftop-billboard-before-after.jpg)
+  ![BEFORE / AFTER #5805: King's crossing](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/rays-kings-before-after.jpg)
 - **Frame-rate related:** no.
 
 ---
