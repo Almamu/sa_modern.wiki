@@ -1016,8 +1016,12 @@
     but PC's height LOD scale draws big LODs out to 1300 m, and PC's far plane hid them. Drawn whole, the far shore's
     LOD tiles and the seabed showed as flat, fog-coloured blocks with the map's straight edges, over the water and the
     pink horizon. Seen from above, the far clip now cuts the ground in one line, as on PC.
+  - Two things drawn without the scene's fog ended at the far clip in a straight line (#5814): the water's dawn mist
+    (`CWaterLevel::RenderWaterFog`), now faded by the scene's fog at each 64 m cell corner, and the low clouds
+    (`CClouds::Render`, 40-100 m up), which from above them lay below the horizon and showed only past the far clip.
+    They now fade out as the camera rises above them. Past the far clip, from up high, there's only the fog's colour.
 - **Where:** `BeginFarClipBeyondFog` and `EndFarClipBeyondFog` in `src/Game/Core/Main.cpp`; `CRenderer::NoteFarthestDrawn`
-  in `src/Game/Core/Renderer.cpp`; `rwD3D9RenderStateFogType` in `src/RenderWare/driver/d3d9/d3d9rendst.c`; RWMBR's
+  in `src/Game/Core/Renderer.cpp`; `CWaterLevel::RenderWaterFog` and `CClouds::Render` (#5814); `rwD3D9RenderStateFogType` in `src/RenderWare/driver/d3d9/d3d9rendst.c`; RWMBR's
   `barstate.cpp`.
 - **PR / issue:** [#5796](https://github.com/Almamu/sa_modern/pull/5796) / [#5781](https://github.com/Almamu/sa_modern/issues/5781); the blocks from high up, [#5815](https://github.com/Almamu/sa_modern/pull/5815) / [#5814](https://github.com/Almamu/sa_modern/issues/5814).
 - **Verified:** the x86-64 Linux port, Vulkan and GL ES, 2560x1440, headless.
@@ -1035,6 +1039,7 @@
 
   ![BEFORE / AFTER: SF roof at dawn](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5814/roof-dawn.jpg)
   ![BEFORE / AFTER: SF roof at dawn, zoomed](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5814/roof-dawn-zoom.jpg)
+  ![BEFORE / AFTER: SF roof at night, weather blend](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5814/night-blend.jpg)
 
   Video: [the camera climbing to the roof](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5814/climb.mp4)
 - **Frame-rate related:** no.
