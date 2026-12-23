@@ -1011,10 +1011,15 @@
   - The fog stays whole at PC's far clip: every renderer's linear fog takes its end from `_rwFogEndOverride`. What
     crossed the far clip is drawn whole, in the fog's colour.
   - Nothing more is drawn, and the effects and the 2D keep PC's far plane and fog.
+  - Only what rises above the camera's eye level takes the far plane past the far clip ([#5815](https://github.com/Almamu/sa_modern/pull/5815) / [#5814](https://github.com/Almamu/sa_modern/issues/5814)).
+    The gap is in something seen against the sky. From a San Francisco roof at 235 m at dawn, the far clip was 768 m,
+    but PC's height LOD scale draws big LODs out to 1300 m, and PC's far plane hid them. Drawn whole, the far shore's
+    LOD tiles and the seabed showed as flat, fog-coloured blocks with the map's straight edges, over the water and the
+    pink horizon. Seen from above, the far clip now cuts the ground in one line, as on PC.
 - **Where:** `BeginFarClipBeyondFog` and `EndFarClipBeyondFog` in `src/Game/Core/Main.cpp`; `CRenderer::NoteFarthestDrawn`
   in `src/Game/Core/Renderer.cpp`; `rwD3D9RenderStateFogType` in `src/RenderWare/driver/d3d9/d3d9rendst.c`; RWMBR's
   `barstate.cpp`.
-- **PR / issue:** [#5796](https://github.com/Almamu/sa_modern/pull/5796) / [#5781](https://github.com/Almamu/sa_modern/issues/5781).
+- **PR / issue:** [#5796](https://github.com/Almamu/sa_modern/pull/5796) / [#5781](https://github.com/Almamu/sa_modern/issues/5781); the blocks from high up, [#5815](https://github.com/Almamu/sa_modern/pull/5815) / [#5814](https://github.com/Almamu/sa_modern/issues/5814).
 - **Verified:** the x86-64 Linux port, Vulkan and GL ES, 2560x1440, headless.
   - In every hour, weather, Draw Distance and DrawDistanceToFog tried, the fog's start and end the driver sets are the
     time cycle's fog start and far clip, as PC's timecyc.dat gives them.
@@ -1025,6 +1030,13 @@
   ![BEFORE / AFTER: Doherty garage, dusk](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/doherty-dusk.png)
 
   Videos: [night](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/fc-night.mp4) · [dusk](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/fc-dusk.mp4) · [noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5781/fc-noon.mp4)
+
+  The blocks from high up (#5814), from the user's roof at 06:33:
+
+  ![BEFORE / AFTER: SF roof at dawn](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5814/roof-dawn.jpg)
+  ![BEFORE / AFTER: SF roof at dawn, zoomed](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5814/roof-dawn-zoom.jpg)
+
+  Video: [the camera climbing to the roof](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5814/climb.mp4)
 - **Frame-rate related:** no.
 
 ---
