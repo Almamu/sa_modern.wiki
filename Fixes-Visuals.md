@@ -1019,9 +1019,11 @@
   - Two things drawn without the scene's fog ended at the far clip in a straight line (#5814): the water's dawn mist
     (`CWaterLevel::RenderWaterFog`), now faded by the scene's fog at each 64 m cell corner, and the low clouds
     (`CClouds::Render`, 40-100 m up), which from above them lay below the horizon and showed only past the far clip.
-    They now fade out as the camera rises above them. Past the far clip, from up high, there's only the fog's colour.
+    They now fade out as the camera rises above them. The sun's reflection on the water (`CCoronas::RenderSunReflection`,
+    1.5 km of light added with the fog off) now goes into the fog at each vertex's depth too. Past the far clip, from up
+    high, there's only the fog's colour.
 - **Where:** `BeginFarClipBeyondFog` and `EndFarClipBeyondFog` in `src/Game/Core/Main.cpp`; `CRenderer::NoteFarthestDrawn`
-  in `src/Game/Core/Renderer.cpp`; `CWaterLevel::RenderWaterFog` and `CClouds::Render` (#5814); `rwD3D9RenderStateFogType` in `src/RenderWare/driver/d3d9/d3d9rendst.c`; RWMBR's
+  in `src/Game/Core/Renderer.cpp`; `CWaterLevel::RenderWaterFog`, `CClouds::Render` and `CCoronas::RenderSunReflection` (#5814); `rwD3D9RenderStateFogType` in `src/RenderWare/driver/d3d9/d3d9rendst.c`; RWMBR's
   `barstate.cpp`.
 - **PR / issue:** [#5796](https://github.com/Almamu/sa_modern/pull/5796) / [#5781](https://github.com/Almamu/sa_modern/issues/5781); the blocks from high up, [#5815](https://github.com/Almamu/sa_modern/pull/5815) / [#5814](https://github.com/Almamu/sa_modern/issues/5814).
 - **Verified:** the x86-64 Linux port, Vulkan and GL ES, 2560x1440, headless.
@@ -1040,6 +1042,7 @@
   ![BEFORE / AFTER: SF roof at dawn](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5814/roof-dawn.jpg)
   ![BEFORE / AFTER: SF roof at dawn, zoomed](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5814/roof-dawn-zoom.jpg)
   ![BEFORE / AFTER: SF roof at night, weather blend](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5814/night-blend.jpg)
+  ![BEFORE / AFTER: the sun's reflection](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5814/sun-reflection.jpg)
 
   Video: [the camera climbing to the roof](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5814/climb.mp4)
 - **Frame-rate related:** no.
