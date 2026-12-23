@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (58 entries)**
+**Contents (59 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -52,6 +52,7 @@
 - [Things pop in at the fog's edge when moving fast](#things-pop-in-at-the-fogs-edge-when-moving-fast)
 - [Street lights and traffic lights pop in close by at night](#street-lights-and-traffic-lights-pop-in-close-by-at-night)
 - [The grass ends close by at a high Draw Distance](#the-grass-ends-close-by-at-a-high-draw-distance)
+- [Cars and people end 160 m and 50 m away whatever the Draw Distance (two settings)](#cars-and-people-end-160-m-and-50-m-away-whatever-the-draw-distance-two-settings)
 - [Distant buildings are cut off with a straight edge at the far clip](#distant-buildings-are-cut-off-with-a-straight-edge-at-the-far-clip)
 - [A lamp's pool of light shows through the ground onto a road below it (the Queens tunnel)](#a-lamps-pool-of-light-shows-through-the-ground-onto-a-road-below-it-the-queens-tunnel)
 - [Shadows of things in a park fall through the ground onto the road of the tunnel under it](#shadows-of-things-in-a-park-fall-through-the-ground-onto-the-road-of-the-tunnel-under-it)
@@ -1191,6 +1192,44 @@
   Video (BEFORE is main, on top): [a drive along Ocean Flats' grass](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/grass-oceanflats-drive.mp4)
 
   ![BEFORE / AFTER: Ocean Flats' grass strip](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/grass-oceanflats.png)
+- **Frame-rate related:** no.
+
+### Cars and people end 160 m and 50 m away whatever the Draw Distance (two settings)
+
+- **Symptom:** at a high Draw Distance (4.0 since #5729) the city is drawn a kilometre out, but the traffic ends
+  160-212 m away and the people on the pavements about 50-100 m away: the far streets are empty. (#5824, the user's
+  request: "car spawn distance" and "npc spawn distance".)
+- **Cause:** PC makes its random cars 160 m away on screen (38 m off screen), removes them past 170 m (45 m off screen)
+  and draws them to 212 m; it makes peds 42.5-50.5 m away on screen and removes them past 54.5-65 m. None of these
+  follow the Draw Distance setting (only the zoom's `GenerationDistMultiplier` and, for peds, the player's car's
+  speed), and the counts (12 cars, 25 peds, the zone's popcycle counts) are for that ring.
+- **Fix (two settings, PC's by default):** Display > Graphics' first row now opens a **Draw Distance** page (both menu
+  styles) with PC's Draw Distance slider and two new rows, **Car Spawn Distance** and **Pedestrian Spawn Distance**,
+  100% to 200% (sa.ini `[Display] CarSpawnDistance`, `PedSpawnDistance`, 1.00 to 2.00):
+  - every creation and removal distance of the kind moves out together (cars: also the road walk that finds the places,
+    the parked cars' range, the paths loaded round the player; both: the distance they're drawn to), so they still fade
+    in and out at the edge instead of popping;
+  - the counts go up with the scale squared, so the streets are as busy per area as on PC, to 60 cars and 100 peds;
+    the cars' drivers and passengers, which PC counts as peds, are kept apart so more cars don't empty the pavements;
+  - only as far as what's drawn (the far clip; in fog it stays PC's), within PC's pool sizes; a far car with no map
+    collision under it keeps PC's removal range.
+- **Where:** `CCarCtrl::GetCarSpawnDistScale` and `ScaleCarCount` (`GenerateCarCreationCoors2`, `GenerateOneRandomCar`,
+  `PossiblyRemoveVehicle`) in `src/Game/Control/carctrl.cpp`; `CPopulation::PedCreationDistMultiplier`,
+  `GetPedSpawnDistScale` and `ScalePedCount` in `src/Game/Peds/Population.cpp`, `CPopCycle::UpdatePercentages`;
+  `CVisibilityPlugins::SetRenderWareCamera`; `CCarGenerator::CheckIfWithinRangeOfAnyPlayers`;
+  `CPathFind::UpdateStreaming`; the page in `Menus.cpp`, `Frontend.cpp`, `Frontend_PC.cpp`, `Frontend_PS2.cpp`; the
+  texts in sa_data_files#22.
+- **PR / issue:** [#5828](https://github.com/Almamu/sa_modern/pull/5828) / [#5824](https://github.com/Almamu/sa_modern/issues/5824).
+- **Verified:** the x86-64 Linux port on an RX 5700 XT, Vulkan, 1280x720, Draw Distance 4, a scene hook with a fixed
+  camera. Downtown Los Santos, 100% → 150% → 200%: 241 → 202 → 177 fps, 10 → 19 → 28 cars on the roads, 32 → 44 →
+  61 peds, the farthest car drawn 133 → 251 → 294 m; a car drawn past PC's 212 m in 0 of 20 seconds at 100%, 20 of 20
+  at 200%; no car started or stopped being drawn opaque in view.
+
+  Videos (BEFORE, 100%, on top): [downtown Los Santos](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-DTH.mp4),
+  [the LS freeway from above](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-HWYH.mp4)
+
+  ![BEFORE / AFTER: downtown](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-downtown.png)
+  ![BEFORE / AFTER: the menu](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-menu.png)
 - **Frame-rate related:** no.
 
 ### The water turns almost white from above at dawn in San Fierro
