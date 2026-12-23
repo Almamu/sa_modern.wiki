@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (57 entries)**
+**Contents (58 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -55,6 +55,7 @@
 - [Distant buildings are cut off with a straight edge at the far clip](#distant-buildings-are-cut-off-with-a-straight-edge-at-the-far-clip)
 - [A lamp's pool of light shows through the ground onto a road below it (the Queens tunnel)](#a-lamps-pool-of-light-shows-through-the-ground-onto-a-road-below-it-the-queens-tunnel)
 - [Shadows of things in a park fall through the ground onto the road of the tunnel under it](#shadows-of-things-in-a-park-fall-through-the-ground-onto-the-road-of-the-tunnel-under-it)
+- [The water turns almost white from above at dawn in San Fierro](#the-water-turns-almost-white-from-above-at-dawn-in-san-fierro)
 
 ---
 
@@ -1170,4 +1171,28 @@
   Video (BEFORE is main, on top): [a drive along Ocean Flats' grass](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/grass-oceanflats-drive.mp4)
 
   ![BEFORE / AFTER: Ocean Flats' grass strip](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5777/grass-oceanflats.png)
+- **Frame-rate related:** no.
+
+### The water turns almost white from above at dawn in San Fierro
+
+- **Symptom:** climbing over San Fierro's bay at dawn (the user, on the jet pack over the Doherty safehouse), the
+  water below turns almost white. It happens "sometimes": only from about 05:00 to 07:00, in SUNNY_SF, CLOUDY_SF,
+  RAINY_SF and FOGGY_SF.
+- **Cause:** PC's dawn mist on the water, `CWaterLevel::RenderWaterFog`. The time cycle's water-fog column scales up
+  to 26 white sheets of alpha 5, stacked over 12 m above the water and drawn unfogged. Each is flat, so from above
+  every line of sight down to the water crosses all of them, as many as at the horizon. That's about 40% white
+  before the colour filter, which pushes it close to full white.
+- **Fix:** above the fog's top, each water area's layers thin out with height, down to none 100 m higher
+  (`WATER_FOG_THIN_HEIGHT`). The last layer drawn takes the fraction left in its alpha, so it fades smoothly while
+  climbing. With the camera in the fog or below its top, PC's layers are drawn unchanged.
+- **Where:** `CWaterLevel::RenderWaterFog` in `src/Game/Vehicles/WaterLevel.cpp`.
+- **PR / issue:** [#5813](https://github.com/Almamu/sa_modern/pull/5813) (draft) / [#5811](https://github.com/Almamu/sa_modern/issues/5811).
+- **Verified:** the x86-64 Linux port, Vulkan on an RX 5700 XT, headless, with the user's settings (MSAA 4x, FXAA,
+  Draw Distance 4, DrawDistanceToFog on) at 1280x720. Tested at 06:00 SUNNY_SF over the Doherty safehouse, at 40,
+  80, 150 and 300 m and climbing from 30 to 280 m. Skipping `RenderWaterFog` in the same frame gave the bay back its
+  normal colour. Not run on PC itself; it's PC's code, unchanged until this fix.
+
+  Video (BEFORE is main, on top): [climbing over the bay at dawn](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5811/climb-bay.mp4)
+
+  ![BEFORE / AFTER: the bay from 150 m at dawn](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5811/bay-150m.jpg)
 - **Frame-rate related:** no.
