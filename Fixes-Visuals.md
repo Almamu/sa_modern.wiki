@@ -1205,11 +1205,13 @@
   speed), and the counts (12 cars, 25 peds, the zone's popcycle counts) are for that ring.
 - **Fix (two settings, PC's by default):** Display > Graphics' first row now opens a **Draw Distance** page (both menu
   styles) with PC's Draw Distance slider and two new rows, **Car Spawn Distance** and **Pedestrian Spawn Distance**,
-  100% to 200% (sa.ini `[Display] CarSpawnDistance`, `PedSpawnDistance`, 1.00 to 2.00):
+  100% to 300% (sa.ini `[Display] CarSpawnDistance`, `PedSpawnDistance`, 1.00 to 3.00):
   - every creation and removal distance of the kind moves out together (cars: also the road walk that finds the places,
     the parked cars' range, the paths loaded round the player; both: the distance they're drawn to), so they still fade
     in and out at the edge instead of popping;
-  - the counts go up with the scale squared, so the streets are as busy per area as on PC, to 60 cars and 100 peds;
+  - the counts go up with the scale squared, so the streets are as busy per area as on PC, to 70 cars and 110 peds
+    (from about 190% the outer ring is sparser: the vehicle and ped pools stay PC's, as the saves hold their handles;
+    the task and event pools, not saved, are 1500 and 600);
     the cars' drivers and passengers, which PC counts as peds, are kept apart so more cars don't empty the pavements;
   - only as far as what's drawn (the far clip; in fog it stays PC's), within PC's pool sizes; a far car with no map
     collision under it keeps PC's removal range.
@@ -1223,10 +1225,12 @@
 - **Verified:** the x86-64 Linux port on an RX 5700 XT, Vulkan, 1280x720, Draw Distance 4, a scene hook with a fixed
   camera. Downtown Los Santos, 100% → 150% → 200%: 241 → 202 → 177 fps, 10 → 19 → 28 cars on the roads, 32 → 44 →
   61 peds, the farthest car drawn 133 → 251 → 294 m; a car drawn past PC's 212 m in 0 of 20 seconds at 100%, 20 of 20
-  at 200%; no car started or stopped being drawn opaque in view.
+  at 200%; at 300% cars drawn past 340 m too (454 m downtown); no car started or stopped being drawn opaque in view.
+  Grove Street at 300%: 135 → 108 fps, 33 cars, 69 peds, 460 tasks (PC's pool held 500).
 
   Videos (BEFORE, 100%, on top): [downtown Los Santos](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-DTH.mp4),
-  [the LS freeway from above](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-HWYH.mp4)
+  [the LS freeway from above](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-HWYH.mp4) (200%);
+  300%: [downtown](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-DTH-300.mp4), [the freeway](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-HWYH-300.mp4)
 
   ![BEFORE / AFTER: downtown](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-downtown.png)
   ![BEFORE / AFTER: the menu](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-menu.png)
