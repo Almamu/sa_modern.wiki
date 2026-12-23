@@ -88,7 +88,8 @@
   full pipe waits until there's room.
 - **Fix:** the ports' log (`PortLogInfo`/`Warn`/`Error`, `port/linux/platform/portlog.h`): each line is formatted
   where it's logged (the same text as before) and queued in [fmtlog](https://github.com/MengRao/fmtlog)'s per-thread
-  queues, and a thread of its own writes it on stderr and to `gta_sa.log` next to `sa.ini`. A full queue drops the line
+  queues, and a thread of its own writes it on stderr (and, opt-in with `sa.ini`'s `[Game] LogFile=1`, to
+  `gta_sa.log` next to `sa.ini`). A full queue drops the line
   and counts it (`log: N lines dropped`), never blocks. The fatal-error box, the crash and hang reports, the aborts and
   the quit flush it first, so nothing is lost and the order is kept. 294 call sites in `port/` and `src/` moved to it.
 - **Where:** `port/linux/platform/portlog.cpp` and the call sites; `thirdparty/fmtlog-2.3.0`, `thirdparty/fmt-11.1.3`.
