@@ -2,7 +2,7 @@
 
 ## Settings and input
 
-**Contents (10 entries)**
+**Contents (11 entries)**
 
 - [16:9 and 21:9 resolutions missing on Windows; first start at 800x600 and 60 Hz](#169-and-219-resolutions-missing-on-windows-first-start-at-800x600-and-60-hz)
 - [A pad's stick held itself down on 64-bit builds](#a-pads-stick-held-itself-down-on-64-bit-builds)
@@ -15,6 +15,7 @@
 - [Key bindings reset at every start on the Windows exes](#key-bindings-reset-at-every-start-on-the-windows-exes)
 
 - [Menu Back and startup skipping wait for release](#menu-back-and-startup-skipping-wait-for-release)
+- [F12 saves a screenshot](#f12-saves-a-screenshot)
 
 ---
 
@@ -264,3 +265,34 @@
 ![Menu Back before and after](images/5744/triangle-release.png)
 
 ![Startup skipping before and after](images/5744/startup-release.png)
+
+### F12 saves a screenshot
+
+![BEFORE / AFTER: the screen and F12's PNG, Vulkan at Render Scale 2](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5829/linux-vulkan-scale2.png)
+
+- **Symptom:** no key saved a screenshot (#5829 asked for one on F12).
+- **Cause:** not a bug: PC had `RwGrabScreen` (the front buffer to a BMP), but nothing ever called it.
+- **Fix:** F12 saves what's on screen as a PNG: the HUD, menus and text included, after the colour filter, FXAA and the
+  brightness. It goes to `Screenshots/gta-sa_YYYY-MM-DD_HH-MM-SS.png` in the user folder (`_2`, `_3`... for more than
+  one in a second). The size is the larger of the render and screen resolutions: at Render Scale 1 or below it's the
+  back buffer's; above 1, that frame draws its HUD and menus into Render Scale's scene at the scene's size, and the
+  scene is what gets saved. The renderer reads the frame at its swap through its own present pass, and a separate
+  thread writes the PNG with the game's zlib. The log always says so; in play, the help box does too (`FEC_SSV`,
+  sa_data_files#23, all five languages).
+- **Where:** `src/Game/Core/Screenshot.cpp`; `src/Game/win/event.cpp` (the key), `src/Game/Core/Main.cpp` (the frame);
+  RWMBR's `bawines2.cpp` and `rqScreenshot` in `rwmbr_gl.cpp`, `RQVKDevice.cpp`, `RQMTLDevice.mm`; D3D9's
+  `d3d9device.c`.
+- **PR / issue:** [#5830](https://github.com/Almamu/sa_modern/pull/5830) /
+  [#5829](https://github.com/Almamu/sa_modern/issues/5829).
+- **Verified:** the Linux port x86-64 (Vulkan and GL at Render Scale 0.5, 1 and 2; the pause menu and the main menu at
+  2), each PNG compared with the compositor's capture of the screen; the Mac (Metal at 0.5, 1 and 2); the Windows x86
+  exe on a GTX 1050 (D3D9, OpenGL and Vulkan at 0.5, 1 and 2, borderless, each PNG compared with a capture of the
+  screen; D3D9 in exclusive full screen, where the PNG gets the brightness ramp the display has, and windowed, at the
+  client area's size).
+- **Frame-rate related:** no (one frame waits for the read).
+
+![BEFORE / AFTER: Vulkan, Render Scale 1](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5829/linux-vulkan-scale1.png)
+
+![BEFORE / AFTER: the Windows exe's three renderers](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5829/windows.png)
+
+![BEFORE / AFTER: the help box](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5829/help-box.png)
