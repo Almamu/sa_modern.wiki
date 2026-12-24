@@ -51,6 +51,7 @@
 - [Models are asked for too late when moving fast, and distant buildings off to the side stay blank](#models-are-asked-for-too-late-when-moving-fast-and-distant-buildings-off-to-the-side-stay-blank)
 - [Things pop in at the fog's edge when moving fast](#things-pop-in-at-the-fogs-edge-when-moving-fast)
 - [Street lights and traffic lights pop in close by at night](#street-lights-and-traffic-lights-pop-in-close-by-at-night)
+- [Street lamps can't be seen from the air at night](#street-lamps-cant-be-seen-from-the-air-at-night)
 - [The grass ends close by at a high Draw Distance](#the-grass-ends-close-by-at-a-high-draw-distance)
 - [Cars and people end 160 m and 50 m away whatever the Draw Distance (two settings)](#cars-and-people-end-160-m-and-50-m-away-whatever-the-draw-distance-two-settings)
 - [Distant buildings are cut off with a straight edge at the far clip](#distant-buildings-are-cut-off-with-a-straight-edge-at-the-far-clip)
@@ -1163,6 +1164,39 @@
   ![BEFORE / AFTER #5805: the tunnel](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/rays-tunnel-before-after.jpg)
   ![BEFORE / AFTER #5805: King's crossing](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5788/rays-kings-before-after.jpg)
 - **Frame-rate related:** no.
+
+---
+
+[← Back to Fixes](Fixes)
+
+### Street lamps can't be seen from the air at night
+
+- **Symptom:** flying a plane over a city at night at Draw Distance 4, the street lamps' lights below are gone unless
+  the plane is close to the ground, while the traffic lights still show (#5832).
+- **Cause:** #5777 gave the traffic lights' coronas 667-1000 m at Draw Distance 4 and their pools of light 0.8 of
+  that. A street lamp kept its own ranges:
+  - its corona: its far clip times the Draw Distance scale, 222 m for most lamps (a 100 m far clip). A corona is full
+    only out to half its range along the camera's depth, so from 150-300 m up the lamps below were dim or gone;
+  - its pool of light on the ground: 40 m times the scale, 89 m.
+- **Fix:** above PC's Draw Distance 1.8, a light with a shadow size (the street lamps and floodlights) gets:
+  - a corona that reaches at least as far as a traffic light's;
+  - a pool that reaches as far as a traffic light's pool, dimmed by the fog.
+  - Room for them: 1024 coronas (512), 512 static shadows (96) and 16,384 shadow polygon bunches (2,048). The most
+    seen at once were 593, 292 and 5,743. At 1.8 and below it's PC's.
+- **Where:** `CEntity::ProcessLightsForEntity` and `MAX_NUM_CORONAS` in `src/Game/Renderer/Coronas.cpp`/`.h`;
+  `MAX_STATIC_SHADOWS` and `MAX_POLYBUNCHES` in `src/Game/Renderer/Shadows.h`.
+- **PR / issue:** [#5845](https://github.com/Almamu/sa_modern/pull/5845) / [#5832](https://github.com/Almamu/sa_modern/issues/5832).
+- **Verified:** how it was checked:
+  - Setup: the x86-64 Linux port on an RX 5700 XT, 2560x1440, Vulkan, Draw Distance 4, DrawDistanceToFog on,
+    headless. Night views from 150-300 m over LS, SF and LV, with the player held in the sky as a plane's pilot.
+  - Frame time: flights at 40 m/s showed no measurable cost over LS and SF. Over the LV Strip, the densest view, it
+    was about +1 ms, 0.4-0.6 ms of it CPU (registering and drawing the extra lights).
+
+  Video (BEFORE on top): [LV Strip flight at 220 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5832/lamps-air-lv-flight.mp4)
+
+  ![BEFORE / AFTER: LV Strip from 200 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5832/lamps-air-lvs.jpg)
+  ![BEFORE / AFTER: LS from 300 m, 1:1 crop](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5832/lamps-air-ls3-crop.jpg)
+  ![BEFORE / AFTER: LS downtown from 180 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5832/lamps-air-lsd.jpg)
 
 ---
 
