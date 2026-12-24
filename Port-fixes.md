@@ -24,4 +24,4 @@ The port fixes are listed on one page per section:
 | [Crashes](Port-fixes-Crashes) | Crashes and hangs found only on the ports or 64-bit builds, the log, Vulkan's swapchain on AMD, the exit's audio wait | 7 |
 | [Settings and input](Port-fixes-Settings-and-input) | Resolutions, pads, key bindings, languages, vertical sync, Discord Rich Presence and the settings file (sa.ini), menu Back and startup skipping, F12 screenshots | 11 |
 | [Building](Port-fixes-Building) | Building without the original SDKs; generated GL loading | 3 |
-| **Total** | | **55** |
+| **Total** | | **56** |
