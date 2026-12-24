@@ -8,7 +8,7 @@ the PC 1.0 base. `tools/build-scm.py` compiles them, and the release archives sh
 and `script.img`. The original game files are never patched at run time. Each entry is marked **script fix** and
 says whether old saves still load: a save stores the running scripts' positions in main.scm's main part.
 
-**Contents (20 entries)**
+**Contents (22 entries)**
 
 - ["Sweet's Girl" locks up in the phone-call scene at high frame rates (script fix)](#sweets-girl-locks-up-in-the-phone-call-scene-at-high-frame-rates-script-fix)
 - [The pool game's shot is weak at high frame rates (script fix)](#the-pool-games-shot-is-weak-at-high-frame-rates-script-fix)
@@ -31,6 +31,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - ["Home Invasion"'s noise meter empties too fast at high frame rates (script fix)](#home-invasions-noise-meter-empties-too-fast-at-high-frame-rates-script-fix)
 - [Holding the raise or lower button on a wager screen runs the bet up faster at high frame rates (script fix)](#holding-the-raise-or-lower-button-on-a-wager-screen-runs-the-bet-up-faster-at-high-frame-rates-script-fix)
 - [Roulette's held chips go down faster at high frame rates (script fix)](#roulettes-held-chips-go-down-faster-at-high-frame-rates-script-fix)
+- [Blowing up the plane of an airport flight leaves the cinema bars on after the respawn (script fix)](#blowing-up-the-plane-of-an-airport-flight-leaves-the-cinema-bars-on-after-the-respawn-script-fix)
 
 ---
 
@@ -287,6 +288,32 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Frame-rate related:** yes.
 
 ![BEFORE / AFTER: roulette with Shift held](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5649/roulette-before-after.png)
+
+### Blowing up the plane of an airport flight leaves the cinema bars on after the respawn (script fix)
+
+- **Symptom:** on the airport flight between cities (bought at the ticket machine), if the plane is destroyed the
+  player is wasted, and comes back at the hospital with the widescreen bars on for good: no HUD, no radar, no
+  camera-mode button. If the plane is dead but the player lives (wrecked in water), the flight's cinema camera flies
+  on with the player's controls off, and the skip and jump prompts do nothing.
+- **Cause:** the flight loop does all of its work inside `IF NOT IS_CAR_DEAD pl_plane`. The death's cleanup turns the
+  cinema camera off and the HUD on, but never the widescreen the flight switched on. planes.sc isn't a mission, and
+  the game's respawn doesn't touch the widescreen. With the player alive, the loop idles for ever.
+- **Fix:** the cleanup switches the widescreen off when the flight switched it on. A dead plane with the player alive
+  calls the trip off the way the end of a flight tidies up: a fade, the player by the ticket machine, the camera
+  behind him, the widescreen off. The trip is cancelled and control given back; the plane isn't made indestructible
+  (PC's script checks `IS_CAR_DEAD` at every use, so the plane is meant to be destroyable).
+- **Where:** `planes.sc` (a streamed script). Saves: unaffected.
+- **PR / issue:** [sa_scm_sources#28](https://github.com/Almamu/sa_scm_sources/pull/28) /
+  [#5837](https://github.com/Almamu/sa_modern/issues/5837) (the pin: [#5838](https://github.com/Almamu/sa_modern/pull/5838)).
+- **Verified:** headless x86-64 port, a new game, the LA ticket machine bought through ADPLANE, the AT-400 blown up
+  12 s into the flight: the widescreen still on 30 s after the respawn before, off at the respawn after. The plane
+  "drowned" instead: the cinema camera flying on before, the player back by the LA ticket machine with control after.
+  [Video](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5837/plane-flight-destroyed.mp4).
+- **Frame-rate related:** no.
+
+![BEFORE / AFTER: the plane blown up in the airport flight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5837/plane-flight-destroyed.png)
+
+![BEFORE / AFTER: the plane dead with the player alive](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5837/plane-dead-player-alive.png)
 
 ---
 
