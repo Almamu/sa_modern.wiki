@@ -596,6 +596,30 @@
 
   ![BEFORE / AFTER: GTASA_PORT_WINDOWED on a Retina Mac](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5822/mac-env.jpg)
 
+### Blending on Vulkan with MSAA cost 3.5 times GL ES 2's (clouds, rain, smoke)
+
+- **Symptom:** on Vulkan with Antialiasing (MSAA), every alpha-blended layer was slow: 0.46 ms for a screen-covering
+  one at 2560x1440 with 4x and Smooth Gradients on an RX 5700 XT, against 0.18 ms on GL ES 2. Flying into PC's
+  volumetric cloud bank went to 35 ms a frame, and rain was 11 ms.
+- **Cause:** the Vulkan backend drew the multisampled back buffer in `VK_IMAGE_LAYOUT_GENERAL`. In that layout RADV
+  keeps a multisampled image's colour compression (FMASK) off, so every blend read and wrote all four samples of
+  every pixel.
+- **Fix:** the multisampled back buffer is drawn in `COLOR_ATTACHMENT_OPTIMAL` and resolved from
+  `TRANSFER_SRC_OPTIMAL`. The format, the resolve and the image are unchanged.
+- **Where:** `port/linux/renderer/RWMBR/SDK/rq/vulkan/RQVKDevice.cpp` (`CreateBackImages`, `BeginRendering`,
+  `ResolveBack`): the Vulkan renderer on Linux and Windows.
+- **PR / issue:** [#5835](https://github.com/Almamu/sa_modern/pull/5835) /
+  [#5826](https://github.com/Almamu/sa_modern/issues/5826).
+- **Verified:** x86-64 Linux port, RX 5700 XT (RADV), 2560x1440, MSAA 4x, FXAA, Smooth Gradients, uncapped. Per
+  blended layer: 0.459 -> 0.128 ms (GL ES 2: 0.175); with 8-bit targets and 4x: 0.179 -> 0.027 ms (GL ES 2: 0.083);
+  without MSAA unchanged (0.108). Whole frames: cloud-bank flight worst second 34.9 -> 10.8 ms (GL ES 2: 13.3), rain
+  11.2 -> 3.5 ms, sandstorm 7.7 -> 4.6 ms, Grove Street at night 4.6 -> 3.6 ms. Screenshots of the same frame match
+  (no pixel more than 1-2% apart). The Khronos validation layer gave no messages.
+
+  ![BEFORE / AFTER: per-layer blend cost](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5826/5826-layer-cost.png)
+  ![BEFORE / AFTER: cloud-bank flight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5826/5826-flight.png)
+  ![BEFORE / AFTER: Grove Street at night, same image](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5826/5826-street-identical.jpg)
+
 ---
 
 [← Back to Port fixes](Port-fixes)
