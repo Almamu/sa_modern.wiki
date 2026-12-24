@@ -2,7 +2,7 @@
 
 ## Gameplay and AI
 
-**Contents (37 entries)**
+**Contents (39 entries)**
 
 - [A ped's arm IK goes NaN, and so do its shots](#a-peds-arm-ik-goes-nan-and-so-do-its-shots)
 - [Armed peds run to a garbage cover point](#armed-peds-run-to-a-garbage-cover-point)
@@ -19,6 +19,7 @@
 - [Car generators with a fixed count never run out; interior ones make invisible cars](#car-generators-with-a-fixed-count-never-run-out-interior-ones-make-invisible-cars)
 - [Only one or two of the bike school's three prize bikes appear](#only-one-or-two-of-the-bike-schools-three-prize-bikes-appear)
 - [A police heli shot down flies away on fire when the wanted level is cleared](#a-police-heli-shot-down-flies-away-on-fire-when-the-wanted-level-is-cleared)
+- [Traffic Variety: fewer clones on the streets (an option, off by default)](#traffic-variety-fewer-clones-on-the-streets-an-option-off-by-default)
 - [Pay 'n Spray cleans the car before the doors close; stored cars lose paint jobs](#pay-n-spray-cleans-the-car-before-the-doors-close-stored-cars-lose-paint-jobs)
 - [The second player's radar arrow is drawn at the first player's position](#the-second-players-radar-arrow-is-drawn-at-the-first-players-position)
 - [The mouse rotates airborne cars without Steer with Mouse; no jetpack hover on the keyboard](#the-mouse-rotates-airborne-cars-without-steer-with-mouse-no-jetpack-hover-on-the-keyboard)
@@ -28,6 +29,7 @@
 - [A script's bike cop is an ordinary foot cop](#a-scripts-bike-cop-is-an-ordinary-foot-cop)
 - [Enemies are too accurate after the player was in a car](#enemies-are-too-accurate-after-the-player-was-in-a-car)
 - [A help box is hidden while a Mission Passed text shows](#a-help-box-is-hidden-while-a-mission-passed-text-shows)
+- [A ped near a Pay 'n' Spray can't die](#a-ped-near-a-pay-n-spray-cant-die)
 - [An exploded car always loses its front left wheel](#an-exploded-car-always-loses-its-front-left-wheel)
 - [CREATE_BIRDS makes no birds ("Ice Cold Killa")](#create_birds-makes-no-birds-ice-cold-killa)
 - [Colliding cars are both damaged the same way](#colliding-cars-are-both-damaged-the-same-way)
@@ -666,6 +668,37 @@ Videos (BEFORE on top): [shot down, then AEZAKMI during the fall](https://raw.gi
 ![BEFORE / AFTER chart, spawn distance 200%](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5807/5807-chart-200.png)
 
 Video (BEFORE on top): [a minute of driving in Los Santos](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5807/5807-ls-drive.mp4)
+
+### A ped near a Pay 'n' Spray can't die
+
+- **Symptom:** punch a ped so it fights CJ, then drive into a Pay 'n' Spray while it's near the door and get resprayed.
+  Hit it afterwards: its health goes to 0, but it doesn't die. It keeps walking and fighting, and nothing hurts it any
+  more. The original PC 1.0 exe does it too.
+- **Cause:** PC queued a new script command every frame for such a ped, from two places:
+  - `CWorld::CallOffChaseForAreaSectorListPeds` queues a stand-still for peds after CJ near the garage, each frame the
+    garage closes, stays shut, or waits with CJ's car by its door.
+  - `CPlayerPed::KeepAreaAroundPlayerClear` queues a flee each frame CJ's controls are off. It checked only the first
+    queued script command for one.
+
+  A script command stays queued for as long as the ped lives, and it isn't taken while the fight's damage event outranks
+  it. So 16 frames filled the ped's 16-slot event group for good. Every later event was dropped, the damage that should
+  have killed it among them.
+- **Fix:** both queue their command only when one with the same task isn't already queued. The one that is queued is
+  still taken once the fight is over.
+- **Where:** `CWorld::CallOffChaseForAreaSectorListPeds` (`src/Game/Core/World.cpp`),
+  `CPlayerPed::KeepAreaAroundPlayerClear` (`src/Game/Peds/PlayerPed.cpp`),
+  `CPedIntelligence::HasScriptCommandOfTaskType` (`src/Game/Peds/PedIntelligence.h`).
+- **PR / issue:** [#5843](https://github.com/Almamu/sa_modern/pull/5843) /
+  [#5840](https://github.com/Almamu/sa_modern/issues/5840).
+- **Verified:** first a live dump of the event group in the user's own game, then the x86-64 Linux port headless at the
+  Idlewood Pay 'n' Spray (punch, a fight with CJ, the respray, four punches). Before, 16 queued script commands, all
+  four damage events dropped, and the ped alive at 0 health. After, at most 3 queued events, and the fourth punch kills
+  it.
+- **Frame-rate related:** no (the queue fills in 16 frames at any frame rate).
+
+![undying ped near a Pay 'n' Spray, before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5840/undying-ped-pns-frames.jpg)
+
+Video (BEFORE on top): [undying-ped-pns.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5840/undying-ped-pns.mp4)
 
 ---
 
