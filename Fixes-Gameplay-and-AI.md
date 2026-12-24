@@ -671,6 +671,44 @@ Videos (BEFORE on top): [shot down, then AEZAKMI during the fall](https://raw.gi
 
 Video (BEFORE on top): [a minute of driving in Los Santos](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5807/5807-ls-drive.mp4)
 
+### Keep Traffic When Turning: the street behind the camera stays (an option, off by default)
+
+- **Symptom:** turn the camera away with the mouse or the pad for more than 3 or 4 seconds, then turn back, and the
+  street is different: the car you were following is gone and the people have changed ([#5851](https://github.com/Almamu/sa_modern/issues/5851)).
+  The look-behind button never did it.
+- **Cause:** how PC removes traffic:
+  - `CCarCtrl::PossiblyRemoveVehicle` gives a random car the full removal range, 170 m, only while it's on screen or was
+    drawn in the last 3 s (each vehicle's `Render` sets `now + 3000`). Otherwise the range is 45 m.
+  - `CPopulation::ManagePed` removes a random ped past 25 m once it's off screen and hasn't been seen for 4 s (a cop:
+    10 s).
+  - New ones are then made out of view: cars at 38 m, peds at 15-25 m.
+- **Change:** a Display > Other row, Keep Traffic When Turning (sa.ini `[Game] KeepTrafficWhenTurning`; Off, PC's, by
+  default; it applies at once). With it on:
+  - a car or ped seen on screen keeps the full range for 20 s;
+  - a later keep time (a set piece's, a roadblock's, a criminal's) is never shortened;
+  - once the player moves away from something (faster than 5 m/s, and it's behind his direction of travel), only PC's
+    keep counts, so the traffic he drives past doesn't hold the count behind him.
+  The counts stay capped as on PC.
+- **Where:** `CCarCtrl::KeepSeenEntity`, `IsKeepLeftBehind`, `PossiblyRemoveVehicle` (`src/Game/Control/carctrl.cpp`),
+  the vehicles' `Render`, `CPopulation::ManagePed` (`src/Game/Peds/Population.cpp`), and the row in
+  `src/Game/FrontEnd/Menus.cpp` (label FED_KTR, sa_data_files#25).
+- **PR / issue:** [#5853](https://github.com/Almamu/sa_modern/pull/5853) /
+  [#5851](https://github.com/Almamu/sa_modern/issues/5851).
+- **Verified:** the x86-64 Linux port, headless, with the player on foot under a fixed camera turned 180° and back, in SF
+  and LV, 3 runs each. At 1x spawn distance, the cars seen past 45 m that were still there after a 3 / 6 / 12 s
+  look-away:
+  - PC: 31% / 15% / 3% of the cars, 89% / 12% / 4% of the peds;
+  - on: 99% / 93% / 87% of the cars, 89% / 80% / 81% of the peds.
+
+  At 3x spawn distance PC already kept 61-89% of the cars; with it on, 100%. Driving on the autopilot, the on-screen
+  cars and the spawn rates stay PC's within the runs' spread, and the pools' peaks stay well under their limits.
+- **Frame-rate related:** no (the keep times are milliseconds of game time).
+
+![BEFORE / AFTER: an LV look-away, frames](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5851/5851-look-away-frames.jpg)
+![the menu row, both styles](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5851/5851-menu-row.jpg)
+
+Video (BEFORE left): [a 6 s look-away in Las Venturas](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5851/5851-look-away.mp4)
+
 ### A ped near a Pay 'n' Spray can't die
 
 - **Symptom:** punch a ped so it fights CJ, then drive into a Pay 'n' Spray while it's near the door and get resprayed.
