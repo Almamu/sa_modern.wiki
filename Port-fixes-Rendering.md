@@ -620,6 +620,38 @@
   ![BEFORE / AFTER: cloud-bank flight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5826/5826-flight.png)
   ![BEFORE / AFTER: Grove Street at night, same image](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5826/5826-street-identical.jpg)
 
+### 1.5-2 ms a frame of draw submission over a city in clear weather (sorted list, Vulkan pipeline lookup)
+
+- **Symptom:** flying over Los Santos in clear weather (#5827: 250 m at 18:30 in the 13 → 7 blend), 9-15 ms a frame
+  while the GPU had time to spare. It was put down to the low clouds, but they and the other cloud, sky, fog and mist
+  passes made 0.5 ms or less. The cost follows the weather and the place, not the height: DrawDistanceToFog
+  ([#5729](https://github.com/Almamu/sa_modern/issues/5729)) draws out to the fog, about 2,000 draws a frame over
+  downtown in EXTRASUNNY_COUNTRYSIDE, 1,100 of them in the sorted alpha list (palms and other draw-last models, and
+  fading ones).
+- **Cause:** the frame was bound by submitting those draws on the main thread and the render queue's thread, not by
+  the GPU (the same at Render Scale 0.5 or without MSAA). Two parts of that grew with the count:
+  - PC's `CLinkList::InsertSorted`, which `CVisibilityPlugins` uses for the sorted entity list, walks the list from
+    its nearest entry on every insert. That was 1.5 ms of the main thread with 1,100 entries;
+  - the Vulkan backend's `PrepareDraw` built each draw's pipeline key as a heap string and looked it up in a map of
+    strings, a fifth of the render queue's thread.
+- **Fix:** the sorted entity list's insert finds its place by bisection over an array of the list's links in order.
+  It finds the place `InsertSorted` finds, so the list and the draw order are PC's. The Vulkan backend checks a
+  64-slot cache of the pipelines draws found lately, matched on the shader and the state byte for byte, before the key
+  and the map. It's emptied when the warm-up's whole pipeline replaces a linked one. Nothing drawn changes.
+- **Where:** `src/Game/RwStuff/VisibilityPlugins.cpp` (`InsertIntoAlphaEntityList`) and `src/Game/Templates/LinkList.h`
+  (`InsertBefore`), every build; `port/linux/renderer/RWMBR/SDK/rq/vulkan/RQVKState.cpp` (`DrawPipelineSlot`), Vulkan
+  on Linux, Windows and macOS.
+- **PR / issue:** [#5839](https://github.com/Almamu/sa_modern/pull/5839) /
+  [#5827](https://github.com/Almamu/sa_modern/issues/5827).
+- **Verified:** x86-64 Linux port on an RX 5700 XT, Vulkan, 2560x1440, MSAA 4x, Smooth Gradients, Draw Distance 4,
+  uncapped. Camera held 250 m over downtown in EXTRASUNNY_COUNTRYSIDE at 18:30: 11.4 → 9.5 ms a frame (medians of 4
+  alternating windows each). The issue's flight: 9.6 → 8.9 ms over downtown, 7.1 → 6.4 ms over the whole flight. The
+  held frame with the volumetric clouds off (their placement is random) is the same pixel for pixel. The rest of the
+  cost is DrawDistanceToFog's draws themselves (4.3 ms with it off at the same spot).
+
+  ![BEFORE / AFTER: the held frame](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5827/5827-frame.png)
+  ![BEFORE / AFTER: frame time over the flight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5827/5827-flight.png)
+
 ---
 
 [← Back to Port fixes](Port-fixes)
