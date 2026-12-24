@@ -2,7 +2,7 @@
 
 ## Gameplay and AI
 
-**Contents (39 entries)**
+**Contents (40 entries)**
 
 - [A ped's arm IK goes NaN, and so do its shots](#a-peds-arm-ik-goes-nan-and-so-do-its-shots)
 - [Armed peds run to a garbage cover point](#armed-peds-run-to-a-garbage-cover-point)
@@ -43,6 +43,7 @@
 - [The impound garages don't work](#the-impound-garages-dont-work)
 - [The Tug's tow bar doesn't work and artict3 trailers don't chain](#the-tugs-tow-bar-doesnt-work-and-artict3-trailers-dont-chain)
 - [The firela's ladder can't be raised](#the-firelas-ladder-cant-be-raised)
+- [The lowrider minigames' car can be driven away after a pause](#the-lowrider-minigames-car-can-be-driven-away-after-a-pause)
 
 ---
 
@@ -700,6 +701,33 @@ Video (BEFORE on top): [a minute of driving in Los Santos](https://raw.githubuse
 ![undying ped near a Pay 'n' Spray, before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5840/undying-ped-pns-frames.jpg)
 
 Video (BEFORE on top): [undying-ped-pns.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5840/undying-ped-pns.mp4)
+
+---
+
+### The lowrider minigames' car can be driven away after a pause
+
+- **Symptom:** in the lowrider bounce minigames (the lowrider meet's challenge, LOWGAME, and the contest in "Cesar
+  Vialpando", SWEET6) the car should stay put while you bounce it to the beat. After a trip to the pause menu, the
+  accelerate key or button drives it out of the dance. The same goes for the other missions that hold the player's car
+  this way (the driving school, desert2, desert5, doc2, smoke1, syn4, the bike and boat schools). Android does it too.
+- **Cause:** the scripts hold the car with `APPLY_BRAKES_TO_PLAYERS_CAR player1 ON`, set once, which sets
+  `CPad::bApplyBrakes` (`CAutomobile::ProcessControlInputs`: full brake, handbrake, no gas). `CPad::Clear` cleared it
+  on every call, even with `bOkToClearTheDisableFlag` false, the call that keeps the script's control flags. The pause
+  menu makes that call when it opens and when it closes, and so do the window's focus change and a cutscene's end. The
+  script never sets it again.
+- **Fix:** `bApplyBrakes` is cleared only with the script's other control flags (`Clear(true, ...)`: a new game, a
+  load), and by a mission's end (`CMissionCleanup::Process`, as before). No script change.
+- **Where:** `CPad::Clear` (`src/Game/Core/Pad.cpp`).
+- **PR / issue:** [#5848](https://github.com/Almamu/sa_modern/pull/5848) /
+  [#5846](https://github.com/Almamu/sa_modern/issues/5846).
+- **Verified:** the x86-64 Linux port, headless, in LOWGAME's dance at the lowrider meet: pause, W held in the menu,
+  unpause, W pressed again. Before, `bApplyBrakes` was 0 after the pause and the car slid about 4 m with its wheels
+  spinning. After, it stays 1 and the car doesn't move (0.00 m).
+- **Frame-rate related:** no.
+
+![lowrider minigame after a pause, before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5846/lowrider-pause-frames.jpg)
+
+Video (BEFORE on top): [lowrider-pause-before-after.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5846/lowrider-pause-before-after.mp4)
 
 ---
 
