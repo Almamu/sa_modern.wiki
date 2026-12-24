@@ -1234,6 +1234,12 @@
 
   ![BEFORE / AFTER: downtown](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-downtown.png)
   ![BEFORE / AFTER: the menu](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-menu.png)
+  ![BEFORE / AFTER: Grass Distance 100%, 200%, 300%](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5824/5824-grass.png)
+- **Also on the page (2026-12-24):** Draw Into Fog (moved from Graphics) and **Grass Distance**: sa.ini's `GrassDistance`
+  is a multiplier on #5777's ranges, `0` PC's (Off), `1.00` #5777's, to `3.00`; the ground triangles go to 500 m at most
+  and never past the far clip (the collision cache follows them; 120 cached entities, 4096 triangles). At Draw Distance
+  1.2 on Blueberry Acres' farmland, 1920x1080: 100% 319 fps, 200% 245, 300% 216. The vehicle and ped pools stay PC's
+  (the user's choice): saves store pool handles and scripts adopt ambient cars and peds.
 - **Frame-rate related:** no.
 
 ### The water turns almost white from above at dawn in San Fierro
