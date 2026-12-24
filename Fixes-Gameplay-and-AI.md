@@ -2,7 +2,7 @@
 
 ## Gameplay and AI
 
-**Contents (36 entries)**
+**Contents (37 entries)**
 
 - [A ped's arm IK goes NaN, and so do its shots](#a-peds-arm-ik-goes-nan-and-so-do-its-shots)
 - [Armed peds run to a garbage cover point](#armed-peds-run-to-a-garbage-cover-point)
@@ -18,6 +18,7 @@
 - [A gang war's end removes the player's gang's blips](#a-gang-wars-end-removes-the-players-gangs-blips)
 - [Car generators with a fixed count never run out; interior ones make invisible cars](#car-generators-with-a-fixed-count-never-run-out-interior-ones-make-invisible-cars)
 - [Only one or two of the bike school's three prize bikes appear](#only-one-or-two-of-the-bike-schools-three-prize-bikes-appear)
+- [A police heli shot down flies away on fire when the wanted level is cleared](#a-police-heli-shot-down-flies-away-on-fire-when-the-wanted-level-is-cleared)
 - [Pay 'n Spray cleans the car before the doors close; stored cars lose paint jobs](#pay-n-spray-cleans-the-car-before-the-doors-close-stored-cars-lose-paint-jobs)
 - [The second player's radar arrow is drawn at the first player's position](#the-second-players-radar-arrow-is-drawn-at-the-first-players-position)
 - [The mouse rotates airborne cars without Steer with Mouse; no jetpack hover on the keyboard](#the-mouse-rotates-airborne-cars-without-steer-with-mouse-no-jetpack-hover-on-the-keyboard)
@@ -607,6 +608,30 @@
 - **Frame-rate related:** no.
 
 ![bike school prizes, before / after, 30 fps](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5743/bike-school-prizes-30fps.png)
+
+### A police heli shot down flies away on fire when the wanted level is cleared
+
+- **Symptom:** shoot down a police helicopter and enter AEZAKMI (or lose the wanted level) before it hits the ground:
+  it stops falling, climbs and flies off still burning, and never crashes or explodes. A heli shot down while it's
+  already leaving does the same.
+- **Cause:** a heli that's been shot down isn't wrecked yet. `CHeli::BlowUpCar` gives it `MISSION_HELI_CRASH_AND_BURN`
+  and health 0, and it blows up when it lands (`CAutomobile::ProcessControl`). `CHeli::UpdateHelis` sends away every
+  random heli over the number the wanted level asks for, and it skipped only the helis already flying away. So the falling heli got
+  `MISSION_HELI_FLY_AWAY_FROM_PLAYER` and a 100 m fly-away height.
+- **Fix:** a heli on `MISSION_HELI_CRASH_AND_BURN` keeps its mission and isn't counted against the helis wanted. A live
+  heli leaves as before. News helis get the same fix.
+- **Where:** `CHeli::UpdateHelis`, `src/Game/Vehicles/Heli.cpp`.
+- **PR / issue:** [#5836](https://github.com/Almamu/sa_modern/pull/5836) /
+  [#5831](https://github.com/Almamu/sa_modern/issues/5831).
+- **Verified:** the x86-64 Linux port, headless at Los Santos airport, 30 fps, with wanted level 3. Shot down then
+  AEZAKMI during the fall: before, it climbed from 22 m to 94 m on fire; after, it crashed and blew up on the runway.
+  AEZAKMI then shot down while leaving: before, it climbed to 89 m; after, it crashed and blew up.
+- **Frame-rate related:** no.
+
+![police heli shot down, AEZAKMI during the fall, before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5831/heli-fall-aezakmi-frames.jpg)
+
+Videos (BEFORE on top): [shot down, then AEZAKMI during the fall](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5831/heli-fall-aezakmi.mp4) ·
+[AEZAKMI, then shot down while leaving](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5831/heli-leave-aezakmi.mp4)
 
 ---
 
