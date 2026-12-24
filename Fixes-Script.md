@@ -8,7 +8,7 @@ the PC 1.0 base. `tools/build-scm.py` compiles them, and the release archives sh
 and `script.img`. The original game files are never patched at run time. Each entry is marked **script fix** and
 says whether old saves still load: a save stores the running scripts' positions in main.scm's main part.
 
-**Contents (24 entries)**
+**Contents (25 entries)**
 
 - ["Sweet's Girl" locks up in the phone-call scene at high frame rates (script fix)](#sweets-girl-locks-up-in-the-phone-call-scene-at-high-frame-rates-script-fix)
 - [The pool game's shot is weak at high frame rates (script fix)](#the-pool-games-shot-is-weak-at-high-frame-rates-script-fix)
@@ -34,6 +34,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - [Quitting the Ammu-Nation challenge early doubles some weapons' ammo and takes the shotgun (script fix)](#quitting-the-ammu-nation-challenge-early-doubles-some-weapons-ammo-and-takes-the-shotgun-script-fix)
 - ["Farewell, My Love" has Woozie as Claude, in the wrong car and colours (script fix)](#farewell-my-love-has-woozie-as-claude-in-the-wrong-car-and-colours-script-fix)
 - [Blowing up the plane of an airport flight leaves the cinema bars on after the respawn (script fix)](#blowing-up-the-plane-of-an-airport-flight-leaves-the-cinema-bars-on-after-the-respawn-script-fix)
+- [After failing "OG Loc", a house by Freddy's can be entered (script fix)](#after-failing-og-loc-a-house-by-freddys-can-be-entered-script-fix)
 
 ---
 
@@ -362,6 +363,28 @@ says whether old saves still load: a save stores the running scripts' positions 
 ![BEFORE / AFTER: the plane blown up in the airport flight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5837/plane-flight-destroyed.png)
 
 ![BEFORE / AFTER: the plane dead with the player alive](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5837/plane-dead-player-alive.png)
+
+### After failing "OG Loc", a house by Freddy's can be entered (script fix)
+
+- **Symptom:** failing "OG Loc" (Big Smoke's first mission) by Freddy's house, the houses round it in East Los Santos
+  have their door marker on, and CJ can walk into the burglary interior at any time, with no burglary on, until he
+  goes far enough for the houses to stream out.
+- **Cause:** `smoke1.sc` switches `LAHS1A` off at its start and back on in its cleanup (`SWITCH_ENTRY_EXIT LAHS1A
+  TRUE`), for a fail and a pass alike. `LAHS1A` is the burglary interior shared by nine houses round Freddy's: its
+  inside is a plain entry exit, but each house's door is a burglary house's, shut unless the burglary mission is on.
+  The switch opens every entry exit of the name, so the doors streamed in when the mission ended were left open.
+- **Fix:** the cleanup also runs `ENABLE_BURGLARY_HOUSES FALSE`, as the burglary mission's own cleanup does: the
+  doors shut again, the inside left open.
+- **Where:** `smoke1.sc` (mission 27). Saves: unaffected (no variable, the main part the same; the mission's code 4
+  bytes longer).
+- **PR / issue:** [sa_scm_sources#31](https://github.com/Almamu/sa_scm_sources/pull/31) /
+  [#5841](https://github.com/Almamu/sa_modern/issues/5841) (the pin: [#5842](https://github.com/Almamu/sa_modern/pull/5842)).
+- **Verified:** headless x86-64 port, a new game, the mission started and failed by Freddy's house (Smoke's car
+  destroyed), then CJ walked at a `LAHS1A` door. Before: the nine doors open after the fail, CJ went in. After: the
+  doors shut, CJ stays outside.
+- **Frame-rate related:** no.
+
+![BEFORE / AFTER: walking at a burglary door after failing OG Loc](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5841/ogloc-fail-door-before-after.png)
 
 ---
 
