@@ -2,7 +2,7 @@
 
 ## Crashes
 
-**Contents (6 entries)**
+**Contents (7 entries)**
 
 - [File calls on an invalid handle crash](#file-calls-on-an-invalid-handle-crash)
 - [Taking a photo crashes 64-bit builds](#taking-a-photo-crashes-64-bit-builds)
@@ -10,6 +10,7 @@
 - [A renderer that crashed while starting locked out the device selection (Windows)](#a-renderer-that-crashed-while-starting-locked-out-the-device-selection-windows)
 - [A stderr nobody reads froze the game](#a-stderr-nobody-reads-froze-the-game)
 - [Vulkan stopped at its start on AMD's Windows driver](#vulkan-stopped-at-its-start-on-amds-windows-driver)
+- [Quitting hung on an audio probe stuck in ALSA's PipeWire plugin](#quitting-hung-on-an-audio-probe-stuck-in-alsas-pipewire-plugin)
 
 ---
 
@@ -127,6 +128,33 @@
   swapchain made. Without the mask nothing changes. Confirmation on AMD's driver is the reporter's.
 
   ![before/after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5802/5802-swapchain-before-after.png)
+- **Frame-rate related:** no.
+
+---
+
+### Quitting hung on an audio probe stuck in ALSA's PipeWire plugin
+
+- **Symptom:** on the Linux port, a game that started without sound ("no audio device: the game starts silently and
+  plays on the first output") sometimes never ended when you quit. The hang watchdog showed the main thread in
+  `Device::Release()` ← `CAEAudioHardware::Terminate()`, and the audio watcher in `alcOpenDevice` → `snd_pcm_open` →
+  `_snd_pcm_pipewire_open` → `pw_thread_loop_stop`.
+- **Cause:** with no output, the watcher tries the default output once a second. Where ALSA's default PCM is
+  PipeWire's plugin but PipeWire isn't running (no `pipewire-0` socket), about one `snd_pcm_open` in a thousand never
+  returns. After a quarter of an hour or so of play, one try is stuck for good. The exit joined the watcher with no
+  time limit.
+- **Fix:** `Device::Release` stops the watcher with a bounded wait (2 s). A watcher still in the backend is detached,
+  and the device is left alive and never freed, since the process is exiting. If it gets back later, it stops without
+  using anything. A watcher that isn't stuck is joined as before. The code is shared, so Windows and macOS have the
+  same bounded wait.
+- **Where:** `StopWatching`, `port/linux/audio/dsound_openal.cpp`; docs/linux-port.md's "No output at the start".
+- **PR / issue:** [#5860](https://github.com/Almamu/sa_modern/pull/5860) /
+  [#5859](https://github.com/Almamu/sa_modern/issues/5859).
+- **Verified:** headless x86-64 port on the game's files, no PipeWire socket. A test-only shim speeds up the
+  watcher's tries through the real plugin.
+  - **BEFORE:** the exit hung until it was killed (240 s), with the user's stacks.
+  - **AFTER:** exit code 0, 2.1 s after the last frame (four runs), with the try still stuck in the plugin.
+  - A working device (`ALSOFT_DRIVERS=null`), no device, and an output appearing mid-run ("an audio device is there")
+    exit as before.
 - **Frame-rate related:** no.
 
 ---

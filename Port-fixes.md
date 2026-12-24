@@ -21,7 +21,7 @@ The port fixes are listed on one page per section:
 | [Gameplay](Port-fixes-Gameplay) | Game behaviour that broke on the ports or 64-bit builds | 7 |
 | [Rendering](Port-fixes-Rendering) | The new renderers, 64-bit drawing, shadows, fog, coronas, resolution changes, widescreen, smooth gradients, mirrors, pipeline hitches, the render queue, windows, MSAA blending, draw submission | 27 |
 | [Audio](Port-fixes-Audio) | OpenAL and EAX reverb | 1 |
-| [Crashes](Port-fixes-Crashes) | Crashes and hangs found only on the ports or 64-bit builds, the log, Vulkan's swapchain on AMD | 6 |
+| [Crashes](Port-fixes-Crashes) | Crashes and hangs found only on the ports or 64-bit builds, the log, Vulkan's swapchain on AMD, the exit's audio wait | 7 |
 | [Settings and input](Port-fixes-Settings-and-input) | Resolutions, pads, key bindings, languages, vertical sync, Discord Rich Presence and the settings file (sa.ini), menu Back and startup skipping, F12 screenshots | 11 |
 | [Building](Port-fixes-Building) | Building without the original SDKs; generated GL loading | 3 |
-| **Total** | | **54** |
+| **Total** | | **55** |
