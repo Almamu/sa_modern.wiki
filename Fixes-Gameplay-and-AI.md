@@ -646,15 +646,15 @@ Videos (BEFORE on top): [shot down, then AEZAKMI during the fall](https://raw.gi
   road, up to 3 references a model, which counts only cars with a model instance: at long spawn distances up to 11
   cars of one model were within 120 m. The player's model isn't favoured by the code, but it stays loaded while he
   drives it.
-- **Change:** sa.ini `[Game] TrafficVariety=1` (no menu row; `0`, PC's, by default). A new model of the zone's every
+- **Change:** Display > Other's Traffic Variety row (sa.ini `[Game] TrafficVariety`; Off, PC's, by default; it applies at once). A new model of the zone's every
   second while fewer than 16 are loaded, then every 5 s with the zone's most used model that has no car in the world let
   go; each random civilian car's model is picked by its frequency divided by the square of one more than its copies in
   the world, the player's vehicle counting as 4. Models still come only from the zone's car groups (`cargrp.dat`, by
   `popcycle.dat`'s percentages); gangs', dealers', cops' and parked cars are PC's.
-- **Where:** `CStreaming::StreamVarietyCar` and `StreamVehiclesAndPeds` (`src/Game/Renderer/streaming.cpp`),
+- **Where:** `CStreaming::StreamVarietyCar`, `SetTrafficVariety` and `StreamVehiclesAndPeds` (`src/Game/Renderer/streaming.cpp`), the row in `src/Game/FrontEnd/Menus.cpp` (label FED_TRV, sa_data_files#24),
   `CLoadedCarGroup::PickVariedCar` (`src/Game/Peds/Population.cpp`), `CCarCtrl::ChooseModel`
   (`src/Game/Control/carctrl.cpp`).
-- **PR / issue:** [#5833](https://github.com/Almamu/sa_modern/pull/5833) (draft) /
+- **PR / issue:** [#5833](https://github.com/Almamu/sa_modern/pull/5833) /
   [#5807](https://github.com/Almamu/sa_modern/issues/5807).
 - **Verified:** the x86-64 Linux port, a test hook driving the player's car on the AI's autopilot for 3 minutes at
   noon in LS, SF and LV, off and on, counting the random cars within 120 m each second. Models seen: 17/18/19 off,
@@ -663,6 +663,7 @@ Videos (BEFORE on top): [shot down, then AEZAKMI during the fall](https://raw.gi
   4 MB.
 - **Frame-rate related:** no (streaming's frame counts are #5709's 40 ms steps).
 
+![BEFORE / AFTER: the menu row, both styles](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5807/5807-menu-row.jpg)
 ![BEFORE / AFTER: LS drive frames](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5807/5807-ls-drive-frames.jpg)
 ![BEFORE / AFTER chart, spawn distance 100%](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5807/5807-chart-100.png)
 ![BEFORE / AFTER chart, spawn distance 200%](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5807/5807-chart-200.png)
