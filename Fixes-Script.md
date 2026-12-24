@@ -8,7 +8,7 @@ the PC 1.0 base. `tools/build-scm.py` compiles them, and the release archives sh
 and `script.img`. The original game files are never patched at run time. Each entry is marked **script fix** and
 says whether old saves still load: a save stores the running scripts' positions in main.scm's main part.
 
-**Contents (22 entries)**
+**Contents (24 entries)**
 
 - ["Sweet's Girl" locks up in the phone-call scene at high frame rates (script fix)](#sweets-girl-locks-up-in-the-phone-call-scene-at-high-frame-rates-script-fix)
 - [The pool game's shot is weak at high frame rates (script fix)](#the-pool-games-shot-is-weak-at-high-frame-rates-script-fix)
@@ -31,6 +31,8 @@ says whether old saves still load: a save stores the running scripts' positions 
 - ["Home Invasion"'s noise meter empties too fast at high frame rates (script fix)](#home-invasions-noise-meter-empties-too-fast-at-high-frame-rates-script-fix)
 - [Holding the raise or lower button on a wager screen runs the bet up faster at high frame rates (script fix)](#holding-the-raise-or-lower-button-on-a-wager-screen-runs-the-bet-up-faster-at-high-frame-rates-script-fix)
 - [Roulette's held chips go down faster at high frame rates (script fix)](#roulettes-held-chips-go-down-faster-at-high-frame-rates-script-fix)
+- [Quitting the Ammu-Nation challenge early doubles some weapons' ammo and takes the shotgun (script fix)](#quitting-the-ammu-nation-challenge-early-doubles-some-weapons-ammo-and-takes-the-shotgun-script-fix)
+- ["Farewell, My Love" has Woozie as Claude, in the wrong car and colours (script fix)](#farewell-my-love-has-woozie-as-claude-in-the-wrong-car-and-colours-script-fix)
 - [Blowing up the plane of an airport flight leaves the cinema bars on after the respawn (script fix)](#blowing-up-the-plane-of-an-airport-flight-leaves-the-cinema-bars-on-after-the-respawn-script-fix)
 
 ---
@@ -288,6 +290,52 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Frame-rate related:** yes.
 
 ![BEFORE / AFTER: roulette with Shift held](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5649/roulette-before-after.png)
+
+### Quitting the Ammu-Nation challenge early doubles some weapons' ammo and takes the shotgun (script fix)
+
+- **Symptom:** quitting the Ammu-Nation shooting range challenge before its last stage hands the player's weapons back
+  wrong. A weapon of a slot whose stage wasn't reached comes back with double its ammo when it isn't the challenge's
+  own weapon of that slot (an MP5 instead of the Micro Uzi, an M4 instead of the AK-47, a combat shotgun instead of
+  the shotgun). The shotgun-slot weapon is lost altogether.
+- **Cause:** on the way out the script removes the challenge's four weapons by type (pistol, Micro Uzi, shotgun,
+  AK-47), then gives back the weapons it saved. Before their stage the player still holds his own weapon in that slot.
+  When it's another type it isn't removed, and giving the saved weapon adds its ammo to it. The removals were also out
+  of step with the slots given back: the Micro Uzi was removed before the shotgun slot was given back, and the
+  shotgun after it, which removed the shotgun just given.
+- **Fix:** before each slot's saved weapon is given back, whatever weapon is in that slot is removed
+  (`GET_CHAR_WEAPON_IN_SLOT`), in the same order as the slots are given back.
+- **Where:** `Sh_range.sc` (a mission). Saves: unaffected.
+- **PR:** [sa_scm_sources#26](https://github.com/Almamu/sa_scm_sources/pull/26), by
+  [wiger3](https://github.com/wiger3). Thank you!
+- **Verified:** the headless x86-64 port, quitting the challenge during the pistol stage. Walking in with a Desert
+  Eagle 100, Shotgun 30, MP5 200 and M4 300, the player left with the Desert Eagle, no shotgun, MP5 400 and M4 600
+  before, and with the same weapons he walked in with after. Walking in with a Pistol 40, Combat Shotgun 50, Micro Uzi
+  120 and AK-47 200, the combat shotgun came back with 100 before, and 50 after.
+- **Frame-rate related:** no.
+
+![BEFORE / AFTER: the weapons after quitting the challenge in the pistol stage](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/sa_scm_sources-26/ammu-challenge-weapons-before-after.png)
+
+### "Farewell, My Love" has Woozie as Claude, in the wrong car and colours (script fix)
+
+- **Symptom:** in the Badlands B race against Claude ("Farewell, My Love"), Claude is Woozie's model, and Claude and
+  Catalina race in a purple Elegy instead of the ZR350 of the cutscene. The player's ZR350 is grey in the cutscene but
+  black in the race.
+- **Cause:** the race loads Woozie's model for Claude (`wuzimu//claude` in the source), puts Claude's model on the
+  third racer (the Elegy) instead of the first (the ZR350), and never sets the player's car colour, so it's colour 0,
+  black. Claude's ZR350 had colour 4.
+- **Fix:** Claude's own model, in the first racer's ZR350, colour 25. The player's ZR350 gets colour 33, the car
+  colour closest to the cutscene model's grey (120, 120, 120). It's still not an exact match, as cars are lit
+  differently from cutscene objects.
+- **Where:** `RaceTour.sc` (a mission). Saves: unaffected.
+- **PR:** [sa_scm_sources#27](https://github.com/Almamu/sa_scm_sources/pull/27), by
+  [wiger3](https://github.com/wiger3). Thank you!
+- **Verified:** the headless x86-64 port, the race's start. Before, Woozie was in a purple Elegy and the player's car
+  was black. After, Claude and Catalina were in a ZR350 of colour 25, and the player's car was grey.
+- **Frame-rate related:** no.
+
+![BEFORE / AFTER: Claude's car at the start](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/sa_scm_sources-27/claude-car-before-after.png)
+
+![BEFORE / AFTER: the player's ZR350](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/sa_scm_sources-27/player-car-before-after.png)
 
 ### Blowing up the plane of an airport flight leaves the cinema bars on after the respawn (script fix)
 
