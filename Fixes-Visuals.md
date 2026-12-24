@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (59 entries)**
+**Contents (62 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -58,6 +58,7 @@
 - [A lamp's pool of light shows through the ground onto a road below it (the Queens tunnel)](#a-lamps-pool-of-light-shows-through-the-ground-onto-a-road-below-it-the-queens-tunnel)
 - [Shadows of things in a park fall through the ground onto the road of the tunnel under it](#shadows-of-things-in-a-park-fall-through-the-ground-onto-the-road-of-the-tunnel-under-it)
 - [The water turns almost white from above at dawn in San Fierro](#the-water-turns-almost-white-from-above-at-dawn-in-san-fierro)
+- [PS2 Visuals: the PlayStation 2's post effects and time cycle colours (an option, off by default)](#ps2-visuals-the-playstation-2s-post-effects-and-time-cycle-colours-an-option-off-by-default)
 
 ---
 
@@ -1329,3 +1330,50 @@
 
   ![frame time over the flight, Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5821/frametime-vulkan.png)
 - **Frame-rate related:** no (the cost depends on the resolution, antialiasing and target format, not the frame rate).
+
+### PS2 Visuals: the PlayStation 2's post effects and time cycle colours (an option, off by default)
+
+- **Symptom:** PC doesn't look like the PS2 version. The PS2's picture has warmer days, its own night and rain
+  colours, a softer glow on bright areas, and its own night vision, infrared, grain and speed blur. Most of that comes
+  from the post effects and the time cycle's colours ([#5791](https://github.com/Almamu/sa_modern/issues/5791)).
+- **Cause:** the two versions differ.
+  - The PS2 (PAL v1.03) reads `timecycp.dat` and keeps its alphas, which its GS takes as fractions of 128.
+  - The PS2 runs the colour filter on every frame. It multiplies the frame by colour 1, then adds the frame, offset
+    by half a pixel, times colour 2. PC adds two tinted copies.
+  - Each PS2 effect reads the frame as the ones before it left it. PC's all read one copy made at the start.
+  - The PS2 has radiosity on (its stream.ini): a real bright pass, added back as a glow.
+  - The PS2 has its own night vision and infrared tints and passes, its own grain (64x64, it only brightens), its own
+    speed blur (in strips), its own underwater ripple and CCTV lines.
+- **Change:** Display > Graphics' PS2 Visuals row (sa.ini `[Display] PS2Visuals`; Off, PC's, is the default; a change
+  applies at once). On, the game:
+  - reads `timecycp.dat`, which PC 1.0 ships too and which is the PS2's file byte for byte;
+  - draws each effect above the PS2's way, with RenderWare's blend states on every renderer (D3D9, Vulkan, GL ES 2,
+    Metal);
+  - uses the PS2's stream.ini `pe_` values.
+  
+  Off, it's PC's, unchanged. Later groups of #5791 (shadows, coronas, clouds, water, vehicles, buildings, grass) will
+  go under the same row.
+- **Where:** `CPostEffects::PS2*` and the hand-overs in `src/Game/Renderer/PostEffects.cpp`;
+  `CTimeCycle::LoadColourTables` (`src/Game/Core/Init_overlay.cpp`); `GetPS2Visuals` / `SetPS2Visuals`
+  (`src/Game/FrontEnd/Frontend_PC.cpp`); the row in `src/Game/FrontEnd/Menus.cpp` (label FED_PSV,
+  sa_data_files#26). The time cycle file's provenance is in sa_data_files#27.
+- **PR / issue:** [#5855](https://github.com/Almamu/sa_modern/pull/5855) (draft) /
+  [#5791](https://github.com/Almamu/sa_modern/issues/5791).
+- **Verified:**
+  - Against the real PS2: PCSX2 (Software renderer, the PAL ISO) captured Grove Street at noon, 19:30, midnight, in
+    rain, with night vision and with infrared. The port's frames were taken from the same camera.
+    - Day, dusk and night are within about 10%; rain matches.
+    - The night vision and infrared grounds differ through the world's lighting, which is the building lighting group,
+      still to come.
+  - The same frames on Vulkan, GL ES 2, D3D9 (Windows x64) and Metal (macOS).
+- **Frame-rate related:** the grain's noise, the speed blur's shake and the rain grain's ramp change at the PS2's 25
+  a second.
+
+  ![BEFORE / AFTER / PS2: noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-day.png)
+  ![BEFORE / AFTER / PS2: 19:30](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-dusk.png)
+  ![BEFORE / AFTER / PS2: midnight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-night.png)
+  ![BEFORE / AFTER / PS2: rain](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-rain.png)
+  ![BEFORE / AFTER / PS2: night vision](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-nightvision.png)
+  ![BEFORE / AFTER / PS2: infrared](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-infrared.png)
+  ![the row in both menu styles](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-menu.png)
+
