@@ -731,4 +731,31 @@ Video (BEFORE on top): [lowrider-pause-before-after.mp4](https://raw.githubuserc
 
 ---
 
+### Recruited homies get into a car locked to CJ (the Life's a Beach van exploit)
+
+- **Symptom:** CJ's recruited gang members get into a car that is locked to the player. In Life's a Beach the sound
+  van is `CARLOCK_LOCKOUT_PLAYER_ONLY` until the DJ gets in, but if CJ tries its door with homies in tow, they open the
+  van's doors and climb in. It's a known exploit.
+- **Cause:** `CTaskComplexEnterCar::CreateFirstSubTask` sends the group `EVENT_LEADER_ENTERED_CAR_AS_DRIVER` as soon
+  as CJ starts to enter, before any lock is tested. The followers (`CTaskComplexEnterCarAsPassengerWait`) wait only
+  until he stops walking to the door, then go in as passengers. When the lock turns CJ away
+  (`TASK_SIMPLE_CAR_OPEN_LOCKED_DOOR_FROM_OUTSIDE`), nothing tells the group. `CVehicle::CanPedOpenLocks` lets any
+  non-player through `LOCKOUT_PLAYER_ONLY`, which is how the mission's DJ gets in, so the homies do too.
+- **Fix:** when the lock refuses a driver who leads a group, the group gets `EVENT_LEADER_QUIT_ENTERING_CAR_AS_DRIVER`.
+  This is the event PC already sends when the player walks away mid-entry, so the followers stand down and any already
+  inside get out. `CanPedOpenLocks` is unchanged: mission peds and scripted entries still get into player-locked cars,
+  and unlocked cars behave as before.
+- **Where:** `CTaskComplexEnterCar::CreateNextSubTask_AfterSimpleCarAlign` (`src/Game/Task/TaskCar.cpp`).
+- **PR / issue:** [#5850](https://github.com/Almamu/sa_modern/pull/5850) /
+  [#5849](https://github.com/Almamu/sa_modern/issues/5849).
+- **Verified:** the x86-64 Linux port, headless. In Life's a Beach (CJ by the sound van with a recruited homie) and on
+  Grove Street (a Pony locked to the player, one or two homies), before the fix a homie opened a door and sat in the
+  van in every run. After it, they stay out. Unlocked cars (CJ and the homie get in) and fully locked cars (nobody
+  gets in) behave the same before and after.
+- **Frame-rate related:** no.
+
+![homies and the locked sound van, before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5849/before-after.png)
+
+---
+
 [← Back to Fixes](Fixes)
