@@ -26,7 +26,7 @@ The fixes are listed on one page per section:
 | Page | What it covers | Entries |
 | --- | --- | ---: |
 | [Crashes and hangs](Fixes-Crashes-and-hangs) | Crashes, hangs, memory leaks and corruption | 22 |
-| [Gameplay and AI](Fixes-Gameplay-and-AI) | Peds, cops, gangs, vehicles, garages, controls and other game rules | 37 |
+| [Gameplay and AI](Fixes-Gameplay-and-AI) | Peds, cops, gangs, vehicles, garages, controls and other game rules | 38 |
 | [Camera](Fixes-Camera) | The WASTED camera and the mouse camera | 2 |
 | **Timing and frame rate** | Things counted per frame or in whole milliseconds, which changed with the frame rate | 47 |
 | [&nbsp;&nbsp;Vehicles](Fixes-Timing-Vehicles) | Cars, bikes, boats and traffic: doors, braking, sinking, spinning, loose parts | 14 |

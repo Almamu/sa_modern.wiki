@@ -633,6 +633,40 @@
 Videos (BEFORE on top): [shot down, then AEZAKMI during the fall](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5831/heli-fall-aezakmi.mp4) ·
 [AEZAKMI, then shot down while leaving](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5831/heli-leave-aezakmi.mp4)
 
+### Traffic Variety: fewer clones on the streets (an option, off by default)
+
+- **Symptom:** the random traffic is made of a handful of models, the same car three times in a row; worst on
+  arriving somewhere, and with the player's own model when it belongs to the zone ([#5807](https://github.com/Almamu/sa_modern/issues/5807)).
+  Not memory: since #5705, #5708 and #5779 the budget holds every vehicle model.
+- **Cause:** how PC chooses. `CStreaming::StreamVehiclesAndPeds` streams in one new model of the zone's every 350
+  frames (14 s), plus one every 64 frames only while fewer than 3 are loaded, so the first minute in a zone has 6 to 9
+  of its models. `CLoadedCarGroup::PickRandomCar` then picks by `vehicles.ide`'s frequency alone, whatever is on the
+  road, up to 3 references a model, which counts only cars with a model instance: at long spawn distances up to 11
+  cars of one model were within 120 m. The player's model isn't favoured by the code, but it stays loaded while he
+  drives it.
+- **Change:** sa.ini `[Game] TrafficVariety=1` (no menu row; `0`, PC's, by default). A new model of the zone's every
+  second while fewer than 16 are loaded, then every 5 s with the zone's most used model that has no car in the world let
+  go; each random civilian car's model is picked by its frequency divided by the square of one more than its copies in
+  the world, the player's vehicle counting as 4. Models still come only from the zone's car groups (`cargrp.dat`, by
+  `popcycle.dat`'s percentages); gangs', dealers', cops' and parked cars are PC's.
+- **Where:** `CStreaming::StreamVarietyCar` and `StreamVehiclesAndPeds` (`src/Game/Renderer/streaming.cpp`),
+  `CLoadedCarGroup::PickVariedCar` (`src/Game/Peds/Population.cpp`), `CCarCtrl::ChooseModel`
+  (`src/Game/Control/carctrl.cpp`).
+- **PR / issue:** [#5833](https://github.com/Almamu/sa_modern/pull/5833) (draft) /
+  [#5807](https://github.com/Almamu/sa_modern/issues/5807).
+- **Verified:** the x86-64 Linux port, a test hook driving the player's car on the AI's autopilot for 3 minutes at
+  noon in LS, SF and LV, off and on, counting the random cars within 120 m each second. Models seen: 17/18/19 off,
+  29/30/38 on; the first minute's most common model 31%/28%/27% off, 13%/16%/10% on. At Car Spawn Distance 200%: up
+  to 11 of one model off, at most 3 of one civilian model on. No frame over 50 ms either way; the 16 models are about
+  4 MB.
+- **Frame-rate related:** no (streaming's frame counts are #5709's 40 ms steps).
+
+![BEFORE / AFTER: LS drive frames](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5807/5807-ls-drive-frames.jpg)
+![BEFORE / AFTER chart, spawn distance 100%](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5807/5807-chart-100.png)
+![BEFORE / AFTER chart, spawn distance 200%](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5807/5807-chart-200.png)
+
+Video (BEFORE on top): [a minute of driving in Los Santos](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5807/5807-ls-drive.mp4)
+
 ---
 
 [← Back to Fixes](Fixes)
