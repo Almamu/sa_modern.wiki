@@ -59,6 +59,7 @@
 - [Shadows of things in a park fall through the ground onto the road of the tunnel under it](#shadows-of-things-in-a-park-fall-through-the-ground-onto-the-road-of-the-tunnel-under-it)
 - [The water turns almost white from above at dawn in San Fierro](#the-water-turns-almost-white-from-above-at-dawn-in-san-fierro)
 - [PS2 Visuals: the PlayStation 2's post effects and time cycle colours (an option, off by default)](#ps2-visuals-the-playstation-2s-post-effects-and-time-cycle-colours-an-option-off-by-default)
+- [A day and night building's environment map follows its vertex colour, not its shininess](#a-day-and-night-buildings-environment-map-follows-its-vertex-colour-not-its-shininess)
 
 ---
 
@@ -1418,6 +1419,23 @@
   ![BEFORE / AFTER / PS2: car, noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2veh1-day-0.png)
   ![BEFORE / AFTER / PS2: car, midnight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2veh1-night-1.png)
   ![turning](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2veh1-turn-day-car.gif)
+- **Building lighting** (draft, the PR's link in #5791): with the row on, a building's colour is the PS2's (its VU1
+  program's): the prelit colour kept under 230/255, times the material's colour, plus the time cycle's ambient times
+  ka (with no `CCoronas::LightsMult`, whatever the geometry's light flag). With a texture the GS counts the ambient twice
+  and lets the sum reach 2x the texel, where PC's D3D9 lighting added the ambient once and stopped at 1. At night the
+  dark ground and walls lift to the PS2's grey-green; at dusk and dawn they take its orange. The day and night colours
+  are mixed again whenever the balance moves a byte step, and their alpha follows the roads' dryness. A mesh blends only
+  for a material alpha under 255 or a texture with alpha. The PS2's env map pass (from the camera-space normal, 1.5x
+  shininess, added) and UV animation are drawn for any building-pipeline material that has them. PC's own files have
+  none: its ~20 env/UV objects are generic MatFX's, so these apply with the player's PS2 models. Where:
+  `src/Game/Pipes/BuildingLightingPS2.cpp`, both building pipelines (`src/Game/Pipes/MBR/`, `port/linux/renderer/pipes/`),
+  `nvc`, the ports' `SHADERFLAG_PS2BUILDING`. Checked against PCSX2 at 1440x1080 from the same camera at 00:00, 06:30,
+  12:00 and 20:30, on Vulkan and GL ES 2; D3D9 built. With PCSX2's colour filter off, the PS2's ambient term was
+  measured by holding its building ambient at 0, 22 and 64: it adds what this adds.
+
+  ![BEFORE (PS2 Visuals, main) / AFTER / PS2: midnight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2bld1-cj-night-group.png)
+  ![BEFORE (PS2 Visuals, main) / AFTER / PS2: 20:30](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2bld1-cj-dusk-group.png)
+  ![BEFORE (PS2 Visuals, main) / AFTER / PS2: 06:30](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2bld1-cj-dawn-group.png)
 
   Second group (BEFORE left, AFTER right, PS2 where there is one; the PS2 columns are PCSX2's Vulkan renderer at 3x,
   brought to the port's 1440x1080, from the same camera):
@@ -1430,3 +1448,16 @@
   ![BEFORE / AFTER: waves](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-waterlow.png)
   ![BEFORE / AFTER: palm leaves and the alpha test](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-alpharef.png)
   ![the world filter on and off in PCSX2](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-worldfilter.png)
+
+### A day and night building's environment map follows its vertex colour, not its shininess
+
+- **Symptom:** on a building with day and night colours, an environment-mapped material's reflection is as strong as
+  the vertex colour at that point, whatever the material's shininess. The plain building pipeline and the PS2 scale it
+  by the shininess ([#5791](https://github.com/Almamu/sa_modern/issues/5791)).
+- **Cause:** `CCustomBuildingDNPipeline::CustomPipeRenderCB` sets the shininess as D3D9's texture factor, then reads
+  `D3DTA_DIFFUSE` for the map's multiplier instead of `D3DTA_TFACTOR`.
+- **Change:** it reads the texture factor, as the plain pipeline does, in both styles (D3D9 and the ports' copy).
+- **Where:** `src/Game/Pipes/MBR/CustomBuildingDNPipeline.cpp`, `port/linux/renderer/pipes/CustomBuildingDNPipeline.cpp`.
+- **PR / issue:** the #5791 building lighting draft / [#5791](https://github.com/Almamu/sa_modern/issues/5791).
+- **Verified:** no visible change on PC's own files: none of their building-pipeline materials has an environment map
+  (0 of 9,945 met). It applies to modded or PS2 models.
