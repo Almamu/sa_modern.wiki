@@ -796,4 +796,83 @@ Video (BEFORE on top): [lowrider-pause-before-after.mp4](https://raw.githubuserc
 
 ---
 
+### Passengers told to get out of a car all leave at once
+
+- **Symptom:** when the car AI tells a car's occupants to get out (police cars blocking or ramming CJ, police
+  abandoning their cars, parked or parking cars), every passenger starts climbing out on the same frame.
+- **Cause:** `CCarAI::TellOccupantsToLeaveCar` adds up a delay for each passenger (100 ms, then a random 200-400 ms
+  more each) but gives every `CTaskComplexLeaveCar` a delay of 0.
+- **Fix:** each passenger's task gets its delay, so they get out one after another. The driver still leaves at once,
+  and occupants with `CTaskComplexCopInCar` are unchanged.
+- **Where:** `CCarAI::TellOccupantsToLeaveCar` (`src/Game/Control/carai.cpp`).
+- **PR / issue:** [#5936](https://github.com/Almamu/sa_modern/pull/5936) /
+  [#5890](https://github.com/Almamu/sa_modern/issues/5890).
+- **Verified:** x86-64 Linux port, headless: a Greenwood with a driver and three passengers told to leave. Before, they
+  got out at +1545, +1545, +1878 and +1878 ms (in pairs). After, at +1644, +1876, +2205 and +2322 ms.
+- **Frame-rate related:** no (the delay is in milliseconds of game time).
+
+![leaving the car, before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5890/5890-leave-car-before-after.jpg)
+
+---
+
+### A crash doesn't end a wheelie or stoppie with one wheel line down
+
+- **Symptom:** during a bike's wheelie or stoppie, a crash doesn't stop the counter while the first suspension line of
+  the wheel on the ground is down, so the longest wheelie/stoppie stats and main.scm's wheelie bonus carry on through
+  a collision.
+- **Cause:** `CPlayerInfo::Process` tests `[2] down || [3] down && no damage impulse`, so with C++'s precedence the
+  damage test applies to the second line only (the stoppie's has the same form with lines 0 and 1).
+- **Fix:** `([2] down || [3] down) && no damage impulse`, as Android has: a crash ends the wheelie or stoppie, after the
+  code's 0.5 s grace time, whichever line is down.
+- **Where:** `CPlayerInfo::Process` (`src/Game/Core/player.cpp`).
+- **PR / issue:** [#5937](https://github.com/Almamu/sa_modern/pull/5937) /
+  [#5898](https://github.com/Almamu/sa_modern/issues/5898).
+- **Verified:** x86-64 Linux port, headless: a PCJ-600 held in a wheelie with a crash from +7.0 to +8.5 s. Before, one
+  wheelie of 13.0 s through the crash. After, it ends at 6.0 s and a new one of 5.5 s follows.
+- **Frame-rate related:** no.
+
+![wheelie through a crash, before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5898/5898-wheelie-crash-before-after.png)
+
+---
+
+### Running and long-reach melee attacks never get their extra reach
+
+- **Symptom:** the running punch, kick and weapon swings (and a few standing attacks: kickboxing's and KICK_STD's
+  second, the chainsaw's, the bat's ground attack) reach no further than the standing ones, though melee.dat gives
+  them long hit levels.
+- **Cause:** `CTaskSimpleFight::GetHitLevel` tests the first character for H, L and G, then compares it with the
+  multi-character constants `'HL'`, `'LL'` and `'GL'`, which a char never equals. Every long level was read as its
+  short one, so `FightStrike`'s long-level code never ran.
+- **Fix:** "HL", "LL" and "GL" are compared as whole strings first. The 17 attacks get half their radius more in the
+  test against peds and a second sweep 1.5 radii further on. Their strike points are the same, because melee.dat's
+  long offsets equal the short ones.
+- **Where:** `CTaskSimpleFight::GetHitLevel` (`src/Game/Core/Init_overlay.cpp`).
+- **PR / issue:** [#5938](https://github.com/Almamu/sa_modern/pull/5938) /
+  [#5901](https://github.com/Almamu/sa_modern/issues/5901).
+- **Verified:** x86-64 Linux port, headless: the fist's running attack struck at a ped 1.0-2.4 m ahead hit up to 1.2 m
+  before and up to 1.8 m after.
+- **Frame-rate related:** no.
+
+![running punch at 1.4, 1.6 and 1.8 m, before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5901/5901-running-punch-reach-before-after.jpg)
+
+---
+
+### Aircraft canopies' swing code has no Y axis
+
+- **Symptom:** none in play. `CDoor::Process` and `ProcessImpact` work out a door's push from the vehicle's motion
+  only for doors on the X and Z axes. The canopies of the Hunter, Hydra, Rustler, Cropduster, Stuntplane and Shamal
+  are on Y, so for them the push was read from an uninitialised variable. `CPlane` and `CHeli` skip
+  `CAutomobile::PreRender`, the only caller, so the code never runs for them.
+- **Fix:** a `DOOR_AXIS_Y` case like the other two (the direction turned about Y, the cross product's `.y`).
+- **Where:** `CDoor::Process` and `CDoor::ProcessImpact` (`src/Game/Vehicles/door.cpp`).
+- **PR / issue:** [#5939](https://github.com/Almamu/sa_modern/pull/5939) /
+  [#5917](https://github.com/Almamu/sa_modern/issues/5917).
+- **Verified:** a unit-level check in a headless run: `Process` called on a Hydra's canopy pushed sideways gave no
+  angular velocity before and 0.0014-0.0045 a frame after.
+- **Frame-rate related:** no.
+
+![CDoor::Process on a Y-axis door, before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5917/5917-canopy-before-after.png)
+
+---
+
 [← Back to Fixes](Fixes)
