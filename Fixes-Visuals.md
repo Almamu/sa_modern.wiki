@@ -1399,6 +1399,19 @@
   ![BEFORE / AFTER / PS2: night vision](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-nightvision.png)
   ![BEFORE / AFTER / PS2: infrared](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-infrared.png)
   ![the row in both menu styles](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-menu.png)
+- **Vehicle shine** ([#5944](https://github.com/Almamu/sa_modern/pull/5944), draft): with the row on, a car mesh is
+  drawn without PC's env map stage and D3D9 specular light, then gets the PS2's effect passes (its VU1 program's maths),
+  each added to the frame at full strength over paint and glass: the environment map fixed to the world (the first kind
+  through the PS2's turned frame; the "x" kind from the normal plus the second texture coordinates, moving for every
+  vehicle), and the specular map at the sun's reflection. PC's x1.85 multiplier isn't used. The PS2's shorter shine
+  and detail distances were hardware cuts and stay PC's. Where: `src/Game/Pipes/VehicleShinePS2.cpp`, both car
+  pipelines (`src/Game/Pipes/MBR/CustomCarEnvMapPipeline.cpp`, `port/linux/renderer/pipes/`), the ports' shader
+  (`SHADERFLAG_PS2SHINE`). Checked against PCSX2 at 1440x1080 from the same camera, noon and midnight, on Vulkan,
+  GL ES 2, Metal; D3D9 built.
+
+  ![BEFORE / AFTER / PS2: car, noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2veh1-day-0.png)
+  ![BEFORE / AFTER / PS2: car, midnight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2veh1-night-1.png)
+  ![turning](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2veh1-turn-day-car.gif)
 
   Second group (BEFORE left, AFTER right, PS2 where there is one; the PS2 columns are PCSX2's Vulkan renderer at 3x,
   brought to the port's 1440x1080, from the same camera):
