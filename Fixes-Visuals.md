@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (62 entries)**
+**Contents (63 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -58,6 +58,7 @@
 - [A lamp's pool of light shows through the ground onto a road below it (the Queens tunnel)](#a-lamps-pool-of-light-shows-through-the-ground-onto-a-road-below-it-the-queens-tunnel)
 - [Shadows of things in a park fall through the ground onto the road of the tunnel under it](#shadows-of-things-in-a-park-fall-through-the-ground-onto-the-road-of-the-tunnel-under-it)
 - [The water turns almost white from above at dawn in San Fierro](#the-water-turns-almost-white-from-above-at-dawn-in-san-fierro)
+- [The grass comes in over the first frames after a teleport, a load or an entry/exit](#the-grass-comes-in-over-the-first-frames-after-a-teleport-a-load-or-an-entryexit)
 - [PS2 Visuals: the PlayStation 2's post effects and time cycle colours (an option, off by default)](#ps2-visuals-the-playstation-2s-post-effects-and-time-cycle-colours-an-option-off-by-default)
 - [A day and night building's environment map follows its vertex colour, not its shininess](#a-day-and-night-buildings-environment-map-follows-its-vertex-colour-not-its-shininess)
 
@@ -863,6 +864,9 @@
   `rqAlphaToCoverage` (RWMBR's Vulkan, GL ES and Metal backends), reached through `render_null.cpp`'s
   `RwD3D9SetRenderState`; the setting in `UserSettings.cpp` and `docs/settings.md`.
 - **PR / issue:** [#5756](https://github.com/Almamu/sa_modern/pull/5756) / [#5749](https://github.com/Almamu/sa_modern/issues/5749).
+- **Later (#5791, ps2mfx1):** a near draw-last entity's translucent texels (the polytunnels) were left for the next
+  frame's second pass, drawn a frame late with the fog on, through pointers kept over a frame. The draw-last list now
+  draws its own straight after.
 - **Verified:** fixed headless scenes on the x86-64 Linux port (Vulkan and GL ES, MSAA 4x and none) and PC's D3D9
   driver (the cl 13 non-matching exe with the same change, under wine): the studio's cactus, Denise's house, Grove
   Street's palms and agaves, CJ's house's mirror floor (unchanged). Setting `0` is the build before, pixel for pixel.
@@ -1332,6 +1336,22 @@
   ![frame time over the flight, Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5821/frametime-vulkan.png)
 - **Frame-rate related:** no (the cost depends on the resolution, antialiasing and target format, not the frame rate).
 
+### The grass comes in over the first frames after a teleport, a load or an entry/exit
+
+- **Symptom:** right after the game moves the player somewhere new (a teleport, loading a save, going through an
+  entry/exit), the grass appears over the next frames, not at once.
+- **Cause:** PC's `CStreaming::LoadScene` doesn't update the plants for the new place. The PS2's (PAL v1.03) ends with
+  `CPlantMgr::PreUpdateOnceForNewCameraPos`; PC calls it only from the cutscenes. So PC waited for its own updates: the
+  collision cache does a full update every 32 frames, and each frame looks at an eighth of the plant triangles.
+- **Change:** LoadScene ends with that call, as the PS2's, for everyone (not under PS2 Visuals).
+- **Where:** `CStreaming::LoadScene` (`src/Game/Renderer/streaming.cpp`).
+- **PR / issue:** [#5950](https://github.com/Almamu/sa_modern/pull/5950) (draft) /
+  [#5791](https://github.com/Almamu/sa_modern/issues/5791) ("LoadScene plant update").
+- **Verified:** built and run on Linux x86-64 (Vulkan, GL ES 2). No picture: it only shows in the first frames after
+  the move.
+
+---
+
 ### PS2 Visuals: the PlayStation 2's post effects and time cycle colours (an option, off by default)
 
 - **Symptom:** PC doesn't look like the PS2 version. The PS2's picture has warmer days, its own night and rain
@@ -1448,6 +1468,43 @@
   ![BEFORE / AFTER: waves](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-waterlow.png)
   ![BEFORE / AFTER: palm leaves and the alpha test](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-alpharef.png)
   ![the world filter on and off in PCSX2](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-worldfilter.png)
+- **Polytunnels, particle fog, vehicle dirt** (ps2mfx1, draft): with the row on,
+  - the draw-last list (the polytunnels, `MI_GRASSHOUSE`) is drawn unfogged, as the PS2's
+    `RenderReallyDrawLastObjects`;
+  - a particle that isn't additive or flat is fogged while the time cycle's fog start is negative (fog, cloud and
+    sandstorm weathers), the PS2's sprite buffer rule;
+  - the vehicle dirt is the PS2's: the grunge brightened by 64, then blended toward white by (15 - level) / 15.
+
+  Not ported, as hardware limitations: per-vertex fog, the GS's mipmap choice, its dithering and colour depth, and
+  the player clothes' skinned car pipe. Nothing the PS2 shows uses RenderWare's generic MatFX (its non-building atomics
+  get the default pipeline), and its alpha test (GEQUAL 0x40, translucent texels drawn without depth) is what the
+  alpha-edges pass already does. Where: `CVisibilityPlugins::RenderReallyDrawLastObjects`, `FxEmitterBP_c::Render`,
+  `CCarFXRenderer::InitialiseDirtTexture` / `GetDirtTexture`.
+
+  ![BEFORE / AFTER / PS2: the polytunnels in fog](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2mfx1-greenhouses.png)
+  ![BEFORE / AFTER / PS2: a Stretch at full dirt](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2mfx1-dirt.png)
+  ![BEFORE / AFTER: smoke in fog](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2mfx1-smoke.png)
+- **Grass** ([#5950](https://github.com/Almamu/sa_modern/pull/5950), draft): with the row on, the grass is drawn the PS2's
+  way:
+  - up to the camera (PC skips the plants within 1 m);
+  - with the time cycle's ambient added to its colour;
+  - each plant at its own random share of the intensity variation;
+  - with its alpha doubled (the GS takes 0x80 as 1.0), and the PS2's alpha test: texels at 0x3F or more write their
+    depth, the rest only blend (two draws, with the depth test strictly less);
+  - both sides of each blade;
+  - the PS2's wind sway;
+  - the PS2's models, grass2_ and grass3_ (PC's DFFs are the PS2's) as its 8 separate quads, not PC's 15-blade
+    grass0_ strip.
+
+  Not changed: the textures (the PS2's particle.txd atlas holds PC's plant1.txd pictures, apart from DXT3's noise) and
+  the placements (the same uniform scatter, with another random generator). PCSX2 2.8.2 draws no PS2 grass at all, so
+  there's no PS2 column. Where: `CGrassRenderer::DrawTriPlants`, `CPlantMgr::Render`, `UpdateAmbientColor`,
+  `CalculateWindBending` and `Initialise` (`src/Game/Pipes/PC_GrassRenderer.cpp`, `PC_PlantsMgr.cpp`,
+  `PC_PlantsMgr_overlay.cpp`). Checked on Vulkan and GL ES 2; D3D9 built.
+
+  ![PC / PS2 Visuals / PCSX2: grass on a hillside](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2grass1-hillside.png)
+  ![PC / PS2 Visuals: close up](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2grass1-blades.png)
+  ![the models from above](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2grass1-models.png)
 
 ### A day and night building's environment map follows its vertex colour, not its shininess
 
