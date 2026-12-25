@@ -2,7 +2,7 @@
 
 ## Visuals
 
-**Contents (62 entries)**
+**Contents (63 entries)**
 
 - [The Hydra's jet thrusters are sometimes missing](#the-hydras-jet-thrusters-are-sometimes-missing)
 - [A gang member's photo with the sniper rifle out shows the sniper scope](#a-gang-members-photo-with-the-sniper-rifle-out-shows-the-sniper-scope)
@@ -58,6 +58,7 @@
 - [A lamp's pool of light shows through the ground onto a road below it (the Queens tunnel)](#a-lamps-pool-of-light-shows-through-the-ground-onto-a-road-below-it-the-queens-tunnel)
 - [Shadows of things in a park fall through the ground onto the road of the tunnel under it](#shadows-of-things-in-a-park-fall-through-the-ground-onto-the-road-of-the-tunnel-under-it)
 - [The water turns almost white from above at dawn in San Fierro](#the-water-turns-almost-white-from-above-at-dawn-in-san-fierro)
+- [The grass comes in over the first frames after a teleport, a load or an entry/exit](#the-grass-comes-in-over-the-first-frames-after-a-teleport-a-load-or-an-entryexit)
 - [PS2 Visuals: the PlayStation 2's post effects and time cycle colours (an option, off by default)](#ps2-visuals-the-playstation-2s-post-effects-and-time-cycle-colours-an-option-off-by-default)
 
 ---
@@ -1334,6 +1335,22 @@
   ![frame time over the flight, Vulkan](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5821/frametime-vulkan.png)
 - **Frame-rate related:** no (the cost depends on the resolution, antialiasing and target format, not the frame rate).
 
+### The grass comes in over the first frames after a teleport, a load or an entry/exit
+
+- **Symptom:** right after the game moves the player somewhere new (a teleport, loading a save, going through an
+  entry/exit), the grass appears over the next frames, not at once.
+- **Cause:** PC's `CStreaming::LoadScene` doesn't update the plants for the new place. The PS2's (PAL v1.03) ends with
+  `CPlantMgr::PreUpdateOnceForNewCameraPos`; PC calls it only from the cutscenes. So PC waited for its own updates: the
+  collision cache does a full update every 32 frames, and each frame looks at an eighth of the plant triangles.
+- **Change:** LoadScene ends with that call, as the PS2's, for everyone (not under PS2 Visuals).
+- **Where:** `CStreaming::LoadScene` (`src/Game/Renderer/streaming.cpp`).
+- **PR / issue:** [#5950](https://github.com/Almamu/sa_modern/pull/5950) (draft) /
+  [#5791](https://github.com/Almamu/sa_modern/issues/5791) ("LoadScene plant update").
+- **Verified:** built and run on Linux x86-64 (Vulkan, GL ES 2). No picture: it only shows in the first frames after
+  the move.
+
+---
+
 ### PS2 Visuals: the PlayStation 2's post effects and time cycle colours (an option, off by default)
 
 - **Symptom:** PC doesn't look like the PS2 version. The PS2's picture has warmer days, its own night and rain
@@ -1449,3 +1466,24 @@
   ![BEFORE / AFTER / PS2: the polytunnels in fog](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2mfx1-greenhouses.png)
   ![BEFORE / AFTER / PS2: a Stretch at full dirt](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2mfx1-dirt.png)
   ![BEFORE / AFTER: smoke in fog](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2mfx1-smoke.png)
+- **Grass** ([#5950](https://github.com/Almamu/sa_modern/pull/5950), draft): with the row on, the grass is drawn the PS2's
+  way:
+  - up to the camera (PC skips the plants within 1 m);
+  - with the time cycle's ambient added to its colour;
+  - each plant at its own random share of the intensity variation;
+  - with its alpha doubled (the GS takes 0x80 as 1.0), and the PS2's alpha test: texels at 0x3F or more write their
+    depth, the rest only blend (two draws, with the depth test strictly less);
+  - both sides of each blade;
+  - the PS2's wind sway;
+  - the PS2's models, grass2_ and grass3_ (PC's DFFs are the PS2's) as its 8 separate quads, not PC's 15-blade
+    grass0_ strip.
+
+  Not changed: the textures (the PS2's particle.txd atlas holds PC's plant1.txd pictures, apart from DXT3's noise) and
+  the placements (the same uniform scatter, with another random generator). PCSX2 2.8.2 draws no PS2 grass at all, so
+  there's no PS2 column. Where: `CGrassRenderer::DrawTriPlants`, `CPlantMgr::Render`, `UpdateAmbientColor`,
+  `CalculateWindBending` and `Initialise` (`src/Game/Pipes/PC_GrassRenderer.cpp`, `PC_PlantsMgr.cpp`,
+  `PC_PlantsMgr_overlay.cpp`). Checked on Vulkan and GL ES 2; D3D9 built.
+
+  ![PC / PS2 Visuals / PCSX2: grass on a hillside](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2grass1-hillside.png)
+  ![PC / PS2 Visuals: close up](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2grass1-blades.png)
+  ![the models from above](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2grass1-models.png)
