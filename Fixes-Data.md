@@ -20,12 +20,13 @@ release's `.gxt` files. Their bases are tagged `pc-1.0-text` (american, spanish)
 italian, from the European 1.0 release), and each compiles to PC 1.0's files byte for byte. Tracked in
 [#5562](https://github.com/Almamu/sa_modern/issues/5562).
 
-**Contents (4 entries)**
+**Contents (5 entries)**
 
 - [The club's light beams cut away the dance marker (data fix)](#the-clubs-light-beams-cut-away-the-dance-marker-data-fix)
 - [timecyc.dat has no light multiplier and a broken rainy countryside evening (data fix)](#timecycdat-has-no-light-multiplier-and-a-broken-rainy-countryside-evening-data-fix)
 - [peds.ide gives four models wrong or no voices (data fix)](#pedside-gives-four-models-wrong-or-no-voices-data-fix)
 - [The Good Citizen Bonus has no text (data fix, text)](#the-good-citizen-bonus-has-no-text-data-fix-text)
+- [VGHSM2's inside is flagged as a burglary house (data fix)](#vghsm2s-inside-is-flagged-as-a-burglary-house-data-fix)
 
 ---
 
@@ -106,6 +107,23 @@ italian, from the European 1.0 release), and each compiles to PC 1.0's files byt
   ![GOODBOY before and after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/text-fixes/goodboy-before-after.png)
 
   ![GOODBOY in French, German and Italian, before and after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/text-fixes/goodboy-eu-before-after.png)
+- **Frame-rate related:** no.
+
+---
+
+### VGHSM2's inside is flagged as a burglary house (data fix)
+
+- **Symptom:** none on its own. VGHSM2's inside (three Las Venturas burglary houses) is switched off whenever the
+  burglary mission isn't on. Once a door links only to an enabled pair ([#5900](https://github.com/Almamu/sa_modern/issues/5900)),
+  its doors streamed in by day would lead nowhere in a burglary.
+- **Cause:** `gen_intb.ipl` gives that interior flag 4096 (`EEFLAG_BURGLARY_HOUSE`), the only one of the 20
+  burglary-house interiors with it. Only the houses' doors are meant to carry it.
+- **Fix:** the flag is 0. The inside is always on, like the other 19, and its exit marker shows only in its own area.
+- **Where:** `data/maps/interior/gen_intb.ipl`, line 16.
+- **PR / issue:** [sa_data_files#28](https://github.com/Almamu/sa_data_files/pull/28) (pinned in
+  [#5942](https://github.com/Almamu/sa_modern/pull/5942)) / [#5900](https://github.com/Almamu/sa_modern/issues/5900).
+- **Verified:** with [#5942](https://github.com/Almamu/sa_modern/pull/5942), see
+  [Gameplay and AI](Fixes-Gameplay-and-AI#a-link-to-pair-entry-exit-can-link-to-a-disabled-pair).
 - **Frame-rate related:** no.
 
 ---

@@ -8,7 +8,7 @@ the PC 1.0 base. `tools/build-scm.py` compiles them, and the release archives sh
 and `script.img`. The original game files are never patched at run time. Each entry is marked **script fix** and
 says whether old saves still load: a save stores the running scripts' positions in main.scm's main part.
 
-**Contents (25 entries)**
+**Contents (26 entries)**
 
 - ["Sweet's Girl" locks up in the phone-call scene at high frame rates (script fix)](#sweets-girl-locks-up-in-the-phone-call-scene-at-high-frame-rates-script-fix)
 - [The pool game's shot is weak at high frame rates (script fix)](#the-pool-games-shot-is-weak-at-high-frame-rates-script-fix)
@@ -35,6 +35,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - ["Farewell, My Love" has Woozie as Claude, in the wrong car and colours (script fix)](#farewell-my-love-has-woozie-as-claude-in-the-wrong-car-and-colours-script-fix)
 - [Blowing up the plane of an airport flight leaves the cinema bars on after the respawn (script fix)](#blowing-up-the-plane-of-an-airport-flight-leaves-the-cinema-bars-on-after-the-respawn-script-fix)
 - [After failing "OG Loc", a house by Freddy's can be entered (script fix)](#after-failing-og-loc-a-house-by-freddys-can-be-entered-script-fix)
+- [OG Loc switches LAHS1A off and on (script fix)](#og-loc-switches-lahs1a-off-and-on-script-fix)
 
 ---
 
@@ -375,6 +376,8 @@ says whether old saves still load: a save stores the running scripts' positions 
   The switch opens every entry exit of the name, so the doors streamed in when the mission ended were left open.
 - **Fix:** the cleanup also runs `ENABLE_BURGLARY_HOUSES FALSE`, as the burglary mission's own cleanup does: the
   doors shut again, the inside left open.
+  Since [sa_scm_sources#32](https://github.com/Almamu/sa_scm_sources/pull/32) ([#5900](https://github.com/Almamu/sa_modern/issues/5900))
+  the mission no longer switches LAHS1A at all, so the doors are never opened and that line is gone too.
 - **Where:** `smoke1.sc` (mission 27). Saves: unaffected (no variable, the main part the same; the mission's code 4
   bytes longer).
 - **PR / issue:** [sa_scm_sources#31](https://github.com/Almamu/sa_scm_sources/pull/31) /
@@ -385,6 +388,26 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Frame-rate related:** no.
 
 ![BEFORE / AFTER: walking at a burglary door after failing OG Loc](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5841/ogloc-fail-door-before-after.png)
+
+---
+
+### OG Loc switches LAHS1A off and on (script fix)
+
+- **Symptom:** none on its own. PC's version left the burglary doors by Freddy's open after the mission, which
+  sa_scm_sources#31 fixed (below). Once a door links only to an enabled pair
+  ([#5900](https://github.com/Almamu/sa_modern/issues/5900)), a LAHS1A door streamed in during the mission would lead
+  nowhere afterwards.
+- **Cause:** `smoke1.sc` runs `SWITCH_ENTRY_EXIT LAHS1A FALSE` at its start ("switching burglary door off") and
+  `TRUE` in its cleanup. The doors are burglary houses', already shut unless the burglary mission runs, and that
+  mission can't run during a story mission. The mission never uses LAHS1A's inside, so the switch did nothing for it.
+- **Fix:** both switches are gone, and #31's `ENABLE_BURGLARY_HOUSES FALSE` with them, since nothing opens the doors
+  any more.
+- **Where:** `smoke1.sc`. Saves: unaffected (the main part and its globals are the same).
+- **PR / issue:** [sa_scm_sources#32](https://github.com/Almamu/sa_scm_sources/pull/32) (pinned in
+  [#5942](https://github.com/Almamu/sa_modern/pull/5942)) / [#5900](https://github.com/Almamu/sa_modern/issues/5900).
+- **Verified:** the `scm` check (the scripts compile, saves load), and with #5942: OG Loc's old switch emulated leaves
+  the 11 LAHS1A doors unlinked, and without it they link and open in a burglary.
+- **Frame-rate related:** no.
 
 ---
 

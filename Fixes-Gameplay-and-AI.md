@@ -2,7 +2,7 @@
 
 ## Gameplay and AI
 
-**Contents (40 entries)**
+**Contents (47 entries)**
 
 - [A ped's arm IK goes NaN, and so do its shots](#a-peds-arm-ik-goes-nan-and-so-do-its-shots)
 - [Armed peds run to a garbage cover point](#armed-peds-run-to-a-garbage-cover-point)
@@ -44,6 +44,13 @@
 - [The Tug's tow bar doesn't work and artict3 trailers don't chain](#the-tugs-tow-bar-doesnt-work-and-artict3-trailers-dont-chain)
 - [The firela's ladder can't be raised](#the-firelas-ladder-cant-be-raised)
 - [The lowrider minigames' car can be driven away after a pause](#the-lowrider-minigames-car-can-be-driven-away-after-a-pause)
+- [Recruited homies get into a car locked to CJ (the Life's a Beach van exploit)](#recruited-homies-get-into-a-car-locked-to-cj-the-lifes-a-beach-van-exploit)
+- [Passengers told to get out of a car all leave at once](#passengers-told-to-get-out-of-a-car-all-leave-at-once)
+- [A crash doesn't end a wheelie or stoppie with one wheel line down](#a-crash-doesnt-end-a-wheelie-or-stoppie-with-one-wheel-line-down)
+- [Running and long-reach melee attacks never get their extra reach](#running-and-long-reach-melee-attacks-never-get-their-extra-reach)
+- [Aircraft canopies' swing code has no Y axis](#aircraft-canopies-swing-code-has-no-y-axis)
+- [Gang leaders standing away from the ped paths never wander off](#gang-leaders-standing-away-from-the-ped-paths-never-wander-off)
+- [A link-to-pair entry exit can link to a disabled pair](#a-link-to-pair-entry-exit-can-link-to-a-disabled-pair)
 
 ---
 
@@ -891,6 +898,38 @@ Video (BEFORE on top): [lowrider-pause-before-after.mp4](https://raw.githubuserc
 - **Frame-rate related:** no (the test steps on the game clock).
 
 ![gang leader away from the paths, before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5891/5891-gang-leader-wander-before-after.jpg)
+
+---
+
+### A link-to-pair entry exit can link to a disabled pair
+
+- **Symptom:** none with the stock files once the data and script halves are in. In the code, a link-to-pair entry exit
+  (a burglary house's door, streamed in as a 2dfx) links to the first entry exit of its name, enabled or not. PC then
+  works around that by switching the new door off when its pair is off.
+- **Cause:** `CEntryExitManager::GetEntryExitIndex` takes its flag masks as bytes, so `LinkEntryExit`'s
+  `EEFLAG_ENABLED` (0x4000) is cut to 0.
+- **Fix:**
+  - The masks are 16 bits (Android's), so a door links only to an enabled pair. `CEntity::CreateEffects`' workaround,
+    which can no longer fire, is gone.
+  - `CEntryExitManager::Load` takes the burglary-house bit from the data, not from the save. A save stores every
+    entry exit's flags word, so an old save would bring back VGHSM2's 4096.
+  - The data half: VGHSM2's inside loses its stray 4096 ([sa_data_files#28](https://github.com/Almamu/sa_data_files/pull/28),
+    [Data fixes](Fixes-Data)).
+  - The script half: OG Loc no longer switches LAHS1A off and on
+    ([sa_scm_sources#32](https://github.com/Almamu/sa_scm_sources/pull/32), [Script fixes](Fixes-Script)).
+  - Without the data half, VGHSM2's doors would find their inside off by day; without the script half, LAHS1A's doors
+    streamed in during OG Loc would find it off. Either way those doors would lead nowhere.
+- **Where:** `GetEntryExitIndex`, `LinkEntryExit` (`src/Game/Control/entryexits.cpp`), `CEntity::CreateEffects`
+  (`src/Game/Core/Entity.cpp`), `CEntryExitManager::Load` (`src/Game/SaveLoad/savegame_overlay.cpp`).
+- **PR / issue:** [#5942](https://github.com/Almamu/sa_modern/pull/5942) /
+  [#5900](https://github.com/Almamu/sa_modern/issues/5900).
+- **Verified:** headless x86-64 port, a new-game save made on main. With this fix, VGHSM2's inside loads on, all 8
+  VGHSM2 and 11 LAHS1A doors near the test houses link by day and in a burglary, and CJ walks into both houses, as
+  on main. The controls (the code alone with stock data, or with OG Loc's old switch) leave those doors unlinked.
+  `save-roundtrip.py` codec and full pass; `tests/saves/full.txt`'s ENTRYEXIT changes by VGHSM2's one flag byte.
+- **Frame-rate related:** no.
+
+![burglary doors, before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5900/5900-burglary-doors-before-after.jpg)
 
 ---
 
