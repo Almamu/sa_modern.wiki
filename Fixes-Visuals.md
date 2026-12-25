@@ -862,6 +862,9 @@
   `rqAlphaToCoverage` (RWMBR's Vulkan, GL ES and Metal backends), reached through `render_null.cpp`'s
   `RwD3D9SetRenderState`; the setting in `UserSettings.cpp` and `docs/settings.md`.
 - **PR / issue:** [#5756](https://github.com/Almamu/sa_modern/pull/5756) / [#5749](https://github.com/Almamu/sa_modern/issues/5749).
+- **Later (#5791, ps2mfx1):** a near draw-last entity's translucent texels (the polytunnels) were left for the next
+  frame's second pass, drawn a frame late with the fog on, through pointers kept over a frame. The draw-last list now
+  draws its own straight after.
 - **Verified:** fixed headless scenes on the x86-64 Linux port (Vulkan and GL ES, MSAA 4x and none) and PC's D3D9
   driver (the cl 13 non-matching exe with the same change, under wine): the studio's cactus, Denise's house, Grove
   Street's palms and agaves, CJ's house's mirror floor (unchanged). Setting `0` is the build before, pixel for pixel.
@@ -1430,3 +1433,19 @@
   ![BEFORE / AFTER: waves](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-waterlow.png)
   ![BEFORE / AFTER: palm leaves and the alpha test](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-alpharef.png)
   ![the world filter on and off in PCSX2](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-worldfilter.png)
+- **Polytunnels, particle fog, vehicle dirt** (ps2mfx1, draft): with the row on,
+  - the draw-last list (the polytunnels, `MI_GRASSHOUSE`) is drawn unfogged, as the PS2's
+    `RenderReallyDrawLastObjects`;
+  - a particle that isn't additive or flat is fogged while the time cycle's fog start is negative (fog, cloud and
+    sandstorm weathers), the PS2's sprite buffer rule;
+  - the vehicle dirt is the PS2's: the grunge brightened by 64, then blended toward white by (15 - level) / 15.
+
+  Not ported, as hardware limitations: per-vertex fog, the GS's mipmap choice, its dithering and colour depth, and
+  the player clothes' skinned car pipe. Nothing the PS2 shows uses RenderWare's generic MatFX (its non-building atomics
+  get the default pipeline), and its alpha test (GEQUAL 0x40, translucent texels drawn without depth) is what the
+  alpha-edges pass already does. Where: `CVisibilityPlugins::RenderReallyDrawLastObjects`, `FxEmitterBP_c::Render`,
+  `CCarFXRenderer::InitialiseDirtTexture` / `GetDirtTexture`.
+
+  ![BEFORE / AFTER / PS2: the polytunnels in fog](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2mfx1-greenhouses.png)
+  ![BEFORE / AFTER / PS2: a Stretch at full dirt](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2mfx1-dirt.png)
+  ![BEFORE / AFTER: smoke in fog](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2mfx1-smoke.png)
