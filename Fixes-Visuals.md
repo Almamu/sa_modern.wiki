@@ -1351,13 +1351,33 @@
     Metal);
   - uses the PS2's stream.ini `pe_` values.
   
-  Off, it's PC's, unchanged. Later groups of #5791 (shadows, coronas, clouds, water, vehicles, buildings, grass) will
-  go under the same row.
+  Off, it's PC's, unchanged. Later groups of #5791 (vehicles, buildings, grass textures, particles) will go under the
+  same row.
+
+  **Second group** ([#5943](https://github.com/Almamu/sa_modern/pull/5943), draft): on, the game also draws
+  - the coronas the PS2's way: no depth test for one that checks its line of sight, turning by 20 / z, the white core
+    of a 2dfx light, the fog growing the width too, the flares drawn whatever stands in front, the headlight spectrum
+    flares 4 times larger, and round (the PS2 sizes its sprites in pixels of its 640 x 448 screen, as high as wide;
+    PC's are 4:3 ovals);
+  - a round light's fog sprites linear in their strength (plus 16 for always foggy lights) and at the PS2's shape;
+  - the grass faded per plant from 5 m to 78 m by the squared distance;
+  - the detailed waves shrinking from the camera out, gone at 48 m;
+  - the bright lights (traffic lights) out to 60 m whatever the Draw Distance;
+  - the main map with no alpha test ref of 140;
+  - peds and vehicles lit by the ambient after the brightness setting.
+
+  Not changed: the low clouds' roll (the PS2's sprite program turns the other way round, so it's the same look), the
+  world filter (a one-pixel fringe on the sky in PCSX2), and the cutscene shadows' parameters (the PS2 never turns its
+  cutscene shadows on).
 - **Where:** `CPostEffects::PS2*` and the hand-overs in `src/Game/Renderer/PostEffects.cpp`;
   `CTimeCycle::LoadColourTables` (`src/Game/Core/Init_overlay.cpp`); `GetPS2Visuals` / `SetPS2Visuals`
   (`src/Game/FrontEnd/Frontend_PC.cpp`); the row in `src/Game/FrontEnd/Menus.cpp` (label FED_PSV,
-  sa_data_files#26). The time cycle file's provenance is in sa_data_files#27.
-- **PR / issue:** [#5855](https://github.com/Almamu/sa_modern/pull/5855) (draft) /
+  sa_data_files#26). The time cycle file's provenance is in sa_data_files#27. Second group: `CCoronas::Render`,
+  `CPointLights::RenderFogEffect`, `CGrassRenderer::DrawTriPlants` and `SetupRanges` (`PC_PlantsMgr.cpp`),
+  `FindWaveMultiplierFromDistToCam` (`WaterLevel.cpp`), `CBrightLights::RegisterOne` (`specialfx.cpp`),
+  `CRenderer::RenderEverythingBarRoads`, `CPhysical::GetLightingFromCol`.
+- **PR / issue:** [#5855](https://github.com/Almamu/sa_modern/pull/5855),
+  [#5943](https://github.com/Almamu/sa_modern/pull/5943) (draft) /
   [#5791](https://github.com/Almamu/sa_modern/issues/5791).
 - **Verified:**
   - Against the real PS2: PCSX2 (Software renderer, the PAL ISO) captured Grove Street at noon, 19:30, midnight, in
@@ -1366,6 +1386,10 @@
     - The night vision and infrared grounds differ through the world's lighting, which is the building lighting group,
       still to come.
   - The same frames on Vulkan, GL ES 2, D3D9 (Windows x64) and Metal (macOS).
+  - Second group: a foggy street lamp at midnight against PCSX2 from the same camera (the glow on the house and the
+    corona's white core come close to the PS2's), the sun at 17:00 (also behind a bus), traffic lights at Draw
+    Distance 4, waves in rain, grass on a hillside; Vulkan, GL ES 2 and Metal give the same frame; Windows x64 and x86
+    built.
 - **Frame-rate related:** the grain's noise, the speed blur's shake and the rain grain's ramp change at the PS2's 25
   a second.
 
@@ -1377,3 +1401,14 @@
   ![BEFORE / AFTER / PS2: infrared](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-infrared.png)
   ![the row in both menu styles](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-menu.png)
 
+  Second group (BEFORE left, AFTER right, PS2 where there is one):
+
+  ![BEFORE / AFTER / PS2: the light fog round a street lamp](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-lampfog.png)
+  ![BEFORE / AFTER: a street lamp's corona](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-lampnight.png)
+  ![BEFORE / AFTER: the sun behind a bus](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-sunbus.png)
+  ![BEFORE / AFTER: the sun](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-sun.png)
+  ![BEFORE / AFTER: traffic lights past 60 m](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-brightlights.png)
+  ![BEFORE / AFTER: grass](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-grass.png)
+  ![BEFORE / AFTER: waves](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-waterlow.png)
+  ![BEFORE / AFTER: palm leaves and the alpha test](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-alpharef.png)
+  ![the world filter on and off in PCSX2](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-worldfilter.png)
