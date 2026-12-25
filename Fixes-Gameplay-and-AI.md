@@ -875,4 +875,23 @@ Video (BEFORE on top): [lowrider-pause-before-after.mp4](https://raw.githubuserc
 
 ---
 
+### Gang leaders standing away from the ped paths never wander off
+
+- **Symptom:** a gang group whose leader stands still away from the ped paths (on open ground, in a yard) stays where
+  it is, apart from the leader's occasional 5% "wander anyway" roll.
+- **Cause:** `CTaskComplexGangLeader::ControlSubTask` tests `CTimer::m_FrameCounter & 0xf == 0`, which C++ reads as
+  `m_FrameCounter & (0xf == 0)`: always false. So the "no ped node within 2 m: go for a wander" block never runs.
+- **Fix:** the test is made once every 640 ms of game time (16 frames at PC's 25 fps, `CTimer::IsNewStep`). Such a
+  leader starts a gang wander for 20-60 s, then stops again once at a node.
+- **Where:** `CTaskComplexGangLeader::ControlSubTask` (`src/Game/Task/TaskGangs.cpp`).
+- **PR / issue:** [#5940](https://github.com/Almamu/sa_modern/pull/5940) /
+  [#5891](https://github.com/Almamu/sa_modern/issues/5891).
+- **Verified:** x86-64 Linux port, headless: a Grove gang of four placed on Grove Street's open ground, no ped node
+  within 2 m. Before, the leader was 0.2 m from his start after 30 s. After, he was 30.9 m away with the gang following.
+- **Frame-rate related:** no (the test steps on the game clock).
+
+![gang leader away from the paths, before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5891/5891-gang-leader-wander-before-after.jpg)
+
+---
+
 [← Back to Fixes](Fixes)
