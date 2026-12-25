@@ -1391,6 +1391,12 @@
     built.
 - **Frame-rate related:** the grain's noise, the speed blur's shake and the rain grain's ramp change at the PS2's 25
   a second.
+- **Follow-up fix** ([#5947](https://github.com/Almamu/sa_modern/pull/5947)): the radiosity glow left a pale square up
+  and right of a bright lamp. The halvings started the PS2's 2-pixel correction in, which its GS needs for halving in
+  place; from a copy it moved the glow off the lamp. They start at the pixel centres now, and the glow sits round the
+  lamp as in PCSX2.
+
+  ![BEFORE / AFTER / PS2: the radiosity square](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-radiosity-night.png)
 
   ![BEFORE / AFTER / PS2: noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-day.png)
   ![BEFORE / AFTER / PS2: 19:30](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-dusk.png)
