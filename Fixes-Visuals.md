@@ -1418,6 +1418,12 @@
   lamp as in PCSX2.
 
   ![BEFORE / AFTER / PS2: the radiosity square](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-radiosity-night.png)
+- **Follow-up fix** ([#5957](https://github.com/Almamu/sa_modern/pull/5957)): at high resolutions the radiosity glow
+  doubled the picture (up to 20 px off at 2560x1440). Each halving was a PS2 pixel more than half, stretching the glow
+  from the top left corner. Halvings are exactly half now, and big screens halve once more per doubling over 448 lines,
+  so the glow is as soft as the PS2's.
+
+  ![BEFORE / AFTER: the doubled glow at 2560x1440](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx2-radiosity-double-2560-zoom.png)
 
   ![BEFORE / AFTER / PS2: noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-day.png)
   ![BEFORE / AFTER / PS2: 19:30](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2fx1-dusk.png)
