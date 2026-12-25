@@ -39,4 +39,4 @@ The fixes are listed on one page per section:
 | [Menus and files](Fixes-Menus-and-files) | New game, languages, saves, the stats and the menus' scaling, the loading screens, any number of saves | 8 |
 | [Script fixes (main.scm and script.img)](Fixes-Script) | Bugs in the game's own scripts, fixed in sa_scm_sources | 26 |
 | [Data fixes (the text data files)](Fixes-Data) | Bugs in the .dat, .ide, .ipl and other text files, and the texts (GXT), fixed in sa_data_files | 5 |
-| **Total** | | **224** |
+| **Total** | | **225** |
