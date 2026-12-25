@@ -1439,7 +1439,7 @@
   ![BEFORE / AFTER / PS2: car, noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2veh1-day-0.png)
   ![BEFORE / AFTER / PS2: car, midnight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2veh1-night-1.png)
   ![turning](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2veh1-turn-day-car.gif)
-- **Building lighting** (draft, the PR's link in #5791): with the row on, a building's colour is the PS2's (its VU1
+- **Building lighting** ([#5953](https://github.com/Almamu/sa_modern/pull/5953), draft): with the row on, a building's colour is the PS2's (its VU1
   program's): the prelit colour kept under 230/255, times the material's colour, plus the time cycle's ambient times
   ka (with no `CCoronas::LightsMult`, whatever the geometry's light flag). With a texture the GS counts the ambient twice
   and lets the sum reach 2x the texel, where PC's D3D9 lighting added the ambient once and stopped at 1. At night the
@@ -1515,6 +1515,6 @@
   `D3DTA_DIFFUSE` for the map's multiplier instead of `D3DTA_TFACTOR`.
 - **Change:** it reads the texture factor, as the plain pipeline does, in both styles (D3D9 and the ports' copy).
 - **Where:** `src/Game/Pipes/MBR/CustomBuildingDNPipeline.cpp`, `port/linux/renderer/pipes/CustomBuildingDNPipeline.cpp`.
-- **PR / issue:** the #5791 building lighting draft / [#5791](https://github.com/Almamu/sa_modern/issues/5791).
+- **PR / issue:** [#5953](https://github.com/Almamu/sa_modern/pull/5953) (draft) / [#5791](https://github.com/Almamu/sa_modern/issues/5791).
 - **Verified:** no visible change on PC's own files: none of their building-pipeline materials has an environment map
   (0 of 9,945 met). It applies to modded or PS2 models.
