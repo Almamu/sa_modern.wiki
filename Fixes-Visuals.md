@@ -61,6 +61,7 @@
 - [The grass comes in over the first frames after a teleport, a load or an entry/exit](#the-grass-comes-in-over-the-first-frames-after-a-teleport-a-load-or-an-entryexit)
 - [PS2 Visuals: the PlayStation 2's post effects and time cycle colours (an option, off by default)](#ps2-visuals-the-playstation-2s-post-effects-and-time-cycle-colours-an-option-off-by-default)
 - [A day and night building's environment map follows its vertex colour, not its shininess](#a-day-and-night-buildings-environment-map-follows-its-vertex-colour-not-its-shininess)
+- [PS2 assets: the map, models and textures of the player's own PS2 disc (an option, off by default)](#ps2-assets-the-map-models-and-textures-of-the-players-own-ps2-disc-an-option-off-by-default)
 
 ---
 
@@ -1349,6 +1350,41 @@
   [#5791](https://github.com/Almamu/sa_modern/issues/5791) ("LoadScene plant update").
 - **Verified:** built and run on Linux x86-64 (Vulkan, GL ES 2). No picture: it only shows in the first frames after
   the move.
+
+
+### PS2 assets: the map, models and textures of the player's own PS2 disc (an option, off by default)
+
+- **Symptom:** PC's models aren't the PS2's. Some objects differ (Grove Street's big tree, the decals, many props), and
+  the PS2 draws some objects through its building pipeline (waterfalls, casino signs, tiki torches), where PC's files use
+  generic effects ([#5949](https://github.com/Almamu/sa_modern/issues/5949)).
+- **Cause:** the two versions ship different map files and images.
+- **Change:** with `[Display] PS2Assets=1` and the player's own PS2 disc (PAL SLES-52541 v1.03, `PS2Disc`), the game
+  reads the disc's files natively, chosen at start-up:
+  - the images: gta3.img, gta_int.img, cutscene.img and player.img;
+  - every IDE and IPL of `DATA\MAPS`, with the PS2's `cull.ipl`;
+  - `plants.dat`.
+
+  The textures and models are decoded as they're read ([#5958](https://github.com/Almamu/sa_modern/pull/5958),
+  [#5961](https://github.com/Almamu/sa_modern/pull/5961)). These stay PC's:
+  - the occlusion, the tunnels, the audio zones and `seabed.ipl` (without the PS2's draw-distance boxes);
+  - object.dat and popcycle;
+  - the car recordings, the script, the fonts and the texts.
+
+  PC's draw distances apply where the PS2's are shorter. Two of the disc's files ship fixed in `ps2/` (see
+  [Data](Fixes-Data)). Nothing of the disc is shipped.
+- **Where:** `src/Game/Core/PS2Assets.cpp`; LoadLevel, InitImageList, the clothes' player.img, plants.dat.
+- **PR / issue:** [#5949](https://github.com/Almamu/sa_modern/issues/5949), draft PR (the asset set switch) and
+  [sa_data_files#30](https://github.com/Almamu/sa_data_files/pull/30).
+- **Verified:** headless Vulkan at 1440×1080 against PCSX2 from the same camera, PS2 Visuals on.
+  - Grove Street by day and by night, the Stretch and CJ (player.img's skinned model and clothes).
+  - The yellow beam of the earlier mixed test build is gone.
+  - Still open: PCSX2's ground has dark patches that the port doesn't draw.
+
+  ![Grove Street by day](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5949/5949-ps2img2-grove-day.png)
+  ![Grove Street by night](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5949/5949-ps2img2-grove-night.png)
+  ![The Stretch by day](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5949/5949-ps2img2-car-day.png)
+  ![CJ by day](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5949/5949-ps2img2-cj-day.png)
+- **Frame-rate related:** no.
 
 ---
 

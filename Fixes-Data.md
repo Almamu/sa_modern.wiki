@@ -48,6 +48,7 @@ byte for byte. The tree has only the tables with fixes or new texts (today each 
 - **Fix:** the line gets 0x40, "don't write the z-buffer": 2097348. The beams keep their look, and where they overlap
   they now blend through each other.
 - **Where:** `data/maps/interior/gen_int5.ide`, line 115.
+- **PS2 asset set:** the PS2 disc's copy of the file has the same line, and is fixed the same way in sa_data_files' `ps2/` set ([sa_data_files#30](https://github.com/Almamu/sa_data_files/pull/30), [#5949](https://github.com/Almamu/sa_modern/issues/5949)).
 - **PR / issue:** [sa_data_files#1](https://github.com/Almamu/sa_data_files/pull/1) /
   [#4948](https://github.com/Almamu/sa_modern/issues/4948), tracked in
   [#5544](https://github.com/Almamu/sa_modern/issues/5544).
@@ -127,6 +128,7 @@ byte for byte. The tree has only the tables with fixes or new texts (today each 
   burglary-house interiors with it. Only the houses' doors are meant to carry it.
 - **Fix:** the flag is 0. The inside is always on, like the other 19, and its exit marker shows only in its own area.
 - **Where:** `data/maps/interior/gen_intb.ipl`, line 16.
+- **PS2 asset set:** the PS2 disc's copy of the file has the same line, and is fixed the same way in sa_data_files' `ps2/` set ([sa_data_files#30](https://github.com/Almamu/sa_data_files/pull/30), [#5949](https://github.com/Almamu/sa_modern/issues/5949)).
 - **PR / issue:** [sa_data_files#28](https://github.com/Almamu/sa_data_files/pull/28) (pinned in
   [#5942](https://github.com/Almamu/sa_modern/pull/5942)) / [#5900](https://github.com/Almamu/sa_modern/issues/5900).
 - **Verified:** with [#5942](https://github.com/Almamu/sa_modern/pull/5942), see
