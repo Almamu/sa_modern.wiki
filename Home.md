@@ -16,10 +16,12 @@ builds.
 - **[sa_scm_sources](https://github.com/Almamu/sa_scm_sources)** has the game's scripts (main.scm and script.img) as
   PC 1.0 source, compiled with [sa_script_compiler](https://github.com/Almamu/sa_script_compiler). The scripts' own
   bugs are fixed there, one commit per fix.
-- **[sa_data_files](https://github.com/Almamu/sa_data_files)** has PC 1.0's text data files (`.dat`, `.ide`, `.ipl`,
-  `handling.cfg` and the others). The data's own bugs are fixed there, one commit per fix.
+- **[sa_data_files](https://github.com/Almamu/sa_data_files)** has the fixes to PC 1.0's text data files (`.dat`,
+  `.ide`, `.ipl`, `handling.cfg` and the others) and texts, one commit per fix. Its tree has only the files a fix
+  changes, each whole. Its history keeps all of 1.0's files, tagged `pc-1.0` ([#5955](https://github.com/Almamu/sa_modern/issues/5955)).
 
-sa_modern pins both of those repositories, and every release ships the fixed scripts and data files.
+sa_modern pins both of those repositories. Every release ships the fixed scripts, the data files a fix changes, and
+the five texts. Every other data file is the player's own.
 
 ## Building
 
@@ -37,8 +39,8 @@ and the [README](https://github.com/Almamu/sa_modern/blob/main/README.md#buildin
 
 Ready-built games for Windows (x86 and x64), Linux (x86-64, i386 and aarch64) and macOS (universal) are on
 [GitHub's Releases](https://github.com/Almamu/sa_modern/releases), one per `vX.Y.Z` tag, each with its debug
-information. Apart from the fixed scripts and text data files, an archive has no game files: copy it over your own
-1.0 install, keeping your own files first.
+information. The only game files in an archive are the fixed scripts, the text data files a fix changes and the
+texts. Copy it over your own 1.0 install, keeping your own files first: only the files it has are replaced.
 
 The [Quickstart](https://github.com/Almamu/sa_modern/blob/main/docs/quickstart.md) walks through it: which archive to
 take, where its files go, the first start and its settings, reporting a crash, and building it all yourself.

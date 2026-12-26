@@ -4,20 +4,27 @@
 
 These are bugs in the game's own data: an object's flags in an `.ide`, a placement in an `.ipl`, a car's colours or
 handling. Like the scripts, they aren't game code. They're fixed in the files themselves, in
-[Almamu/sa_data_files](https://github.com/Almamu/sa_data_files): every text file of PC 1.0 (`data/`'s `.dat`, `.ide`
-and `.ipl` files, `handling.cfg`, the zones, `models/effects.fxp`, `stream.ini`...), with the base tagged `pc-1.0` and
-one commit per fix on top. sa_modern pins it as `datafiles/sources`, and every release archive ships the fixed files at
-their paths in the game's folder (`tools/data-files.py`, [#5543](https://github.com/Almamu/sa_modern/pull/5543)). The
-release notes list them under "Data fixes". Each entry is marked **data fix**. None of them changes the save format.
+[Almamu/sa_data_files](https://github.com/Almamu/sa_data_files). Its base is every text file of PC 1.0 (`data/`'s `.dat`, `.ide`
+and `.ipl` files, `handling.cfg`, the zones, `models/effects.fxp`, `stream.ini`...), tagged `pc-1.0`, with one commit
+per fix on top. sa_modern pins it as `datafiles/sources` (`tools/data-files.py`, [#5543](https://github.com/Almamu/sa_modern/pull/5543)).
+
+**Only the files a fix changes are shipped**, each one whole: the 1.0 file with its fix, at its path in the game's
+folder ([#5955](https://github.com/Almamu/sa_modern/issues/5955)). Every other data file is the player's own, and the
+game reads it as it is. sa_data_files' tree has only those changed files; its history keeps the whole 1.0 base. A fix
+to a file that isn't in the tree yet comes in two commits: the 1.0 file as it is, then the fix.
+
+The release notes list the fixes under "Data fixes". Each entry is marked **data fix**. None of them changes the save
+format.
 
 SilentPatch's fixes that are data bugs, timecyc.dat's and peds.ide's, moved here from game code at the user's choice
 (#5544): the code that worked around them goes with [#5545](https://github.com/Almamu/sa_modern/pull/5545), so a
 player's own unfixed files behave as PC's.
 
 **The texts** (all five of PC's: american, french, german, italian and spanish `.gxt`) are in sa_data_files as sources
-too: one UTF-8 file per GXT table under `text/<language>/`, which sa_modern's `tools/gxt.py` compiles into the
-release's `.gxt` files. Their bases are tagged `pc-1.0-text` (american, spanish) and `pc-1.0-text-eu` (french, german,
-italian, from the European 1.0 release), and each compiles to PC 1.0's files byte for byte. Tracked in
+too: one UTF-8 file per GXT table under `text/<language>/`. Their bases are tagged `pc-1.0-text` (american, spanish)
+and `pc-1.0-text-eu` (french, german, italian, from the European 1.0 release), and each compiles to PC 1.0's files
+byte for byte. The tree has only the tables with fixes or new texts (today each language's `MAIN.txt`). sa_modern's
+`tools/gxt.py` compiles them, with the base's other tables, into the release's five whole `.gxt` files. Tracked in
 [#5562](https://github.com/Almamu/sa_modern/issues/5562).
 
 **Contents (5 entries)**
