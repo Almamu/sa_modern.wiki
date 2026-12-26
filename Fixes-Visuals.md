@@ -1358,19 +1358,21 @@
   the PS2 draws some objects through its building pipeline (waterfalls, casino signs, tiki torches), where PC's files use
   generic effects ([#5949](https://github.com/Almamu/sa_modern/issues/5949)).
 - **Cause:** the two versions ship different map files and images.
-- **Change:** with `[Display] PS2Assets=1` and the player's own PS2 disc (PAL SLES-52541 v1.03, `PS2Disc`), the game
-  reads the disc's files natively, chosen at start-up:
+- **Change:** no setting. When the player has copied their own PS2 disc's files (PAL SLES-52541 v1.03) into the game's
+  folders, the game tells them by their contents and reads them natively, decided at start-up
+  ([docs/ps2-files.md](https://github.com/Almamu/sa_modern/blob/main/docs/ps2-files.md) says what to copy):
   - the images: gta3.img, gta_int.img, cutscene.img and player.img;
   - every IDE and IPL of `DATA\MAPS`, with the PS2's `cull.ipl`;
   - `plants.dat`.
 
+  The map is all or nothing; a half-copied map stops the game with a message naming the files.
   The textures and models are decoded as they're read ([#5958](https://github.com/Almamu/sa_modern/pull/5958),
   [#5961](https://github.com/Almamu/sa_modern/pull/5961)). These stay PC's:
   - the occlusion, the tunnels, the audio zones and `seabed.ipl` (without the PS2's draw-distance boxes);
   - object.dat and popcycle;
   - the car recordings, the script, the fonts and the texts.
 
-  PC's draw distances apply where the PS2's are shorter. Two of the disc's files ship fixed in `ps2/` (see
+  PC's draw distances (from the shipped `data/pc-map.txt`: names, ids, positions and distances only) apply where the PS2's are shorter. Two of the disc's files ship fixed in `ps2/` (see
   [Data](Fixes-Data)). Nothing of the disc is shipped.
 - **Where:** `src/Game/Core/PS2Assets.cpp`; LoadLevel, InitImageList, the clothes' player.img, plants.dat.
 - **PR / issue:** [#5949](https://github.com/Almamu/sa_modern/issues/5949), draft PR (the asset set switch) and
