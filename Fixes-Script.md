@@ -8,7 +8,7 @@ the PC 1.0 base. `tools/build-scm.py` compiles them, and the release archives sh
 and `script.img`. The original game files are never patched at run time. Each entry is marked **script fix** and
 says whether old saves still load: a save stores the running scripts' positions in main.scm's main part.
 
-**Contents (26 entries)**
+**Contents (27 entries)**
 
 - ["Sweet's Girl" locks up in the phone-call scene at high frame rates (script fix)](#sweets-girl-locks-up-in-the-phone-call-scene-at-high-frame-rates-script-fix)
 - [The pool game's shot is weak at high frame rates (script fix)](#the-pool-games-shot-is-weak-at-high-frame-rates-script-fix)
@@ -36,6 +36,7 @@ says whether old saves still load: a save stores the running scripts' positions 
 - [Blowing up the plane of an airport flight leaves the cinema bars on after the respawn (script fix)](#blowing-up-the-plane-of-an-airport-flight-leaves-the-cinema-bars-on-after-the-respawn-script-fix)
 - [After failing "OG Loc", a house by Freddy's can be entered (script fix)](#after-failing-og-loc-a-house-by-freddys-can-be-entered-script-fix)
 - [OG Loc switches LAHS1A off and on (script fix)](#og-loc-switches-lahs1a-off-and-on-script-fix)
+- [PC's two-player games can't be played (script fix and code)](#pcs-two-player-games-cant-be-played-script-fix-and-code)
 
 ---
 
@@ -408,6 +409,22 @@ says whether old saves still load: a save stores the running scripts' positions 
 - **Verified:** the `scm` check (the scripts compile, saves load), and with #5942: OG Loc's old switch emulated leaves
   the 11 LAHS1A doors unlinked, and without it they link and open in a burglary.
 - **Frame-rate related:** no.
+
+---
+
+### PC's two-player games can't be played (script fix and code)
+
+- **Symptom:** PC 1.0 has none of the PlayStation 2's "2 PLAYER" pickups (the five games, the five run-arounds, the girlfriends' rampages), and a second pad does nothing.
+- **Cause:** PC's main.sc kept the PS2's `Tplay_mission_loop` in a comment and never started it, so its 16 missions (in the source, byte for byte the PS2's) were never compiled. And PC's code never read a second pad: `CapturePad(0)` is its only read, so CPad 1, which player 2's ped and the pickup's start (`InputHowLongAgo() < 500`) read, never had any input. The rest of the two-player code (camera, HUD, radar, CGameLogic, the script commands) is the PS2's, intact.
+- **Fix:** the loop at the very end of the main section (after mobile.sc's code), run by gym_loop's thread on its way back to its loop; the 16 missions after PC's 135 (sa_script_compiler#2 lets a subscript launch them); the pickups' models by id. In the code, `CapturePlayerTwoPad` (win/PadDevices.cpp) reads player 2's pad (sa.ini `[Controls] Player2Pad`: 2 the second pad, 1 the first, 0 none) into CPad 1 with the joypad's bindings, and pauses the game if it goes away during a game, as the PS2 does.
+- **Where:** `main.sc`, `main/misc/mobile.sc`; `src/Game/win/PadDevices.cpp`, `src/Game/Core/ControllerConfig.cpp`, `src/Game/Core/Pad.cpp`. Saves: **kept loading both ways**: the missions make main.scm's header 64 bytes longer and move its code, so the builds keep saves in 1.0's layout and shift the scripts' positions as they load and save (`CTheScripts::MainScriptCodeDelta`, docs/saves.md). The original exe running these scripts can't load older saves.
+- **PR / issue:** [sa_scm_sources#33](https://github.com/Almamu/sa_scm_sources/pull/33), [sa_script_compiler#2](https://github.com/Almamu/sa_script_compiler/pull/2), [#5956](https://github.com/Almamu/sa_modern/pull/5956), [#5960](https://github.com/Almamu/sa_modern/pull/5960) / [#5954](https://github.com/Almamu/sa_modern/issues/5954).
+- **Verified:** headless Linux port with two test pads: an older save loads, pad 2 starts "Run-around LS" at its pickup, player 2 picks a character and both move under the two-player camera; a save made with the new scripts loads in main's build. The user's test with two real pads is pending.
+- **Frame-rate related:** no.
+
+![before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5954/two-player-before-after.jpg)
+
+Video (before left, after right): [two-player-before-after.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5954/two-player-before-after.mp4)
 
 ---
 
