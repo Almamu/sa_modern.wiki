@@ -1475,7 +1475,11 @@
   and detail distances were hardware cuts and stay PC's. Where: `src/Game/Pipes/VehicleShinePS2.cpp`, both car
   pipelines (`src/Game/Pipes/MBR/CustomCarEnvMapPipeline.cpp`, `port/linux/renderer/pipes/`), the ports' shader
   (`SHADERFLAG_PS2SHINE`). Checked against PCSX2 at 1440x1080 from the same camera, noon and midnight, on Vulkan,
-  GL ES 2, Metal; D3D9 built.
+  GL ES 2, Metal; D3D9 built. [#5964](https://github.com/Almamu/sa_modern/pull/5964): eight models whose PC files lost the
+  env map pipeline's data (Sadler, Sandking, Super GT, Uranus, Artict1, Cargobob, Tugstair, Utiltr1) took shininess
+  1.0 and glared orange; they get the PS2's 0.08.
+
+  ![Sadler: PC / before / after / PS2](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2veh2-sadler-day-0.png)
 
   ![BEFORE / AFTER / PS2: car, noon](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2veh1-day-0.png)
   ![BEFORE / AFTER / PS2: car, midnight](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2veh1-night-1.png)
