@@ -1380,7 +1380,10 @@
 - **Verified:** headless Vulkan at 1440×1080 against PCSX2 from the same camera, PS2 Visuals on.
   - Grove Street by day and by night, the Stretch and CJ (player.img's skinned model and clothes).
   - The yellow beam of the earlier mixed test build is gone.
-  - Still open: PCSX2's ground has dark patches that the port doesn't draw.
+  - Grove Street's dirt decals (inside hubst4alpha, alpha up to 40%) were dropped by PC's alpha-test reference of 100 for draw-last entities; the PS2's RenderEntity sets none, so with the PS2 asset set the reference stays the one in use (the user's choice: only with the PS2's files).
+
+  ![Grove Street's decals by day](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5949/5949-ps2img2-decals-day.png)
+  ![Grove Street's decals by night](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5949/5949-ps2img2-decals-night.png)
 
   ![Grove Street by day](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5949/5949-ps2img2-grove-day.png)
   ![Grove Street by night](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5949/5949-ps2img2-grove-night.png)
