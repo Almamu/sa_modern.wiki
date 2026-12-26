@@ -414,17 +414,42 @@ says whether old saves still load: a save stores the running scripts' positions 
 
 ### PC's two-player games can't be played (script fix and code)
 
-- **Symptom:** PC 1.0 has none of the PlayStation 2's "2 PLAYER" pickups (the five games, the five run-arounds, the girlfriends' rampages), and a second pad does nothing.
-- **Cause:** PC's main.sc kept the PS2's `Tplay_mission_loop` in a comment and never started it, so its 16 missions (in the source, byte for byte the PS2's) were never compiled. And PC's code never read a second pad: `CapturePad(0)` is its only read, so CPad 1, which player 2's ped and the pickup's start (`InputHowLongAgo() < 500`) read, never had any input. The rest of the two-player code (camera, HUD, radar, CGameLogic, the script commands) is the PS2's, intact.
-- **Fix:** the loop at the very end of the main section (after mobile.sc's code), run by gym_loop's thread on its way back to its loop; the 16 missions after PC's 135 (sa_script_compiler#2 lets a subscript launch them); the pickups' models by id. In the code, `CapturePlayerTwoPad` (win/PadDevices.cpp) reads player 2's pad (sa.ini `[Controls] Player2Pad`: 2 the second pad, 1 the first, 0 none) into CPad 1 with the joypad's bindings, and pauses the game if it goes away during a game, as the PS2 does.
-- **Where:** `main.sc`, `main/misc/mobile.sc`; `src/Game/win/PadDevices.cpp`, `src/Game/Core/ControllerConfig.cpp`, `src/Game/Core/Pad.cpp`. Saves: **kept loading both ways**: the missions make main.scm's header 64 bytes longer and move its code, so the builds keep saves in 1.0's layout and shift the scripts' positions as they load and save (`CTheScripts::MainScriptCodeDelta`, docs/saves.md). The original exe running these scripts can't load older saves.
-- **PR / issue:** [sa_scm_sources#33](https://github.com/Almamu/sa_scm_sources/pull/33), [sa_script_compiler#2](https://github.com/Almamu/sa_script_compiler/pull/2), [#5956](https://github.com/Almamu/sa_modern/pull/5956), [#5960](https://github.com/Almamu/sa_modern/pull/5960) / [#5954](https://github.com/Almamu/sa_modern/issues/5954).
-- **Verified:** headless Linux port with two test pads: an older save loads, pad 2 starts "Run-around LS" at its pickup, player 2 picks a character and both move under the two-player camera; a save made with the new scripts loads in main's build. The user's test with two real pads is pending.
+- **Symptom:** PC 1.0 has none of the PlayStation 2's "2 PLAYER" pickups: the five games, the five run-arounds and the girlfriends' rampages. A second pad does nothing, and in a two-player game player 2's weapon icon sat over his health bar.
+- **Cause:**
+  - PC's main.sc kept the PS2's `Tplay_mission_loop` in a comment and never started it, so its 16 missions were never compiled. They are in the source, byte for byte the PS2's.
+  - PC's code never read a second pad: `CapturePad(0)` is its only read. CPad 1 is the pad player 2's ped and the pickup's start (`InputHowLongAgo() < 500`) read, and it never had any input.
+  - PC kept the PS2's player 2 weapon icon offset (111) as raw pixels. On the PS2 it was in units of a fixed 640-wide screen.
+  - The rest of the two-player code (camera, HUD, radar, CGameLogic, the script commands) is the PS2's and intact.
+- **Fix:**
+  - **Scripts:** the loop sits at the very end of the main section, after mobile.sc's code, and gym_loop's thread runs it on its way back to its own loop. The 16 missions come after PC's 135 (sa_script_compiler#2 lets a subscript launch them). The pickups' models are given by id.
+  - **Pads:** every pad is player 1's. The pad that presses player 2's Sprint button at the pickup becomes his until the game ends; with only one pad, player 1 plays on the keyboard and mouse.
+  - **Settings:** each player has the same pad settings: bindings, inversions, Vibration and a new Stick Sensitivity. Controller Setup has a Player row in both menu styles. Player 2's settings go in sa.ini's `[Player2]` and `[Player2Bindings]`.
+  - **Texts:** the pickup's text names player 2's button as his pad's glyph, and his prompts use his pad.
+  - **HUD:** player 2's icon offset is scaled like every other HUD position.
+  - As on the PS2, the game pauses if player 2's pad goes away during a game.
+- **Where:**
+  - scripts: `main.sc`, `main/misc/mobile.sc`;
+  - code: `src/Game/win/PadDevices.cpp`, `src/Game/Core/PlayerPads.cpp`, `src/Game/Core/ControllerConfig.cpp`, `src/Game/FrontEnd/hud.cpp`, the menus;
+  - texts: sa_data_files' MAIN tables.
+- **Saves:** they keep loading both ways. The missions make main.scm's header 64 bytes longer and move its code, so the builds keep saves in 1.0's layout and shift the scripts' positions as they load and save (`CTheScripts::MainScriptCodeDelta`, docs/saves.md). The original exe running these scripts can't load older saves.
+- **PR / issue:** [sa_scm_sources#33](https://github.com/Almamu/sa_scm_sources/pull/33), [sa_data_files#31](https://github.com/Almamu/sa_data_files/pull/31), [sa_script_compiler#2](https://github.com/Almamu/sa_script_compiler/pull/2), [#5956](https://github.com/Almamu/sa_modern/pull/5956), [#5960](https://github.com/Almamu/sa_modern/pull/5960) / [#5954](https://github.com/Almamu/sa_modern/issues/5954).
+- **Verified:** on the headless Linux port with two test pads, and with one:
+  - an older save loads;
+  - the pad that presses A at the pickup becomes player 2's and starts "Run-around LS";
+  - player 2 picks a character with his pad, and both players move;
+  - player 2's HUD matches PCSX2's at 1440x1080, and is right at 2560x1440 too;
+  - a save made with the new scripts loads in main's build.
+
+  The user's test with two real pads is still pending.
 - **Frame-rate related:** no.
 
-![before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5954/two-player-before-after.jpg)
+![player 2's HUD](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5954/p2-hud-before-after-ps2.png)
 
-Video (before left, after right): [two-player-before-after.mp4](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5954/two-player-before-after.mp4)
+![Controller Setup's players](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5954/controller-setup-players.png)
+
+![pickup text and prompts](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5954/pickup-text-prompts.png)
+
+Videos: [the pad that starts a game](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5954/two-player-pad-claim.mp4), [before / after](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5954/two-player-before-after.mp4)
 
 ---
 
