@@ -1510,6 +1510,13 @@
   ![PC / PS2 Visuals / PCSX2: grass on a hillside](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2grass1-hillside.png)
   ![PC / PS2 Visuals: close up](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2grass1-blades.png)
   ![the models from above](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2grass1-models.png)
+- **Sun size** ([#5962](https://github.com/Almamu/sa_modern/pull/5962), draft): with the row on, the sun stays at the far
+  clip, but its core and halo are scaled up to the PS2's size on screen. The PS2's `LEVELDES/SEABED.IPL` has eight
+  time cycle boxes that PC's lacks (450 m over Los Santos), and the sun sits at the far clip, so the PS2's was 1.78 times
+  bigger at 18:00 in Grove Street. The draw distance stays PC's, and none of the Draw Distance settings changes the sun.
+  The darker car bodies at night aren't ported: the base lighting is the same, and the PS2 loses the dim night shine
+  to its GS's integer maths and 16-bit display (hardware limitation, the user, 2026-12-26).
+  ![PC / PS2 Visuals before / after / PS2: the sun at 18:00](https://raw.githubusercontent.com/wiki/Almamu/sa_modern/images/5791/5791-ps2lit1-sun.png)
 
 ### A day and night building's environment map follows its vertex colour, not its shininess
 
